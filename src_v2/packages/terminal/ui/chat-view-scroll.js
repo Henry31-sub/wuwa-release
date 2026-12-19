@@ -14,16 +14,92 @@ import { bindChatAreaScroll, resetUnreadJumpPill, setUserScrolledUpFlag } from '
 
 let fxWasNearBottom = true;
 let userScrollOverride = false;
-export const scrollPagState = { charKey: '', startIdx: 0, loading: false, timer: null, suppressUntil: 0, cooldownUntil: 0 };
+let tailObserver = null;
+let watchedTail = null;
+export const scrollPagState = { glide: null, charKey: '', startIdx: 0, loading: false, timer: null, suppressUntil: 0, cooldownUntil: 0 };
 const pinBottomTimers = new Set();
 let pinBottomRaf = 0;
 let cancelPinBottomRaf = null;
 
 export function markNearBottom() {
+  userScrollOverride = false;
+  setUserScrolledUpFlag(false);
   fxWasNearBottom = true;
 }
 
+export function canFollowChat(area) {
+  return !userScrollOverride && (scrollPagState.glide?.area === area || area.scrollHeight - area.scrollTop - area.clientHeight <= 100);
+}
+
+export function cancelChatGlide() {
+  const g = scrollPagState.glide;
+  if (g) g.win.cancelAnimationFrame?.(g.frame);
+  scrollPagState.glide = null;
+}
+
+// 只观察尾部几行。媒体、字体或支付卡片稍后撑高，不一定触发聊天容器本身的 resize。
+function watchChatTail(area, win) {
+  const last = area.lastElementChild;
+  if (!last || watchedTail === last || !win?.ResizeObserver) return;
+  tailObserver?.disconnect();
+  watchedTail = last;
+  const key = uiState.currentChatChar;
+  tailObserver = new win.ResizeObserver(() => {
+    if (!last.isConnected || watchedTail !== last || uiState.currentChatChar !== key || uiState.batchMode || userScrollOverride) return;
+    if (fxWasNearBottom && !scrollPagState.glide && area.scrollHeight - area.clientHeight - area.scrollTop > 1) followChat(area, true);
+  });
+  let row = last;
+  for (let i = 0; row && i < 8; i++, row = row.previousElementSibling) tailObserver.observe(row);
+}
+
+export function followChat(area, smooth) {
+  markNearBottom();
+  const win = area.ownerDocument?.defaultView;
+  const key = uiState.currentChatChar;
+  watchChatTail(area, win);
+  if (smooth && scrollPagState.glide?.area === area && scrollPagState.glide.key === key) return;
+  cancelChatGlide();
+  if (!smooth || !win?.requestAnimationFrame || win.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
+    doForceScroll();
+    return;
+  }
+  if (area.scrollHeight - area.scrollTop - area.clientHeight <= 0) return;
+  resetUnreadJumpPill(area.ownerDocument);
+  area.ownerDocument?.getElementById?.('fx-scroll-bottom-btn')?.classList.remove('is-show');
+  // 只有一个滚动写入者。连续追加时沿用当前位置，每帧读实际底边，不受旧的 scrollend 干扰。
+  const g = scrollPagState.glide = { area, win, key, frame: 0 };
+  let from = area.scrollTop, goal = -1, elapsed = 0, last = null, duration = 0;
+  const step = (now) => {
+    if (scrollPagState.glide !== g) return;
+    if (userScrollOverride || area.isConnected === false || uiState.batchMode || uiState.currentChatChar !== key) {
+      cancelChatGlide();
+      return;
+    }
+    const bottom = Math.max(0, area.scrollHeight - area.clientHeight);
+    if (goal < 0 || Math.abs(bottom - goal) > 3) {
+      from = area.scrollTop;
+      goal = bottom;
+      elapsed = 0;
+      duration = Math.min(550, 205 + Math.abs(goal - from) * .58);
+    }
+    elapsed += last === null ? 0 : Math.min(34, now - last);
+    last = now;
+    const t = Math.min(1, elapsed / duration);
+    if (t === 1 || bottom - area.scrollTop <= 1) {
+      area.scrollTop = bottom;
+      scrollPagState.glide = null;
+      return;
+    }
+    area.scrollTop = from + (bottom - from) * t * t * (3 - 2 * t);
+    g.frame = win.requestAnimationFrame(step);
+  };
+  g.frame = win.requestAnimationFrame(step);
+}
+
 export function clearPinBottomSchedule() {
+  cancelChatGlide();
+  tailObserver?.disconnect();
+  tailObserver = watchedTail = null;
   scrollPagState.suppressUntil = 0;
   if (pinBottomRaf) {
     try { (cancelPinBottomRaf || clearTimeout)(pinBottomRaf); } catch { /* ignore */ }
@@ -45,7 +121,7 @@ export function schedulePinChatToBottom(charKey) {
   const hw = getHostWin();
   const raf = hw?.requestAnimationFrame || globalThis.requestAnimationFrame;
   const runPin = () => {
-    if (uiState.currentChatChar !== charKey || uiState.batchMode || !fxWasNearBottom) return;
+    if (uiState.currentChatChar !== charKey || uiState.batchMode || !fxWasNearBottom || scrollPagState.glide) return;
     doForceScroll();
   };
   if (typeof raf === 'function') {
@@ -61,7 +137,7 @@ export function schedulePinChatToBottom(charKey) {
 function snapshotNearBottom(doc) {
   const a = doc?.getElementById('fx-chat-area');
   if (a) {
-    fxWasNearBottom = a.scrollHeight - a.scrollTop - a.clientHeight <= 100;
+    fxWasNearBottom = Boolean(scrollPagState.glide) || a.scrollHeight - a.scrollTop - a.clientHeight <= 100;
     if (fxWasNearBottom) userScrollOverride = false;
   }
 }
@@ -125,7 +201,9 @@ export function bindChatScrollAndInputEvents({ doc, hw, p$, areaEl, disposables,
       if (upward || (downward && !atBottom)) stopFollowingBottom();
     });
     disposables.listen(areaEl, 'load', () => {
-      if (fxWasNearBottom && !uiState.batchMode && uiState.currentChatChar) doForceScroll();
+      if (!fxWasNearBottom || uiState.batchMode || !uiState.currentChatChar || scrollPagState.glide) return;
+      if (watchedTail) followChat(areaEl, true);
+      else doForceScroll();
     }, true);
     bindChatAreaScroll(areaEl, p$, disposables, scrollPagState, onLoadMoreScroll, (nearBottom) => {
       // 主动翻阅后，接近底部不等于同意补滚；回到实际底部才恢复跟随。
@@ -143,10 +221,7 @@ export function bindChatScrollAndInputEvents({ doc, hw, p$, areaEl, disposables,
     disposables.listen(scrollBtnEl, 'click', () => {
       userScrollOverride = false; setUserScrolledUpFlag(false); fxWasNearBottom = true;
       resetUnreadJumpPill(doc);
-      if (areaEl) {
-        if (typeof areaEl.scrollTo === 'function') areaEl.scrollTo({ top: areaEl.scrollHeight, behavior: 'smooth' });
-        else areaEl.scrollTop = areaEl.scrollHeight;
-      }
+      if (areaEl) followChat(areaEl, true);
       scrollBtnEl.classList.remove('is-show');
     });
   }
@@ -159,10 +234,10 @@ export function bindChatScrollAndInputEvents({ doc, hw, p$, areaEl, disposables,
       followInputResize = followInputResize || fxWasNearBottom;
       if (followInputResize) fxWasNearBottom = true;
       closePlusDrawer();
-      if (!fxWasNearBottom || uiState.batchMode) return;
+      if (!fxWasNearBottom || uiState.batchMode || scrollPagState.glide) return;
       doForceScroll();
       [120, 320].forEach((ms) => {
-        const tid = setTimeout(() => { focusTimers.delete(tid); if (fxWasNearBottom && !uiState.batchMode) doForceScroll(); }, ms);
+        const tid = setTimeout(() => { focusTimers.delete(tid); if (fxWasNearBottom && !uiState.batchMode && !scrollPagState.glide) doForceScroll(); }, ms);
         focusTimers.add(tid);
       });
     });
@@ -174,7 +249,7 @@ export function bindChatScrollAndInputEvents({ doc, hw, p$, areaEl, disposables,
         inputEl.style.height = Math.min(sh, 116) + 'px';
         inputEl.style.overflowY = sh > 116 ? 'auto' : 'hidden';
       }
-      if (fxWasNearBottom) doForceScroll();
+      if (fxWasNearBottom && !scrollPagState.glide) doForceScroll();
       updateSendButtonIcon();
     });
     disposables.listen(inputEl, 'keydown', (e) => {
@@ -186,10 +261,10 @@ export function bindChatScrollAndInputEvents({ doc, hw, p$, areaEl, disposables,
   const panelEl = areaEl?.closest?.('#fx-main-panel') || doc.getElementById('fx-main-panel');
   const isPanelMorphing = () => Boolean(panelEl?.classList?.contains?.('fx-panel-morphing') || panelEl?.dataset?.fxMorphing === '1');
   const handleViewportResize = () => {
-    if (!uiState.currentChatChar || uiState.batchMode || !fxWasNearBottom) return;
+    if (!uiState.currentChatChar || uiState.batchMode || !fxWasNearBottom || scrollPagState.glide) return;
     doForceScroll();
     if (resizeTimer) clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => { resizeTimer = null; if (fxWasNearBottom && !uiState.batchMode) doForceScroll(); }, 140);
+    resizeTimer = setTimeout(() => { resizeTimer = null; if (fxWasNearBottom && !uiState.batchMode && !scrollPagState.glide) doForceScroll(); }, 140);
   };
   const handleAreaResize = () => {
     if (isPanelMorphing()) { pendingMorphScroll = true; return; }

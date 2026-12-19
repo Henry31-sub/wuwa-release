@@ -144,6 +144,29 @@ export function fxThinkingMessages({ deepseekTemplate = FEIXUN_OUTPUT_DEEPSEEK_T
   return messages;
 }
 
+export function fxDirectOutputMessages({ kind = 'json' } = {}) {
+  const b1 = buildKonataB1Messages();
+  const flags = getEffectiveJbShieldFlags();
+  const toolCallOutputOn = Boolean(flags.tool_call_output);
+  const turingModeOn = !toolCallOutputOn && isTuringToolMode(flags);
+  if (kind === 'summary') {
+    const tail = toolCallOutputOn
+      ? { role: 'user', content: KP.KONATA_SUMMARY_TOOL_CALL_TAIL }
+      : turingModeOn
+        ? { role: 'user', content: getTuringPromptText('summary') }
+        : fxThinkingMode() === 'gemini'
+          ? { role: 'assistant', content: KP.KONATA_SUMMARY_PREFILL }
+          : { role: 'user', content: KP.KONATA_SUMMARY_GFLASH_TAIL };
+    return [...b1, tail];
+  }
+  const tail = toolCallOutputOn
+    ? { role: 'user', content: KP.KONATA_DIRECT_JSON_TOOL_CALL_TAIL }
+    : turingModeOn
+      ? { role: 'user', content: getTuringPromptText('direct_json') }
+      : { role: 'user', content: KP.KONATA_DIRECT_JSON_TAIL };
+  return [...b1, tail];
+}
+
 export function getFeixunFrontPrompts() {
   return [
     { role: 'system', content: KP.KONATA_IDENTITY_PROMPT },

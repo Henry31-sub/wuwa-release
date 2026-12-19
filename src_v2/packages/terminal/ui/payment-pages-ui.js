@@ -11,6 +11,7 @@ import { registerRuntimeResettable } from '../core/services/store-kit.js';
 import { getPlayerBalance } from '../core/economy-wallet.js';
 import { sendPlayerRedPacket, sendPlayerTransfer } from '../core/payment-engine.js';
 import { CLOSE_X_SVG, openModal, closeModal, openSheet, closeSheet } from './kit/dialog.js';
+import { holdPaymentRender } from './chat-motion.js';
 import { showToast } from './kit/toast.js';
 import { isPcCompactMode } from './shell/pc-companion.js';
 import { setHeaderState } from './shell/shell-header.js';
@@ -56,16 +57,13 @@ export function ensurePaymentOverlayView(viewId) {
   return $v;
 }
 
-function finishPaymentOverlay(expectedView, targetChatKey, fromWallet) {
+function finishPaymentOverlay(expectedView, fromWallet) {
   const viewId = expectedView === 'transfer' ? 'fx-view-transfer' : 'fx-view-redpacket';
   const st = viewStores.get(viewId);
   if (st) { st.dispose(); viewStores.delete(viewId); }
   if (uiState.activeOverlayView === expectedView && !goBack()) {
     uiState.activeOverlayView = fromWallet ? 'wallet' : null;
     syncHeaderAndViews();
-  }
-  if (!fromWallet && uiState.activeRootTab === 'feixun' && uiState.activeSubView === 'chat' && uiState.currentChatChar === targetChatKey) {
-    uiHooks.renderChatMessages?.(targetChatKey, true, 1, true);
   }
 }
 
@@ -200,6 +198,7 @@ function openPaymentFlow(kind, { chatKey = '', source = 'chat', onSent = null } 
         title: payload.verifyTitle,
         amount: payload.amount,
         onVerified: async () => {
+          const release = holdPaymentRender(fromWallet ? null : payload.chatKey);
           if (payload.btn) payload.btn.disabled = true;
           try {
             if (payload.amount > getPlayerBalance()) {
@@ -214,7 +213,7 @@ function openPaymentFlow(kind, { chatKey = '', source = 'chat', onSent = null } 
               return;
             }
             if (usePcModal) closeModal(modalId);
-            else finishPaymentOverlay(viewName, payload.chatKey, fromWallet);
+            else finishPaymentOverlay(viewName, fromWallet);
 
             if (fromWallet) {
               if (typeof onSent === 'function') onSent(payload.chatKey);
@@ -225,10 +224,9 @@ function openPaymentFlow(kind, { chatKey = '', source = 'chat', onSent = null } 
                 actionText: '查看聊天',
                 onAction: () => uiHooks.openTerminalToChat?.(payload.chatKey, { push: true }),
               });
-            } else if (uiState.activeRootTab === 'feixun' && uiState.activeSubView === 'chat' && uiState.currentChatChar === payload.chatKey) {
-              uiHooks.renderChatMessages?.(payload.chatKey, true, 1, true);
             }
           } finally {
+            if (release()) uiHooks.renderChatMessages?.(payload.chatKey, true, 1, true);
             payload.syncFn?.();
           }
         },

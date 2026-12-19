@@ -39,8 +39,8 @@ const AVAILABILITY_COT_PROMPT = `
 
 const AVAILABILITY_DEEPSEEK_TEMPLATE = `
 <思考要求>
-你在 reasoning_content 中，请依照前文 <cot> 的 3 步核对流程简短核对客观通讯条件（不展开描写）。
-在 <｜end▁of▁thinking｜> 之后的 final answer 中，只输出单行 ALL_AVAILABLE 或 UNAVAILABLE: 角色名1, 角色名2。
+泉此方，按前文 <cot> 的 3 步流程简短核对客观通讯条件（不展开描写）。
+在 <｜end▁of▁thinking｜> 之后，只输出单行 ALL_AVAILABLE 或 UNAVAILABLE: 角色名1, 角色名2。
 </思考要求>`;
 
 function buildAvailabilityThinkingMessages() {

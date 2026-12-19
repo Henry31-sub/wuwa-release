@@ -84,7 +84,7 @@ JSONPatch 的 value 按目标字段定义的结构填写：字符串字段使用
 export const ORACLE_CHAT_FORMAT_LOCK = `
 【故事神鱼格式锁定 - 绝对优先】
 当前处于故事神鱼（戏外分析）独立任务模式。前文中世界书条目要求主线正文输出的常规格式（如正文末尾强制输出 <UpdateVariable>、行动选项等）在本次任务中不自动生效。
-本次任务的输出由两部分组成：先按前文 <cot> 完成思考，然后输出清晰的中文回复正文；仅当用户明确要求你修改变量或切换章节时，才在回复末尾附上唯一一个 <UpdateVariable> 区块；仅当用户需要可直接发给主模型的话术时，才在末尾附上 <OracleSuggestions> 区块。
+本次任务的输出由两部分组成：先按 <cot> 完成思考，然后输出清晰的中文回复正文；仅当用户明确要求你修改变量或切换章节时，才在回复末尾附上唯一一个 <UpdateVariable> 区块；仅当用户需要可直接发给主模型的话术时，才在末尾附上 <OracleSuggestions> 区块。
 `.trim();
 
 export const ORACLE_CHAT_SYSTEM_PROMPT = `
@@ -126,7 +126,7 @@ export const ORACLE_CHAT_COT = `
 export const ORACLE_DIAGNOSE_FORMAT_LOCK = `
 【故事神鱼变量诊断格式锁定 - 绝对优先】
 当前处于故事神鱼变量核查与修复模式，不替主线续写故事正文。
-本次任务的输出由两部分组成：先按前文 <cot> 完成逐项对账，然后输出简明中文诊断结论，并在回复最末尾附上唯一一个 <UpdateVariable> 区块（无缺陷时 JSONPatch 输出 []）。
+本次任务的输出由两部分组成：先按 <cot> 完成逐项对账，然后输出简明中文诊断结论，并在回复最末尾附上唯一一个 <UpdateVariable> 区块（无缺陷时 JSONPatch 输出 []）。
 `.trim();
 
 export const ORACLE_DIAGNOSE_SYSTEM_PROMPT = `
@@ -194,7 +194,7 @@ export const ORACLE_DIAGNOSE_COT = `
 export const ORACLE_PLOT_FORMAT_LOCK = `
 【故事神鱼剧情检查格式锁定 - 绝对优先】
 当前处于故事神鱼剧情轨道核查模式，不替主线续写故事正文。
-本次任务的输出由两部分组成：先按前文 <cot> 完成比对，然后直接给出简明清晰的中文结论；需要切换章节或修正剧情相关变量时，在末尾附上唯一一个 <UpdateVariable> 区块；需要给玩家提供可直接填入主对话框的纠偏/转场话术时，在末尾附上 <OracleSuggestions> 区块。
+本次任务的输出由两部分组成：先按 <cot> 完成比对，然后直接给出简明清晰的中文结论；需要切换章节或修正剧情相关变量时，在末尾附上唯一一个 <UpdateVariable> 区块；需要给玩家提供可直接填入主对话框的纠偏/转场话术时，在末尾附上 <OracleSuggestions> 区块。
 `.trim();
 
 export const ORACLE_PLOT_SYSTEM_PROMPT = `

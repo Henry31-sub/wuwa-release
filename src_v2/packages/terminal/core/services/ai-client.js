@@ -207,8 +207,10 @@ export async function invokeGenerateRaw(generateConfig, options = {}) {
       return typeof result === 'string' ? sanitizeExternalPresetOutput(result, meta) : result;
     }
 
+    const noThinking = Boolean(cfg._wuwa_preset_meta?.noThinking);
     delete cfg._wuwa_preset_meta;
-    const { config: shieldedCfg, flags: shieldFlags, release } = shieldGenerateConfig(cfg, shieldOpts);
+    const effectiveShieldOpts = noThinking ? { ...(shieldOpts || {}), noThinking: true } : shieldOpts;
+    const { config: shieldedCfg, flags: shieldFlags, release } = shieldGenerateConfig(cfg, effectiveShieldOpts);
     cleanup = release;
     const genFn = resolveGenerateRawFn(options?.generateRawFn);
     const result = await runCall(Promise.resolve(genFn(shieldedCfg, signal)));

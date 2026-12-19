@@ -135,9 +135,11 @@ export function parseAiRedPacketOpenDirectives(aiText) {
 
 export async function applyAiRedPacketOpenActions(charKey, aiText) {
   const { cleaned, rpIds } = parseAiRedPacketOpenDirectives(aiText);
-  if (rpIds.length === 0 || !charKey || String(charKey).startsWith('group_')) {
-    return { cleaned, opened: [] };
-  }
+  return { cleaned, opened: await openPrivateRedPackets(charKey, rpIds) };
+}
+
+export async function openPrivateRedPackets(charKey, rpIds, isActive = () => true) {
+  if (!rpIds.length || !charKey || String(charKey).startsWith('group_')) return [];
 
   const displayName = getDisplayName(charKey);
   const gameTime = getCurrentGameTime();
@@ -147,6 +149,7 @@ export async function applyAiRedPacketOpenActions(charKey, aiText) {
   await withStoreLock(async () => {
     const allLogs = getFeixunLogs();
     const arr = allLogs[charKey] || [];
+    if (!isActive()) return;
     for (const targetRpId of rpIds) {
       const item = arr.find(
         (x) =>
@@ -195,7 +198,7 @@ export async function applyAiRedPacketOpenActions(charKey, aiText) {
       bypassLimit: true,
     });
   }
-  return { cleaned, opened };
+  return opened;
 }
 
 export async function safeApplyWalletTransaction(params) {

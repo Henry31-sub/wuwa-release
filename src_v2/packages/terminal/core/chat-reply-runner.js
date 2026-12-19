@@ -18,9 +18,10 @@ import { enqueueTask } from './task-queue.js';
 import { ensureMvuContactTrue } from './proactive-candidates.js';
 import { isCharUnavailableToday, markCharUnavailableToday, screenGroupAvailability } from './availability-store.js';
 import { applyAiTransferActions, createIncomingTransfer, createIncomingGroupRedPacket } from './payment-engine.js';
+import { parseAiTransferDirectives, settleAiTransfers } from './transfer-helpers.js';
 import { createIncomingGroupTransfer } from './transfer-engine.js';
 import { createIncomingPrivateRedPacket } from './redpacket-engine.js';
-import { applyAiRedPacketOpenActions } from './redpacket-helpers.js';
+import { parseAiRedPacketOpenDirectives, openPrivateRedPackets } from './redpacket-helpers.js';
 import { extractAiTransferTags, extractAiRedPacketTags } from './redpacket-claim-task.js';
 import { isPlayerIdentity } from './mainline-parser.js';
 import { readMvuSnapshot } from './services/mvu-bridge.js';
@@ -192,27 +193,30 @@ ${buildMsgCountLimit(msgCount, 6)}
     const res = await runChatAiRequest({ prompt, taskId: task.taskId, charKey, cotMode: 'auto', emojiBlockText: fxBuildEmojiPromptBlock(charKey), enableRel });
     if (res.cancelled || sharedQueue.activeTaskId !== task.taskId) return;
 
-    let aiResponse = await applyAiTransferActions(charKey, stripThinkTags(res.rawText));
-    const rpOpenRes = await applyAiRedPacketOpenActions(charKey, aiResponse);
-    const openedRedPackets = rpOpenRes.opened;
-    aiResponse = rpOpenRes.cleaned;
-    const txParsed = extractAiTransferTags(aiResponse);
+    const { cleaned: withoutTxActions, acts } = parseAiTransferDirectives(stripThinkTags(res.rawText));
+    const { cleaned, rpIds } = parseAiRedPacketOpenDirectives(withoutTxActions);
+    const txParsed = extractAiTransferTags(cleaned);
     const pendingTransfers = txParsed.items;
     const rpParsed = extractAiRedPacketTags(txParsed.cleaned, 1);
     const pendingRedPackets = rpParsed.items;
     const relExtracted = extractAndStripRelTag(rpParsed.cleaned);
-    aiResponse = relExtracted.cleaned;
+    const aiResponse = relExtracted.cleaned;
 
     const msgGameTime = await fxResolveAiExtractedTime(aiResponse, charKey);
     const aiVisibleLogs = resolveVisibleLogs(charKey, batchIds, promptVisibleLogs);
-    const actionOnly = (pendingTransfers.length > 0 || pendingRedPackets.length > 0 || openedRedPackets.length > 0) && !hasRemainingProse(aiResponse);
+    const hasActions = acts.length > 0 || rpIds.length > 0 || pendingTransfers.length > 0 || pendingRedPackets.length > 0;
+    const actionOnly = hasActions && !hasRemainingProse(aiResponse);
     const messagesToPop = actionOnly ? [] : parseAiSmsItems(aiResponse, aiVisibleLogs);
     const isAutoReply = messagesToPop.length === 1 && /^\s*\[自动回复\]/.test(String(messagesToPop[0]?.content || ''));
     const relResult = enableRel && !isAutoReply && relExtracted.rawDelta
       ? await applyFeixunRelationDelta(charKey, relExtracted.rawDelta, msgGameTime) : null;
 
     await appendAiChatEntries({ task, charKey, senderName: displayName, msgGameTime, items: messagesToPop, appliedRelDelta: relResult?.delta || null });
-    if ((pendingTransfers.length > 0 || pendingRedPackets.length > 0) && sharedQueue.activeTaskId === task.taskId && !task._cancelled && (await renderBeforeExtraItems(task, charKey, messagesToPop))) {
+    const active = () => sharedQueue.activeTaskId === task.taskId && !task._cancelled;
+    if (hasActions && active() && await renderBeforeExtraItems(task, charKey, messagesToPop)) {
+      if (acts.length) await settleAiTransfers(charKey, acts, { isActive: active });
+      if (rpIds.length) await openPrivateRedPackets(charKey, rpIds, active);
+      if (!active()) return;
       for (const tx of pendingTransfers) await createIncomingTransfer(charKey, tx.amt, tx.note).catch(() => null);
       for (const rpSpec of pendingRedPackets) await createIncomingPrivateRedPacket(charKey, { total: rpSpec.total, note: rpSpec.note }).catch(() => null);
     }

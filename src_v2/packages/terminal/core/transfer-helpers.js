@@ -36,7 +36,7 @@ export function appendPaymentSystemNotice(logsArr, text, gameTime, extra = null)
   });
 }
 
-function parseAiTransferDirectives(aiText) {
+export function parseAiTransferDirectives(aiText) {
   const re = /<tx_act\b([^>]*?)(?:\/>|>\s*<\/tx_act>)/gi;
   const cleaned = String(aiText || '').replace(re, '').trim();
   if (/\[自动回复\]/.test(cleaned)) return { cleaned, acts: [] };
@@ -56,16 +56,22 @@ function parseAiTransferDirectives(aiText) {
 
 export async function applyAiTransferActions(chatKey, aiText, { actorKey = '' } = {}) {
   const { cleaned, acts } = parseAiTransferDirectives(aiText);
-  if (acts.length === 0) return cleaned;
+  await settleAiTransfers(chatKey, acts, { actorKey });
+  return cleaned;
+}
+
+export async function settleAiTransfers(chatKey, acts, { actorKey = '', isActive = () => true } = {}) {
+  if (!acts.length) return;
 
   const isGroup = String(chatKey || '').startsWith('group_');
   const effectiveActorKey = isGroup ? String(actorKey || '').trim() : chatKey;
-  if (isGroup && !effectiveActorKey) return cleaned;
+  if (isGroup && !effectiveActorKey) return;
   const actorDisplayName = getDisplayName(effectiveActorKey);
 
   for (const act of acts) {
     let targetMsg = null;
     await withStoreLock(async () => {
+      if (!isActive()) return;
       const allLogs = getFeixunLogs();
       const arr = allLogs[chatKey] || [];
       const item = arr.find((x) => {
@@ -129,7 +135,6 @@ export async function applyAiTransferActions(chatKey, aiText, { actorKey = '' } 
       }
     }
   }
-  return cleaned;
 }
 
 export function dispatchGroupTransferReplyTasks({

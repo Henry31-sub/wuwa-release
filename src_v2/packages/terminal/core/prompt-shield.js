@@ -233,7 +233,7 @@ export function shieldGenerateConfig(rawCfg, options = {}) {
     (m) => m && typeof m === 'object' && typeof m.content === 'string' && KONATA_BOILERPLATE_STRINGS.has(m.content.trim())
   );
   const entry = {
-    expiresAt: Date.now() + 90000, flags, reqMarker: '', processedTexts, anchors, hasKonataFront, userInputExact: '',
+    expiresAt: Date.now() + 90000, flags, reqMarker: '', processedTexts, anchors, hasKonataFront, userInputExact: '', noThinking: Boolean(options?.noThinking),
   };
   entry.shieldOutgoing = (msgs) => applyShieldToOutgoingMessages(msgs, entry);
   markers.set(markerKey, entry);

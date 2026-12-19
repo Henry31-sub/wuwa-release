@@ -125,21 +125,22 @@ test('流式开关不改变返回文本的规划剥离，原生模式直接正�
   }
 });
 
-test('总结四模式正确使用独立尾部并存储纯摘要，预填充续写支持只返回结束标签', async () => {
+test('总结四模式正确使用独立尾部并存储纯摘要，仅 gemini 预填充、非预填充统一走 user 直出且不含规划标签', async () => {
   for (const mode of ['gemini', 'gflash', 'glm', 'deepseek']) {
     setMode(mode);
     const chunk = [{ globalMsgId: `msg_${mode}`, msgId: 'No.001', senderName: '漂泊者', content: '明天一起出发', gameTime: '今天', isUser: true }];
     env.chat.feixun_logs[mode] = chunk;
     globalThis.generateRaw = async (cfg) => {
       env.calls.push(cfg);
-      return mode === 'gflash' ? '<content>漂泊者约定明天出发。</content>' : '漂泊者约定明天出发。</content>';
+      return mode === 'gemini' ? '漂泊者约定明天出发。</content>' : '<content>漂泊者约定明天出发。</content>';
     };
     const result = await fxExecuteSummaryChunk(mode, chunk, () => false);
     assert.equal(result.ok, true);
     const ms = env.calls.at(-1).ordered_prompts;
     assert.equal(b1Count(ms), 1);
-    assert.equal(ms.at(-1).role, mode === 'gflash' ? 'user' : 'assistant');
-    assert.equal(ms.at(-1).content, mode === 'gflash' ? prompts.KONATA_SUMMARY_GFLASH_TAIL : prompts.KONATA_SUMMARY_PREFILL);
+    assert.equal(ms.at(-1).role, mode === 'gemini' ? 'assistant' : 'user');
+    assert.equal(ms.at(-1).content, mode === 'gemini' ? prompts.KONATA_SUMMARY_PREFILL : prompts.KONATA_SUMMARY_GFLASH_TAIL);
+    assert.doesNotMatch(ms.at(-1).content, /konatan_planning|思考|规划/);
     assert.ok(ms.findIndex((m) => m?.content?.includes('[系统任务：总结聊天记录')) < ms.findIndex((m) => m?.content === prompts.KONATA_B1_USER_PROMPT));
     assert.equal(ms.some((m) => m?.content === prompts.KONATA_T5_PROMPT), false);
     assert.equal(env.chat.fx_summaries[mode][0].content, '漂泊者约定明天出发。');
@@ -158,13 +159,30 @@ test('非预填充模式的块外启动句会重试，不删除消息内合法�
   assert.equal(client.stripThinkTags('<sms>小此的创作思考开始啦！</sms>'), '<sms>小此的创作思考开始啦！</sms>');
 });
 
-test('图灵模式专用提示词明确禁止原生思考并强制引流进 response_body 的规划块，且全部纳入样板清单', () => {
+test('图灵模式思考提示词引流进规划块，免思考直出提示词不出现规划/思考字眼且全部纳入样板清单', () => {
   assert.match(prompts.KONATA_TURING_TOOL_CALL_FORMAT, /严禁进行原生思考/);
   assert.match(prompts.KONATA_TURING_TOOL_CALL_FORMAT, /<konatan_planning~>/);
   assert.match(prompts.KONATA_TURING_T5_PROMPT, /不要进行原生思考/);
   assert.match(prompts.KONATA_TURING_T5_PROMPT, /response_body/);
-  assert.match(prompts.KONATA_TURING_SUMMARY_TOOL_CALL_TAIL, /不要进行原生思考/);
-  for (const s of [prompts.KONATA_TURING_TOOL_CALL_FORMAT, prompts.KONATA_TURING_T5_PROMPT, prompts.KONATA_TURING_SUMMARY_TOOL_CALL_TAIL]) {
+  assert.match(prompts.KONATA_TURING_SUMMARY_TOOL_CALL_TAIL, /response_body/);
+  assert.match(prompts.KONATA_TURING_DIRECT_JSON_TAIL, /response_body/);
+  for (const s of [
+    prompts.KONATA_SUMMARY_PREFILL,
+    prompts.KONATA_SUMMARY_GFLASH_TAIL,
+    prompts.KONATA_TURING_SUMMARY_TOOL_CALL_TAIL,
+    prompts.KONATA_DIRECT_JSON_TAIL,
+    prompts.KONATA_TURING_DIRECT_JSON_TAIL,
+  ]) {
+    assert.doesNotMatch(s, /konatan_planning|思考|规划/);
+  }
+  for (const s of [
+    prompts.KONATA_TURING_TOOL_CALL_FORMAT,
+    prompts.KONATA_TURING_T5_PROMPT,
+    prompts.KONATA_TURING_SUMMARY_TOOL_CALL_TAIL,
+    prompts.KONATA_DIRECT_JSON_TAIL,
+    prompts.KONATA_DIRECT_JSON_TOOL_CALL_TAIL,
+    prompts.KONATA_TURING_DIRECT_JSON_TAIL,
+  ]) {
     assert.ok(prompts.KONATA_BOILERPLATE_STRINGS.includes(s));
   }
 });

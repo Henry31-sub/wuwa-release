@@ -18,7 +18,7 @@ import { shiftGameTimeMinutes, subtractGameTimeMinutes } from './services/time-k
 import { buildEmojiPromptLine, clampInt, createPrefixedId } from './services/text-id-kit.js';
 
 export const FORUM_DEEPSEEK_TEMPLATE =
-  '\n<思考要求>\n你在 reasoning_content 中，请依照前文 <cot> 的结构逐项完成思考，覆盖板块隔离、有限视角与真实网感核查。\n在 <｜end▁of▁thinking｜> 之后的 final answer 中，只输出最终所需的合法纯 JSON 对象，不附带额外解说或代码块围栏。\n</思考要求>';
+  '\n<思考要求>\n泉此方，按前文 <cot> 的结构逐项完成思考，覆盖板块隔离、有限视角与真实网感核查。\n在 <｜end▁of▁thinking｜> 之后，只输出最终所需的合法纯 JSON 对象，不附带额外解说或代码块围栏。\n</思考要求>';
 
 export const DEFAULT_PERSONA = Object.freeze({
   nickname: '匿名共鸣者',

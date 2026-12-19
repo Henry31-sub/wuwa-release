@@ -27,7 +27,7 @@ import {
   buildMeowssiahMessages,
 } from './tool-call-context.js';
 import {
-  TURING_REPLY_TOOL_NAME, TURING_DESC_HEADER, TURING_CONTENT_FIELD_DESC,
+  TURING_REPLY_TOOL_NAME, TURING_DESC_HEADER, TURING_CONTENT_FIELD_DESC, TURING_DIRECT_CONTENT_FIELD_DESC,
   buildTuringReplyTool, isTuringTerminalTool, applyTuringToolPolicy, detectExternalTuringConflict, resetTuringSessionState,
 } from './tool-call-turing.js';
 import { executeTuringFetch } from './tool-call-turing-stream.js';
@@ -288,7 +288,8 @@ export function installToolCallFetchBridge({
         || bodyStr.includes(CONTEXT_DESC_HEADER)
         || bodyStr.includes(CONTEXT_TOOL_ACK_DESC)
         || bodyStr.includes(TURING_DESC_HEADER)
-        || bodyStr.includes(TURING_CONTENT_FIELD_DESC);
+        || bodyStr.includes(TURING_CONTENT_FIELD_DESC)
+        || bodyStr.includes(TURING_DIRECT_CONTENT_FIELD_DESC);
       const markers = getMarkers?.();
       const hasMarkers = Boolean(markers && markers.size > 0);
       if (hasToolHint || (hasMarkers && bodyStr.includes('"messages"'))) {

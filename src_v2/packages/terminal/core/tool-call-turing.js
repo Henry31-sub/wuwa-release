@@ -28,10 +28,12 @@ export const TURING_EFFORT_ZERO_HEADER = 'SPECIAL INSTRUCTION: think silently if
 export const TURING_DESC_HEADER = '以下为终端本轮任务的全部资料与要求说明：';
 export const TURING_CONTENT_FIELD_DESC =
   '不要进行原生思考。先在开头用 <konatan_planning~>...</konatan_planning~> 完成规划，随后紧接输出本轮完整正文（保留所需标签格式），全部放入此 content 字段，不要新增其他字段。';
+export const TURING_DIRECT_CONTENT_FIELD_DESC = '本轮任务的最终输出内容。';
 export const TURING_OUTER_USER_1 = '小此，这次任务的全部资料和要求都放在 response_body 的说明里啦，先看看吧';
 export const TURING_OUTER_ASSISTANT = '好哒，收到了！';
 export const TURING_OUTER_USER_2 =
   '不要进行原生思考，直接调用一次 response_body，在 content 开头先写 <konatan_planning~> 规划再输出本轮完整内容';
+export const TURING_DIRECT_OUTER_USER_2 = '请直接调用 response_body，将最终结果填入 content。';
 export const EXTERNAL_TURING_INSTANCE_KEY = '__TuringAntiTruncationDeliveryInstance__';
 export const EXTERNAL_TURING_FETCH_MARKER = '__TuringAntiTruncationFetch__';
 
@@ -102,7 +104,7 @@ export function applyTuringThinkingControl(body) {
 }
 
 /** 构造图灵单字段输出工具（严禁写入 additionalProperties，兼容 Vertex / Gemini 原生） */
-export function buildTuringReplyTool(description = '') {
+export function buildTuringReplyTool(description = '', { noThinking = false } = {}) {
   const rawDesc = String(description || '').trim();
   const fullDesc = rawDesc
     ? (rawDesc.startsWith(TURING_DESC_HEADER) ? rawDesc : `${TURING_DESC_HEADER}\n\n${rawDesc}`)
@@ -114,7 +116,12 @@ export function buildTuringReplyTool(description = '') {
       description: fullDesc,
       parameters: {
         type: 'object',
-        properties: { content: { type: 'string', description: TURING_CONTENT_FIELD_DESC } },
+        properties: {
+          content: {
+            type: 'string',
+            description: noThinking ? TURING_DIRECT_CONTENT_FIELD_DESC : TURING_CONTENT_FIELD_DESC,
+          },
+        },
         required: ['content'],
       },
     },
@@ -126,7 +133,8 @@ export function isTuringTerminalTool(tool) {
   const fn = tool?.function || tool;
   if (!fn || fn.name !== TURING_REPLY_TOOL_NAME) return false;
   if (typeof fn.description === 'string' && fn.description.startsWith(TURING_DESC_HEADER)) return true;
-  return fn.parameters?.properties?.content?.description === TURING_CONTENT_FIELD_DESC;
+  const fieldDesc = fn.parameters?.properties?.content?.description;
+  return fieldDesc === TURING_CONTENT_FIELD_DESC || fieldDesc === TURING_DIRECT_CONTENT_FIELD_DESC;
 }
 
 /** 检测请求体是否显式要求结构化 JSON 输出（此类请求与强制函数调用冲突） */
@@ -234,14 +242,15 @@ export function applyTuringToolPolicy(body, entry, opts = {}) {
     blocks.push(`${normalizeNeutralRole(msg.role)}:\n${bodyText}`);
   }
 
+  const noThinking = Boolean(opts.noThinking || entry?.noThinking);
   const serializedDesc = blocks.join('\n\n');
-  body.tools = [buildTuringReplyTool(serializedDesc)];
+  body.tools = [buildTuringReplyTool(serializedDesc, { noThinking })];
   if (entry && typeof entry === 'object' && serializedDesc) {
     entry.turingDescFingerprint = serializedDesc.slice(0, 160);
   }
-  const finalUserText = opts.escalate
-    ? `${TURING_OUTER_USER_2}（仅输出本轮任务要求的内容）`
-    : TURING_OUTER_USER_2;
+  const finalUserText = noThinking
+    ? (opts.escalate ? '请直接调用 response_body，仅在 content 中输出本轮要求的结果。' : TURING_DIRECT_OUTER_USER_2)
+    : (opts.escalate ? `${TURING_OUTER_USER_2}（仅输出本轮任务要求的内容）` : TURING_OUTER_USER_2);
   body.messages = [
     { role: 'system', content: firstSystemText },
     { role: 'user', content: TURING_OUTER_USER_1 },

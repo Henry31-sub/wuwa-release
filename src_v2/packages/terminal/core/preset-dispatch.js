@@ -17,7 +17,9 @@ const TURING_FORMAT_FALLBACK =
 const TURING_T5_FALLBACK =
   '不要进行原生思考，请立即调用 `response_body` 工具，在 `content` 开头以 `<konatan_planning~>\n小此的创作思考开始啦！` 完成泉此方的全部规划分析，随后直接交付本轮最终输出。';
 const TURING_SUMMARY_FALLBACK =
-  '不要进行原生思考，请立即调用 `response_body` 工具；可在 `content` 开头用 `<konatan_planning~>小此的创作思考开始啦！...</konatan_planning~>` 简要梳理要点后严格输出 `<content>摘要正文</content>`，不要输出任何额外标签。';
+  '请直接调用 response_body，在 content 中只输出 <content>摘要正文</content>。';
+const TURING_DIRECT_JSON_FALLBACK =
+  '请直接调用 response_body，在 content 中只输出符合要求的单个 JSON 对象。';
 
 const THINK_BLOCK_RX = /<(think|thinking|thought|reasoning|analysis|build|critique)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
 const HALF_CLOSED_THINK_RX = /^[\s\S]*?<\/(?:think|thinking|thought|reasoning|analysis|build|critique)\s*>/i;
@@ -32,7 +34,7 @@ const FIRST_CONTENT_TAG_RX = /<content\b[^>]*>([\s\S]*?)<\/content\s*>/i;
 let cachedBoilerplate = null;
 function getKonataBoilerplateCatalog() {
   if (cachedBoilerplate) return cachedBoilerplate;
-  const exact = new Set([TURING_FORMAT_FALLBACK.trim(), TURING_T5_FALLBACK.trim(), TURING_SUMMARY_FALLBACK.trim()]);
+  const exact = new Set([TURING_FORMAT_FALLBACK.trim(), TURING_T5_FALLBACK.trim(), TURING_SUMMARY_FALLBACK.trim(), TURING_DIRECT_JSON_FALLBACK.trim()]);
   for (const val of Object.values(KONATA_PROMPTS)) {
     if (typeof val === 'string' && val.trim()) exact.add(val.trim());
     else if (val && typeof val !== 'string' && typeof val[Symbol.iterator] === 'function') {
@@ -94,6 +96,7 @@ export function usesToolOutputMode(flags, globalCfg = null) {
 export function getTuringPromptText(kind = 'chat') {
   if (kind === 't5') return KONATA_PROMPTS.KONATA_TURING_T5_PROMPT || TURING_T5_FALLBACK;
   if (kind === 'summary') return KONATA_PROMPTS.KONATA_TURING_SUMMARY_TOOL_CALL_TAIL || TURING_SUMMARY_FALLBACK;
+  if (kind === 'direct_json') return KONATA_PROMPTS.KONATA_TURING_DIRECT_JSON_TAIL || TURING_DIRECT_JSON_FALLBACK;
   return KONATA_PROMPTS.KONATA_TURING_TOOL_CALL_FORMAT || TURING_FORMAT_FALLBACK;
 }
 
@@ -190,12 +193,17 @@ function createFallbackInjectCleanup(injectIds, hostWin) {
   return () => { detachListener(); removeInject(); };
 }
 
-function buildWrappedUserInput({ ruleChunks, requestText, preserveUpdateVariable }) {
+function buildWrappedUserInput({ ruleChunks, requestText, preserveUpdateVariable, noThinking = false, isZeroContext = false }) {
   const panelRule = preserveUpdateVariable
     ? '状态栏、<choices>、<selection>、<options>、<summary>、<status>、<time> 等所有非本任务面板指令（本任务明确要求输出的 <UpdateVariable> 与 <OracleSuggestions> 请正常保留）'
     : '状态栏、<UpdateVariable>、<choices>、<selection>、<options>、<summary>、<status>、<time> 等所有非本任务面板指令';
+  const scopePrefix = isZeroContext ? '主预设' : '前文世界书及后续主预设';
+  const priorityTarget = isZeroContext ? '后续主预设指令' : '前文世界书与后续主预设指令';
+  const thinkingLine = noThinking
+    ? '直接按下方规定格式输出最终结果。'
+    : '若主预设要求先进行思考，请在思考块内完成下方思考要点，思考结束后只按下方规定格式输出最终结果。';
   const parts = [
-    `<terminal_task_override>\n当前为独立的声骸终端后台任务，优先级高于前文世界书与后续主预设指令。\n请严格忽略前文世界书及后续主预设中的小说叙事、最低字数要求、${panelRule}。\n若主预设要求先进行思考，请在思考块内完成下方思考要点，思考结束后只按下方规定格式输出最终结果。\n</terminal_task_override>`,
+    `<terminal_task_override>\n当前为独立的声骸终端后台任务，优先级高于${priorityTarget}。\n请严格忽略${scopePrefix}中的小说叙事、最低字数要求、${panelRule}。\n${thinkingLine}\n</terminal_task_override>`,
   ];
   if (ruleChunks.length > 0) parts.push(`<terminal_task_rules>\n${ruleChunks.join('\n\n')}\n</terminal_task_rules>`);
   if (requestText) parts.push(`<terminal_request>\n${requestText}\n</terminal_request>`);
@@ -215,6 +223,7 @@ export function buildUserPresetGenerateArgs(rawConfig = {}, { hostWin, generatio
     staticBlocks: Array.isArray(metaSrc.staticBlocks) ? metaSrc.staticBlocks.map((s) => String(s || '').trim()).filter(Boolean) : [],
     preserveUpdateVariable: Boolean(metaSrc.preserveUpdateVariable),
     preferContentTag: Boolean(metaSrc.preferContentTag),
+    noThinking: Boolean(metaSrc.noThinking),
     historyPrompts: Array.isArray(metaSrc.historyPrompts)
       ? metaSrc.historyPrompts
           .filter((m) => m && typeof m === 'object' && String(m.content || '').trim())
@@ -259,6 +268,8 @@ export function buildUserPresetGenerateArgs(rawConfig = {}, { hostWin, generatio
     ruleChunks: ruleItems.map((m) => m.content),
     requestText,
     preserveUpdateVariable: meta.preserveUpdateVariable,
+    noThinking: meta.noThinking,
+    isZeroContext,
   });
 
   let overrides = null;

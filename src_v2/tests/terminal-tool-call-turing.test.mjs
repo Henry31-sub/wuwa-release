@@ -81,8 +81,12 @@ test('3-mode config contract & konata-prompts-data Turing boilerplate exports', 
   assert.match(prompts.KONATA_TURING_TOOL_CALL_FORMAT, /小此的创作思考开始啦！/);
   assert.match(prompts.KONATA_TURING_T5_PROMPT, /不要进行原生思考/);
   assert.match(prompts.KONATA_TURING_T5_PROMPT, /response_body/);
-  assert.match(prompts.KONATA_TURING_SUMMARY_TOOL_CALL_TAIL, /不要进行原生思考/);
   assert.match(prompts.KONATA_TURING_SUMMARY_TOOL_CALL_TAIL, /response_body/);
+  assert.doesNotMatch(prompts.KONATA_TURING_SUMMARY_TOOL_CALL_TAIL, /konatan_planning|思考|规划/);
+  assert.match(prompts.KONATA_TURING_DIRECT_JSON_TAIL, /response_body/);
+  assert.doesNotMatch(prompts.KONATA_TURING_DIRECT_JSON_TAIL, /konatan_planning|思考|规划/);
+  assert.doesNotMatch(turing.TURING_DIRECT_CONTENT_FIELD_DESC, /konatan_planning|思考|规划/);
+  assert.doesNotMatch(turing.TURING_DIRECT_OUTER_USER_2, /konatan_planning|思考|规划/);
   assert.ok(Array.isArray(prompts.KONATA_BOILERPLATE_STRINGS));
   assert.ok(prompts.KONATA_BOILERPLATE_STRINGS.includes(prompts.KONATA_TURING_TOOL_CALL_FORMAT));
   assert.ok(prompts.KONATA_BOILERPLATE_STRINGS.includes(prompts.KONATA_TURING_T5_PROMPT));
@@ -111,6 +115,35 @@ test('3-mode config contract & konata-prompts-data Turing boilerplate exports', 
   assert.equal(autoJbOff.tool_call, false);
   assert.equal(autoJbOff.tool_call_mode, 'off');
   assert.ok(prompts.KONATA_BOILERPLATE_STRINGS.includes(prompts.KONATA_TURING_SUMMARY_TOOL_CALL_TAIL));
+  assert.ok(prompts.KONATA_BOILERPLATE_STRINGS.includes(prompts.KONATA_TURING_DIRECT_JSON_TAIL));
+});
+
+test('applyTuringToolPolicy: noThinking 任务（总结/电台）使用直出字段与外层指令，不出现规划与思考字眼', () => {
+  const directTool = turing.buildTuringReplyTool('总结资料', { noThinking: true });
+  assert.equal(directTool.function.parameters.properties.content.description, turing.TURING_DIRECT_CONTENT_FIELD_DESC);
+  assert.equal(turing.isTuringTerminalTool(directTool), true);
+
+  const body = {
+    model: 'gemini-4-neon-low',
+    chat_completion_source: 'custom',
+    messages: [
+      { role: 'system', content: prompts.KONATA_IDENTITY_PROMPT },
+      { role: 'user', content: '[系统任务：总结聊天记录]\n14:00 漂泊者: 明天出发' },
+      { role: 'user', content: prompts.KONATA_TURING_SUMMARY_TOOL_CALL_TAIL },
+    ],
+  };
+  const entry = { reqMarker: '<!-- wuwa-direct-1 -->', noThinking: true };
+  assert.equal(turing.applyTuringToolPolicy(body, entry, { isCustomApi: true }), true);
+  assert.equal(body.tools[0].function.parameters.properties.content.description, turing.TURING_DIRECT_CONTENT_FIELD_DESC);
+  assert.equal(body.messages[3].content, turing.TURING_DIRECT_OUTER_USER_2);
+  assert.doesNotMatch(body.tools[0].function.parameters.properties.content.description, /konatan_planning|思考|规划/);
+  assert.doesNotMatch(body.messages[3].content, /konatan_planning|思考|规划/);
+  assert.doesNotMatch(body.tools[0].function.description, /konatan_planning/);
+
+  // escalate 也保持无规划/无思考直出
+  const escBody = { model: 'gemini-4-neon-low', chat_completion_source: 'custom', messages: [] };
+  turing.applyTuringToolPolicy(escBody, entry, { isCustomApi: true, rebuildFromSnapshot: true, escalate: true });
+  assert.doesNotMatch(escBody.messages[3].content, /konatan_planning|思考|规划/);
 });
 
 test('applyTuringToolPolicy: tool schema, snapshot, harmless head, marker, media, channel matrix & 1:1 thinking control', () => {

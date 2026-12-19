@@ -307,4 +307,4 @@ ${FEIXUN_DEEP_IMMERSION}
 </RULE_Feixun_Interaction_Logic>
 `;
 
-export const FEIXUN_SUMMARY_THINK_RULES = "<summary_rules>\n本轮只客观提炼已有聊天事实，按本轮指定的句数与长度交付摘要。\n返回内容只包含一个 <content>摘要正文</content>；摘要正文为纯文本，作者准备文字不属于摘要。\n</summary_rules>";
+export const FEIXUN_SUMMARY_THINK_RULES = "<summary_rules>\n只客观提炼已有聊天事实，按要求句数与字数返回唯一一个 <content>摘要正文</content>（纯文本）。\n</summary_rules>";

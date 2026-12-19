@@ -216,18 +216,20 @@ test('1. 模板双卡片结构、三档分段器、树线连续性、文件行�
   assert.doesNotMatch(apiSlice, /id="fx-cfg-jb-tool-call"/);
   assert.match(generalCss, /\.fx-set-sub-group\s*>\s*\.fx-set-sub-branch\s*\{\s*display:\s*flow-root;/);
 
-  // 关于角色卡 + 致谢与参考二级页：@Pigeon 排第一，作者纯文本不可点，预设名称简洁，故事神谕致谢移出但签名保留
+  // 关于角色卡 + 致谢与参考二级页：@游星 排第一，其次 @Pigeon，作者纯文本不可点，预设名称简洁，故事神谕致谢移出但签名保留
   assert.match(aboutSlice, /制作 @夜の東側/);
   assert.match(aboutSlice, /href="https:\/\/discord\.com\/channels\/1380075940285124724\/1580948210233376880"/);
   assert.match(aboutSlice, /id="fx-about-credits"[^>]*>.*致谢与参考/);
+  const youxingIdx = creditsSlice.indexOf('@游星');
   const pigeonIdx = creditsSlice.indexOf('@Pigeon(家妻顾清寒)');
   const izumiIdx = creditsSlice.indexOf('@泉此方');
   const langchaoIdx = creditsSlice.indexOf('@⁺✞ʚ界徐盛重度依赖ɞ✟₊');
   const turingIdx = creditsSlice.indexOf('@学徒黛岚');
   const princeIdx = creditsSlice.indexOf('@Prince');
-  assert.ok(pigeonIdx > 0 && pigeonIdx < izumiIdx && izumiIdx < langchaoIdx && langchaoIdx < turingIdx && turingIdx < princeIdx);
+  assert.ok(youxingIdx > 0 && youxingIdx < pigeonIdx && pigeonIdx < izumiIdx && izumiIdx < langchaoIdx && langchaoIdx < turingIdx && turingIdx < princeIdx);
   assert.doesNotMatch(creditsSlice, /工具调用/);
   assert.doesNotMatch(creditsSlice, /<a[^>]*>[^<]*@/);
+  assert.match(creditsSlice, /https:\/\/discord\.com\/channels\/1380075940285124724\/1555957356179759124/);
   assert.match(creditsSlice, /https:\/\/discord\.com\/channels\/1380075940285124724\/1573737525082722406/);
   assert.match(creditsSlice, /https:\/\/discord\.com\/channels\/1134557553011998840\/1481100119632777237/);
   assert.match(creditsSlice, /https:\/\/discord\.com\/channels\/1134557553011998840\/1566739117713268746/);

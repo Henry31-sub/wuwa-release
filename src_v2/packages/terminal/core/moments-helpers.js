@@ -53,7 +53,7 @@ export function extractMomentCommentMentions(text, unlockedFriends = [], display
 }
 
 export const MOMENTS_DEEPSEEK_TEMPLATE =
-  '\n<思考要求>\n你在 reasoning_content 中，请依照前文 <cot> 的结构逐项完成思考，覆盖有限视角与人设核查。\n在 <｜end▁of▁thinking｜> 之后的 final answer 中，只输出最终所需的合法纯 JSON 对象，不附带额外解说或代码块围栏。\n</思考要求>';
+  '\n<思考要求>\n泉此方，按前文 <cot> 的结构逐项完成思考，覆盖有限视角与人设核查。\n在 <｜end▁of▁thinking｜> 之后，只输出最终所需的合法纯 JSON 对象，不附带额外解说或代码块围栏。\n</思考要求>';
 
 export const DEFAULT_MOMENTS_CONFIG = Object.freeze({
   auto_refresh: false,

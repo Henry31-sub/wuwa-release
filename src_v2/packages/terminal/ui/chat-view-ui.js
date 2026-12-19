@@ -18,7 +18,9 @@ import { refreshGroupHeaderUI } from './group-modals-ui.js';
 import { patchContactRow } from './contact-list-ui.js';
 import { updateChatRelBarUI } from './chat-rel-bar-ui.js';
 import { showToast } from './kit/toast.js';
-import { armAnimClassCleanup } from './kit/anim-cleanup.js';
+import {
+  deferChatPatch, enterChatRows, paymentCoversChat, resetChatMotion, retireTyping, syncChatTyping,
+} from './chat-motion.js';
 import { bindImageRetryHandler } from './kit/avatar-media.js';
 import { setHeaderSubtitle } from './shell/shell-header.js';
 import {
@@ -34,7 +36,7 @@ import { openTransferActionModal, openRedPacketModal } from './payment-ui.js';
 import { resetMentionState, closeMentionPopup, bindChatMentionEvents } from './chat-mention-ui.js';
 import { closePlusDrawer, clearPendingAttachment, bindChatComposerEvents } from './chat-composer-ui.js';
 import {
-  scrollPagState, markNearBottom, schedulePinChatToBottom, bindChatScrollAndInputEvents,
+  scrollPagState, markNearBottom, schedulePinChatToBottom, bindChatScrollAndInputEvents, canFollowChat, followChat,
 } from './chat-view-scroll.js';
 import * as render from './chat-view-render.js';
 
@@ -44,6 +46,7 @@ const activeTimeHideTimers = new Set();
 const renderedChat = { charKey: '', bm: false, startIdx: 0, msgIds: [], sigs: new Map(), lastDividerState: null };
 
 function resetRenderedChat() {
+  resetChatMotion();
   renderedChat.charKey = ''; renderedChat.bm = false; renderedChat.startIdx = 0;
   renderedChat.msgIds = []; renderedChat.sigs.clear(); renderedChat.lastDividerState = null;
 }
@@ -64,42 +67,10 @@ const msgSig = (ctx, logs, i) => render.computeMsgRenderSig(logs[i], {
   isGroup: ctx.isGroup, bm: ctx.bm, isSelected: Boolean(ctx.bm && isMsgBatchSelected(logs[i], uiState.batchSelected)),
 });
 
-function syncTypingRowInArea($area, charKey, animateLast) {
-  if (!$area?.length) return false;
-  const target = render.resolveTypingBubbleTarget(charKey);
-  const existing = $area.find('.fx-typing-row');
-  if (!target) {
-    if (existing.length) existing.remove();
-    return false;
-  }
-  const lastChild = $area[0]?.lastElementChild;
-  if (
-    existing.length === 1 &&
-    lastChild === existing[0] &&
-    lastChild.getAttribute?.('data-typing-key') === String(charKey) &&
-    lastChild.getAttribute?.('data-typing-name') === String(target.tName)
-  ) {
-    return false;
-  }
-  if (existing.length) existing.remove();
-  const html = render.buildTypingRowHtml(charKey, animateLast);
-  if (html) $area.append(html);
-  return Boolean(html);
-}
-
 const hydrateNodesPhotos = (p$, nodes) => { if (p$ && nodes?.length) hydrateChatPhotos(p$(nodes)); };
-function armChatRowAnimCleanup(areaEl) {
-  for (const row of areaEl?.querySelectorAll?.('.fx-msg-row.fx-anim-fade-up, .fx-msg-row.fx-anim-fade-up-delayed') || []) {
-    if (row.classList?.contains?.('fx-typing-row')) continue;
-    if (row.classList?.contains?.('fx-anim-fade-up')) armAnimClassCleanup(row, 'fx-anim-fade-up', 380);
-    if (row.classList?.contains?.('fx-anim-fade-up-delayed')) armAnimClassCleanup(row, 'fx-anim-fade-up-delayed', 520);
-  }
-}
 
 export function fxSyncTypingBubbleUI(charKey, animateLast = true) {
-  if (uiState.currentChatChar !== charKey) return;
-  const $area = getJQ()?.('#fx-chat-area');
-  if ($area?.length && syncTypingRowInArea($area, charKey, animateLast) && $area[0]) $area[0].scrollTop = $area[0].scrollHeight;
+  if (uiState.currentChatChar === charKey) syncChatTyping(getJQ()?.('#fx-chat-area'), charKey, animateLast);
 }
 
 export async function openChat(charKey, { preserveDraft = false, push = false } = {}) {
@@ -132,37 +103,15 @@ export async function openChat(charKey, { preserveDraft = false, push = false } 
   if (isGroup) advancePendingRedPackets(charKey).catch(() => {});
 }
 
-function scheduleDeferredRowPatch(charKey, key, rowEl) {
-  if (!rowEl || rowEl._fxDeferredPatchArmed) return;
-  rowEl._fxDeferredPatchArmed = true;
-  let done = false;
-  const run = () => {
-    if (done) return;
-    done = true;
-    rowEl._fxDeferredPatchArmed = false;
-    rowEl.removeEventListener?.('animationend', onEnd);
-    rowEl.removeEventListener?.('animationcancel', onEnd);
-    if (uiState.currentChatChar === charKey && rowEl.isConnected !== false) {
-      patchChatMessage(charKey, key);
-    }
-  };
-  const onEnd = (ev) => { if (!ev || ev.target === rowEl) run(); };
-  rowEl.addEventListener?.('animationend', onEnd);
-  rowEl.addEventListener?.('animationcancel', onEnd);
-  const tid = setTimeout(run, 340);
-  if (typeof tid?.unref === 'function') tid.unref();
-}
-
 function patchChangedRows(charKey, logs, ctx, fromIdx, toIdx) {
   const areaEl = getJQ()?.('#fx-chat-area')[0];
   for (let i = fromIdx; i < toIdx; i++) {
     const key = getMsgBatchKey(logs[i]);
     if (renderedChat.sigs.get(key) === msgSig(ctx, logs, i)) continue;
     const oldRow = areaEl ? render.findMsgRowEl(areaEl, key) : null;
-    if (oldRow?.classList?.contains?.('fx-anim-fade-up') || oldRow?.classList?.contains?.('fx-anim-fade-up-delayed')) {
-      scheduleDeferredRowPatch(charKey, key, oldRow);
-      continue;
-    }
+    if (deferChatPatch(oldRow, () => {
+      if (uiState.currentChatChar === charKey && oldRow.isConnected) patchChatMessage(charKey, key);
+    })) continue;
     patchChatMessage(charKey, key);
   }
 }
@@ -200,20 +149,22 @@ export function appendChatMessage(charKey, msgOrList = null, { animate = true, a
   if (!areaEl || renderedChat.charKey !== charKey || renderedChat.bm !== bm || logs.length <= prevEnd) {
     renderChatMessages(charKey, animate, animateCount, autoScroll); return true;
   }
+  const follow = autoScroll && !bm && (canFollowChat(areaEl) || logs.slice(prevEnd).some(m => m.isUser));
   $area.find('.fx-chat-empty-tip').remove();
   if (areaEl.closest?.('.fx-split')) patchContactRow(charKey);
   const ctx = buildRenderCtx(charKey, logs);
   patchChangedRows(charKey, logs, ctx, renderedChat.startIdx, prevEnd);
-  const animFrom = animate ? Math.max(prevEnd, logs.length - Math.max(1, parseInt(String(animateCount), 10) || 1)) : -1;
+  const animFrom = animate && !bm ? prevEnd : -1;
   const slice = render.buildChatSliceHtml({ ...ctx, logs, fromIdx: prevEnd, toIdx: logs.length, animateFromIndex: animFrom, dividerState: renderedChat.lastDividerState });
-  const inserted = render.appendHtmlToArea(areaEl, doc, slice.html, $area.find('.fx-typing-row')[0] || null);
-  if (animate) armChatRowAnimCleanup(areaEl);
+  const inserted = render.appendHtmlToArea(areaEl, doc, slice.html);
+  const delay = retireTyping(areaEl, inserted);
+  if (animate) enterChatRows(areaEl, inserted, delay);
   renderedChat.msgIds.push(...slice.msgIds);
   for (const [k, v] of slice.sigs) renderedChat.sigs.set(k, v);
   renderedChat.lastDividerState = slice.dividerState;
-  syncTypingRowInArea($area, charKey, animate);
   hydrateNodesPhotos(p$, inserted);
-  if (autoScroll && !ctx.bm) { markNearBottom(); doForceScroll(); }
+  if (follow) followChat(areaEl, animate);
+  syncChatTyping($area, charKey, animate, autoScroll);
   return true;
 }
 
@@ -254,7 +205,7 @@ export function prependChatHistory(charKey) {
 
 export function renderChatMessages(charKey, animateLast = false, animateCount = 1, autoScroll = true) {
   const p$ = getJQ();
-  if (!p$) return;
+  if (!p$ || paymentCoversChat(charKey)) return;
   if (uiState.batchMode && uiState.batchCharKey !== charKey) fxExitBatchMode();
   if (uiState.pendingReply && uiState.pendingReply.charKey !== charKey) fxClearPendingReply();
   updateCurrentTimeBarUI(); render.clearTimeHideTimers(p$, activeTimeHideTimers);
@@ -266,16 +217,17 @@ export function renderChatMessages(charKey, animateLast = false, animateCount = 
   const startIdx = logs.length - Math.min(uiState.loadedCount[charKey], logs.length);
   const bm = Boolean(uiState.batchMode && uiState.batchCharKey === charKey);
   const $area = p$('#fx-chat-area'), areaEl = $area[0];
-  const hasDom = Boolean(areaEl?.children?.length && renderedChat.charKey === charKey && renderedChat.bm === bm && renderedChat.msgIds.length > 0);
+  const hasDom = Boolean(areaEl?.children?.length && renderedChat.charKey === charKey && renderedChat.bm === bm && (renderedChat.msgIds.length > 0 || areaEl.querySelector?.('.fx-chat-empty-tip')));
   const prevEnd = renderedChat.startIdx + renderedChat.msgIds.length;
   const sameSlice = hasDom && logs.length >= prevEnd && renderedChat.msgIds.every((id, k) => getMsgBatchKey(logs[renderedChat.startIdx + k]) === id);
 
   if (sameSlice && logs.length > prevEnd) { appendChatMessage(charKey, null, { animate: animateLast, animateCount, autoScroll }); return; }
   if (sameSlice && startIdx < renderedChat.startIdx) { prependChatHistory(charKey); return; }
   if (sameSlice && logs.length === prevEnd) {
+    const follow = autoScroll && !bm && canFollowChat(areaEl);
     patchChangedRows(charKey, logs, buildRenderCtx(charKey, logs), renderedChat.startIdx, logs.length);
-    syncTypingRowInArea($area, charKey, animateLast);
-    if (autoScroll && !bm) { markNearBottom(); doForceScroll(); }
+    if (follow && areaEl.scrollHeight - areaEl.scrollTop - areaEl.clientHeight > 2) followChat(areaEl, true);
+    syncChatTyping($area, charKey, animateLast, autoScroll);
     return;
   }
 
@@ -286,9 +238,10 @@ export function renderChatMessages(charKey, animateLast = false, animateCount = 
   const ctx = buildRenderCtx(charKey, logs);
   const built = render.buildChatAreaWithMeta({ ...ctx, startIdx, animateLast, animateCount });
   $area.html(built.html);
-  if (animateLast) armChatRowAnimCleanup(areaEl);
+  if (animateLast && areaEl) enterChatRows(areaEl, areaEl.children);
   Object.assign(renderedChat, { charKey, bm, startIdx, msgIds: built.slice.msgIds, sigs: built.slice.sigs, lastDividerState: built.slice.dividerState });
   hydrateChatPhotos($area);
+  syncChatTyping($area, charKey, animateLast, autoScroll);
   if (autoScroll && !bm) { markNearBottom(); doForceScroll(); }
 }
 

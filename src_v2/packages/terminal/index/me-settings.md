@@ -9,7 +9,7 @@
 | `core/font-loader.js` (113L) | 字体按需下载、解码校验与独立 IndexedDB 缓存。 | `FONT_CACHE_SPEC:11, createFontLoader:14` | — |
 | `core/font-web-loader.js` (75L) | 思源网页字体样式按需挂载，字形分片由浏览器加载与缓存。 | `createWebFontLoader:5` | — |
 | `core/storage-config.js` (417L) | 飞讯聊天记录、乐观待落盘队列、群聊、未读数、全局配置与记忆摘要存储读写 | `buildMsgCountLimit:339, buildMsgCountLine:335, calcMsgCount:326, createDefaultGlobalConfig:167, fxAppendLogsOptimistic:81, fxDecodeKey:163, fxEncodeKey:159, fxPurgePendingLogs:120` (+23) | — |
-| `core/summary-engine.js` (273L) | 飞讯记忆归档自愈清道夫、队列内联归档与后台 4s 限流归档处理器 | `checkAndEnqueueSummaries:19, fxExecuteSummaryChunk:99, fxRunInlineSummariesIfNeeded:196, startSummaryProcessor:233` | — |
+| `core/summary-engine.js` (261L) | 飞讯记忆归档自愈清道夫、队列内联归档与后台 4s 限流归档处理器 | `checkAndEnqueueSummaries:16, fxExecuteSummaryChunk:96, fxRunInlineSummariesIfNeeded:184, startSummaryProcessor:221` | — |
 | `data/terminal-fonts.js` (49L) | 终端可选字体清单与精确文件版本，本地下载字体与按字形分片加载的网页字体。 | `SYSTEM_FONT_STACK:6, TERMINAL_FONTS:8` | — |
 | `data/terminal-icons.js` (41L) | 终端悬浮球二维扁平图标清单（存储于 GitHub TerminalIc… | `DEFAULT_TERMINAL_ICON_ID:33, TERMINAL_ICONS:21, resolveTerminalIconItem:35` | — |
 | `ui/api-preset-settings-ui.js` (270L) | API 设置页「生成预设」卡片绑定：使用内置预设防误触确认、子树收起记… | `DISABLE_BUILTIN_PRESET_CONFIRM:42, EXTERNAL_TURING_CONFLICT_SUFFIX:26, TOOL_CALL_MODE_HINTS:29, VALID_THINK_MODES:25, bindApiPresetSettings:115, detectExternalTuringRunning:54, formatAutoAdaptStatus:67, formatToolCallModeHint:61` (+4) | shared:utils/dom |
@@ -24,5 +24,5 @@
 ## HTML 模板 (3)
 - **`ui/templates/quick-settings.html` (28L)**：#id 共 9 个（`#fx-quick*`×6, `#fx-ball*`×2, `#fx-show*`×1）；区块 `#fx-ball-switch:1-4`, `#fx-ball-entry-note:2-2`, `#fx-quick-settings:5-27`, `#fx-quick-count:6-6`, `#fx-quick-items:8-8`, `#fx-quick-picker:9-19`, `#fx-quick-preview:21-21`；`data-action`：`quick-apply:13`, `quick-clear:16`, `quick-original:17`, `quick-reset:24`
 - **`ui/templates/settings-general.html` (151L)**：#id 共 37 个（`#fx-cfg*`×7, `#fx-font*`×6, `#fx-reset*`×4, `#fx-icon*`×4, `#fx-theme*`×3, `#fx-pc*`×2）；区块 `#fx-view-set-general:1-150`；`data-action`：`pc-companion-mode:9`, `pc-companion-mode:10`, `pc-companion-mode:11`, `pc-companion-mode:12`, `mobile-window-mode:15`, `mobile-window-mode:15` (+3)
-- **`ui/templates/settings-views.html` (340L)**：#id 共 125 个（`#fx-cfg*`×34, `#fx-api*`×19, `#fx-radio*`×16, `#fx-about*`×10, `#fx-wallpaper*`×7, `#fx-jb*`×7）；区块 `#fx-view-set-feixun:1-157`, `#fx-view-set-radio:159-204`, `#fx-view-api:206-280`, `#fx-view-about:282-307`, `#fx-view-credits:309-339`
+- **`ui/templates/settings-views.html` (344L)**：#id 共 125 个（`#fx-cfg*`×34, `#fx-api*`×19, `#fx-radio*`×16, `#fx-about*`×10, `#fx-wallpaper*`×7, `#fx-jb*`×7）；区块 `#fx-view-set-feixun:1-157`, `#fx-view-set-radio:159-204`, `#fx-view-api:206-280`, `#fx-view-about:282-307`, `#fx-view-credits:309-343`
 <!-- AUTO-GEN:END -->

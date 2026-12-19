@@ -4,9 +4,6 @@
  */
 
 import { FEIXUN_SUMMARY_THINK_RULES } from '../data/ai-prompts-data.js';
-import * as KP from '../data/konata-prompts-data.js';
-import { getEffectiveJbShieldFlags } from './prompt-shield.js';
-import { getTuringPromptText, isTuringToolMode } from './preset-dispatch.js';
 import { notify, generateUUID, getPlayerName } from './host-env.js';
 import { sharedQueue, withStoreLock, uiHooks } from './state.js';
 import {
@@ -14,7 +11,7 @@ import {
 } from './storage-config.js';
 import { getDisplayName, fxFormatQuoteForPrompt, fxWashEmojiTags } from './time-quote.js';
 import { requestAi, stripThinkTags } from './services/ai-client.js';
-import { getFeixunFrontPrompts, buildKonataB1Messages, fxThinkingMode } from './ai-generate.js';
+import { getFeixunFrontPrompts, fxDirectOutputMessages } from './ai-generate.js';
 
 export async function checkAndEnqueueSummaries() {
   let healed = 0;
@@ -107,14 +104,6 @@ export async function fxExecuteSummaryChunk(charKey, chunk, isCancelled) {
   });
 
   const userName = getPlayerName();
-  const shieldFlags = getEffectiveJbShieldFlags();
-  const summaryTail = shieldFlags.tool_call_output
-    ? { role: 'user', content: KP.KONATA_SUMMARY_TOOL_CALL_TAIL }
-    : isTuringToolMode(shieldFlags)
-      ? { role: 'user', content: getTuringPromptText('summary') }
-      : fxThinkingMode() === 'gflash'
-        ? { role: 'user', content: KP.KONATA_SUMMARY_GFLASH_TAIL }
-        : { role: 'assistant', content: KP.KONATA_SUMMARY_PREFILL };
   const messages = [
     ...getFeixunFrontPrompts(),
     {
@@ -123,8 +112,7 @@ export async function fxExecuteSummaryChunk(charKey, chunk, isCancelled) {
       _wuwaContext: true,
     },
     { role: 'system', content: FEIXUN_SUMMARY_THINK_RULES },
-    ...buildKonataB1Messages(),
-    summaryTail,
+    ...fxDirectOutputMessages({ kind: 'summary' }),
   ];
 
   const cancelledFn = typeof isCancelled === 'function' ? isCancelled : () => false;
@@ -133,7 +121,7 @@ export async function fxExecuteSummaryChunk(charKey, chunk, isCancelled) {
     res = await requestAi({
       generationId: `fx_sum_${generateUUID()}`,
       orderedPrompts: messages,
-      _wuwa_preset_meta: { taskKind: 'summary', staticBlocks: [], preserveUpdateVariable: false, preferContentTag: true },
+      _wuwa_preset_meta: { taskKind: 'summary', staticBlocks: [], preserveUpdateVariable: false, preferContentTag: true, noThinking: true },
       maxRetries: 3,
       retryDelayMs: 4000,
       checkTaskActive: false,

@@ -374,3 +374,113 @@ test('migrated runners: 私聊/群聊/戳一戳/主动消息/记忆归档走通 
   assert.equal(safeOut, '核对完成。</konatan_planning~><sms>收到</sms><elapsed>1</elapsed>');
   assert.equal(aiGen.stripThinkTags(safeOut), '<sms>收到</sms><elapsed>1</elapsed>');
 });
+
+function preparePrivatePacket() {
+  const charKey = '秧秧';
+  const gameTime = mockEnv.mvuData.stat_data.世界.当前时间;
+  const task = {
+    type: 'private', charKey, taskId: 'rp-first',
+    payload: { charKey, userName: '漂泊者', displayName: charKey, gameTime, msgCount: 2, batchIds: ['gift'] },
+  };
+  mockEnv.chatVars.feixun_logs[charKey] = [{
+    globalMsgId: 'gift', msgId: 'No.001', senderName: '漂泊者', isUser: true, gameTime, type: 'redpacket',
+    content: '[红包]', redpacket: {
+      rpId: 'rp-a', scope: 'private', status: 'open', fromUser: true, total: 7632, slots: [7632],
+      note: '一点心意', blindRevealed: false, claimReactionTriggered: false, claims: [],
+    },
+  }];
+  Object.assign(sharedQueue, { activeTaskId: task.taskId, isQueueRunning: true, generationQueue: [task] });
+  Object.assign(uiState, { currentChatChar: charKey, activeSubView: 'chat', activeOverlayView: null });
+  uiHooks.isPanelVisible = () => true;
+  return task;
+}
+
+test('私聊红包先显示两条回应，再领取，下一次生成才看到金额并回应', async () => {
+  const task = preparePrivatePacket();
+  const logs = () => mockEnv.chatVars.feixun_logs.秧秧;
+  const frames = [], prompts = [];
+  uiHooks.renderChatMessages = () => frames.push([logs()[0].redpacket.status, logs().at(-1).content]);
+  globalThis.generateRaw = async cfg => {
+    prompts.push(JSON.stringify(cfg));
+    return '核对完成。</konatan_planning~>' + (prompts.length === 1
+      ? '<sms>给我的？</sms><sms>我拆开看看</sms><rp_open id="rp-a"/><elapsed>1</elapsed>'
+      : '<sms>七千多？你留够饭钱了吗？</sms><elapsed>1</elapsed>');
+  };
+  await processPrivateTask(task);
+  assert.deepEqual(frames, [['open', '给我的？'], ['open', '我拆开看看'], ['claimed', '秧秧 领取了你的红包']]);
+  assert.doesNotMatch(prompts[0], /7,?632/);
+  assert.equal(sharedQueue.generationQueue.length, 2);
+  const next = sharedQueue.generationQueue[1];
+  sharedQueue.activeTaskId = next.taskId;
+  await processPrivateTask(next);
+  assert.match(prompts[1], /7,?632/);
+  assert.deepEqual(logs().slice(1).map(m => m.content), ['给我的？', '我拆开看看', '秧秧 领取了你的红包', '七千多？你留够饭钱了吗？']);
+  assert.equal(logs()[0].redpacket.claims.length, 1);
+});
+
+test('展示拆包前回复时取消任务，红包继续待拆且没有金额反应', async () => {
+  const task = preparePrivatePacket();
+  globalThis.generateRaw = async () => '核对完成。</konatan_planning~><sms>让我看看</sms><rp_open id="rp-a"/>';
+  uiHooks.renderChatMessages = () => { task._cancelled = true; };
+  await processPrivateTask(task);
+  assert.deepEqual(mockEnv.chatVars.feixun_logs.秧秧.map(m => m.content), ['[红包]', '让我看看']);
+  assert.equal(mockEnv.chatVars.feixun_logs.秧秧[0].redpacket.status, 'open');
+  assert.equal(sharedQueue.generationQueue.length, 1);
+});
+
+test('仅有拆包指令时照常领取，不重试也不补消息', async () => {
+  const task = preparePrivatePacket();
+  let calls = 0;
+  globalThis.generateRaw = async () => {
+    calls++;
+    return '核对完成。</konatan_planning~><rp_open id="rp-a"/>';
+  };
+  await processPrivateTask(task);
+  assert.equal(calls, 1);
+  const logs = mockEnv.chatVars.feixun_logs.秧秧;
+  assert.equal(logs[0].redpacket.status, 'claimed');
+  assert.deepEqual(logs.slice(1).map(m => m.content), ['秧秧 领取了你的红包']);
+  assert.equal(sharedQueue.generationQueue.length, 2);
+});
+
+test('没有拆包指令时只发送原话，红包保持未领取', async () => {
+  const task = preparePrivatePacket();
+  globalThis.generateRaw = async () => '核对完成。</konatan_planning~><sms>等会儿再看</sms>';
+  await processPrivateTask(task);
+  const logs = mockEnv.chatVars.feixun_logs.秧秧;
+  assert.equal(logs[0].redpacket.status, 'open');
+  assert.deepEqual(logs.slice(1).map(m => m.content), ['等会儿再看']);
+  assert.equal(sharedQueue.generationQueue.length, 1);
+});
+
+for (const action of ['accept', 'refund']) {
+  const refund = action === 'refund';
+  const label = refund ? '退还' : '收款';
+  for (const withText of [true, false]) {
+    test('私聊转账' + label + (withText ? '在消息之后执行' : '仅有指令时不补话'), async () => {
+      const charKey = '秧秧', gameTime = mockEnv.mvuData.stat_data.世界.当前时间;
+      const task = { type: 'private', taskId: 'tx', charKey, payload: {
+        charKey, gameTime, displayName: charKey, userName: '漂泊者', msgCount: 1, batchIds: ['tx'],
+      } };
+      mockEnv.chatVars.feixun_logs[charKey] = [{
+        msgId: 'No.001', globalMsgId: 'tx', gameTime, senderName: '漂泊者', isUser: true, type: 'transfer',
+        transfer: { txId: 'tx', amount: 120, fromUser: true, targetKey: charKey, status: 'pending' },
+      }];
+      Object.assign(sharedQueue, { isQueueRunning: true, generationQueue: [task], activeTaskId: task.taskId });
+      Object.assign(uiState, { currentChatChar: charKey, activeSubView: 'chat', activeOverlayView: null });
+      const logs = () => mockEnv.chatVars.feixun_logs[charKey];
+      const balance = () => mockEnv.mvuData.stat_data.玩家.贝币;
+      const frames = [], reply = refund ? '这次我请。' : '收到啦。';
+      uiHooks.isPanelVisible = () => true;
+      uiHooks.renderChatMessages = () => frames.push([logs()[0].transfer.status, logs().at(-1).content, balance()]);
+      globalThis.generateRaw = async () => '核对完成。</konatan_planning~>' +
+        (withText ? '<sms>' + reply + '</sms>' : '') + '<tx_act id="tx" action="' + action + '"/>';
+      await processPrivateTask(task);
+      assert.deepEqual(frames, withText ? [['pending', reply, 1000]] : []);
+      assert.equal(logs()[0].transfer.status, refund ? 'refunded' : 'accepted');
+      assert.deepEqual(logs().slice(1, -1).map(m => m.content), withText ? [reply] : []);
+      assert.match(logs().at(-1).content, refund ? /退还了你的转账/ : /已收款/);
+      assert.equal(balance(), refund ? 1120 : 1000);
+    });
+  }
+}

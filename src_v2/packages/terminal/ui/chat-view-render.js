@@ -65,13 +65,12 @@ export function resolveTypingBubbleTarget(charKey) {
   return { activeTask, tName };
 }
 
-export function buildTypingRowHtml(charKey, animateLast) {
+export function buildTypingRowHtml(charKey) {
   const target = resolveTypingBubbleTarget(charKey);
   if (!target) return '';
   const { activeTask, tName } = target;
   const tAvatar = fxResolveAvatar(activeTask.type === 'private' || activeTask.type === 'proactive' ? charKey : tName) || getDefaultAvatarBase64();
-  const anim = animateLast ? 'fx-anim-fade-up-delayed' : 'fx-anim-fade-up';
-  return `<div class="fx-msg-row other fx-typing-row ${anim}" data-typing-key="${escHtml(charKey)}" data-typing-name="${escHtml(tName)}"><img src="${escHtml(tAvatar)}" class="fx-msg-avatar" loading="lazy" decoding="async" alt=""><div class="fx-msg-wrapper other"><div class="fx-msg-sender"><span>${escHtml(getDisplayName(tName))}</span></div><div class="fx-msg-bubble fx-typing-bubble"><div class="fx-typing-indicator"><div class="fx-dot"></div><div class="fx-dot"></div><div class="fx-dot"></div></div></div></div></div>`;
+  return `<div class="fx-msg-row other fx-typing-row" aria-hidden="true" data-typing-key="${escHtml(charKey)}" data-typing-name="${escHtml(tName)}"><img src="${escHtml(tAvatar)}" class="fx-msg-avatar" loading="lazy" decoding="async" alt=""><div class="fx-msg-wrapper other"><div class="fx-msg-sender"><span>${escHtml(getDisplayName(tName))}</span></div><div class="fx-msg-bubble fx-typing-bubble"><div class="fx-typing-indicator"><div class="fx-dot"></div><div class="fx-dot"></div><div class="fx-dot"></div></div></div></div></div>`;
 }
 
 export function buildChatTextWithEmojisHtml(rawContent, { isMine, isStandaloneEmoji, favEmojiSet }) {
@@ -179,7 +178,7 @@ export function buildChatSliceHtml({
   let msgsSinceLastDivider = dividerState?.msgsSinceLastDivider || 0;
   for (let i = fromIdx; i < toIdx; i++) {
     const msg = logs[i];
-    const animClass = animateFromIndex >= 0 && i >= animateFromIndex ? 'fx-anim-fade-up' : '';
+    const animClass = animateFromIndex >= 0 && i >= animateFromIndex ? 'fx-chat-enter' : '';
     const curTimeParsed = fxParseGameTime(msg.gameTime);
     const isTimeValid = Boolean(curTimeParsed);
     if (isTimeValid && fxShouldShowTimeDivider(lastShownDividerParsed, lastValidTimeParsed, curTimeParsed, msgsSinceLastDivider)) {
@@ -212,8 +211,6 @@ export function buildChatAreaWithMeta(opts) {
     lastUserIndex, nowGameParsed: fxParseGameTime(getCurrentGameTime()), favEmojiSet: new Set(fxGetFavoriteEmojis()),
   });
   if (slice.html) chunks.push(slice.html);
-  const typingHtml = buildTypingRowHtml(charKey, animateLast);
-  if (typingHtml) chunks.push(typingHtml);
   return { html: chunks.join(''), slice, lastUserIndex };
 }
 
@@ -256,6 +253,7 @@ export function bindChatAreaScroll(areaEl, p$, disposables, scrollPagState, onNe
   disposables.add(cancelRaf);
   const flushScroll = () => {
     rafId = 0; cancelFn = null;
+    if (scrollPagState.glide?.area === areaEl) return;
     if (scrollPagState.suppressUntil && Date.now() < scrollPagState.suppressUntil) {
       if (areaEl.scrollHeight > areaEl.clientHeight) areaEl.scrollTop = areaEl.scrollHeight;
       onBottomState(true); resetUnreadJumpPill(areaEl.ownerDocument);

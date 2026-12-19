@@ -5,7 +5,7 @@
 
 import { RADIO_AUTO_BGM_SYSTEM_PROMPT, buildAutoBgmUserPrompt, cleanDialogueFloorText, extractCompactSceneContext } from '../data/radio-auto-bgm-prompt.js';
 import { apiGetChatMessages, apiGetLastMessageId, apiGetVariables } from './host-env.js';
-import { fxTailNoise, fxThinkingMessages, getFeixunFrontPrompts } from './ai-generate.js';
+import { fxDirectOutputMessages, fxTailNoise, getFeixunFrontPrompts } from './ai-generate.js';
 import { readMvuSnapshot } from './services/mvu-bridge.js';
 import { createChatVarRepo } from './services/store-kit.js';
 import { fnv1aHex } from './services/text-id-kit.js';
@@ -154,11 +154,11 @@ export function buildAutoBgmPromptPayloadHelper({ ctx = {}, getCatalog, getCompa
       ...getFeixunFrontPrompts(),
       { role: 'system', content: RADIO_AUTO_BGM_SYSTEM_PROMPT },
       { role: 'user', content: tailNoise ? `${userPrompt}\n\n${tailNoise}` : userPrompt, _wuwaContext: true },
-      ...fxThinkingMessages(),
+      ...fxDirectOutputMessages({ kind: 'json' }),
     ],
     max_chat_history: 0,
     injects: [],
-    _wuwa_preset_meta: { taskKind: 'radio_bgm', staticBlocks: [], preserveUpdateVariable: false, preferContentTag: false },
+    _wuwa_preset_meta: { taskKind: 'radio_bgm', staticBlocks: [], preserveUpdateVariable: false, preferContentTag: false, noThinking: true },
     meta: { floorCount: recentFloors.length, floorIds: recentFloors.map((f) => f.id), scene, catalogCount: catalogIndex.length, avoidTrackIds },
   };
 }

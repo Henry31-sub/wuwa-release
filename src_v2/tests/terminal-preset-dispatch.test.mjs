@@ -313,9 +313,9 @@ test('5. 极端魔改预设回退 depth:9999 + GENERATE_AFTER_DATA 提前清理 
 });
 
 test('6. 三条零世界书/零主聊天管线（summary / radio_bgm / oracle_plot）强制全套清空 overrides', () => {
-  // (a) summary
+  // (a) summary（noThinking + 零上下文：不提世界书与下方思考要点）
   const sumRes = dispatch.buildUserPresetGenerateArgs({
-    _wuwa_preset_meta: { taskKind: 'summary', staticBlocks: [], preserveUpdateVariable: false, preferContentTag: true },
+    _wuwa_preset_meta: { taskKind: 'summary', staticBlocks: [], preserveUpdateVariable: false, preferContentTag: true, noThinking: true },
     ordered_prompts: [
       ...aiGen.getFeixunFrontPrompts(),
       { role: 'user', content: '[系统任务：总结聊天记录]\n14:00 漂泊者: 明天去今州', _wuwaContext: true },
@@ -325,15 +325,16 @@ test('6. 三条零世界书/零主聊天管线（summary / radio_bgm / oracle_pl
     ],
   }, { generationId: 'sum_1' });
   assert.equal(sumRes.isZeroContext, true);
+  assert.equal(sumRes.meta.noThinking, true);
   assert.deepEqual(sumRes.generateArgs.overrides, {
     chat_history: { prompts: [], with_depth_entries: false, author_note: '' },
     world_info_before: '', world_info_after: '', char_description: '',
     char_personality: '', scenario: '', persona_description: '', dialogue_examples: '',
   });
   assert.match(sumRes.generateArgs.user_input, /<terminal_request>[\s\S]*明天去今州[\s\S]*<\/terminal_request>/);
-  assert.doesNotMatch(sumRes.generateArgs.user_input, /泉此方|konatan_planning/);
+  assert.doesNotMatch(sumRes.generateArgs.user_input, /泉此方|konatan_planning|前文世界书|下方思考要点/);
 
-  // (b) radio_bgm（即使未透传 _wuwa_preset_meta 也能识别零世界书）
+  // (b) radio_bgm（自带 noThinking + 直出 JSON 尾段，不含 <cot>/规划标签）
   const bgmPayload = radioHelpers.buildAutoBgmPromptPayloadHelper({
     ctx: { recentFloors: [{ id: 1, role: 'assistant', name: '今汐', text: '今州城下雪了。' }], statData: {} },
     getCatalog: () => ({ tracks: [{ id: 't1', title: '雪落今州', tags: ['静谧'] }], trackById: new Map() }),
@@ -341,14 +342,19 @@ test('6. 三条零世界书/零主聊天管线（summary / radio_bgm / oracle_pl
     getConfig: () => ({ autoBgmVocalPref: 'auto' }),
     audioEngine: null,
   });
+  assert.equal(bgmPayload._wuwa_preset_meta.noThinking, true);
+  assert.equal(bgmPayload.ordered_prompts.at(-1).role, 'user');
+  assert.doesNotMatch(bgmPayload.ordered_prompts.at(-1).content, /konatan_planning|思考|规划|<cot>/);
   const bgmRes = dispatch.buildUserPresetGenerateArgs({
     ordered_prompts: bgmPayload.ordered_prompts,
     max_chat_history: 0,
+    _wuwa_preset_meta: bgmPayload._wuwa_preset_meta,
   }, { generationId: 'bgm_1' });
   assert.equal(bgmRes.isZeroContext, true);
   assert.equal(bgmRes.generateArgs.overrides.world_info_before, '');
   assert.deepEqual(bgmRes.generateArgs.overrides.chat_history.prompts, []);
   assert.match(bgmRes.generateArgs.user_input, /雪落今州/);
+  assert.doesNotMatch(bgmRes.generateArgs.user_input, /前文世界书|下方思考要点/);
 
   // (c) oracle_plot（透传神鱼对话历史到 overrides.chat_history.prompts 并保留 UpdateVariable）
   const hist = [{ role: 'user', content: '上一轮提问' }, { role: 'assistant', content: '上一轮神鱼回答' }];

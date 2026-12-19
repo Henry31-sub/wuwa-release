@@ -38,7 +38,7 @@
 - **`ui/styles/region-immersive.css` (80L, 4.9 KB)**：区块 `论坛与地区委托共用，随…:1, 沉浸式透明悬浮顶栏（独…:3`；类 `.fx-frm-*, .fx-header-*`
 - **`ui/styles/settings-general.css` (339L, 13.0 KB)**：区块 `通用设置专属层级体系（…:1, 二级从属项微降半档字重…:127`；@kf `fxSubRailPulse:112, fxSubRailTickPulse:118`；类 `.fx-set-*, .fx-ball-*`
 - **`ui/styles/settings-tabs-extra.css` (318L, 26.7 KB)** **[DENSE: 26.7 KB]**：区块 `内嵌单页直改设置视图（…:1, 终端图标预览与 3x2…:19`；@kf `fxPcSetFade:183, fxRailPopIn:244`；类 `.fx-pc-*, .fx-set-*`
-- **`ui/styles/shell-chat.css` (386L, 51.6 KB)** **[DENSE: 51.6 KB]**：区块 `PC 居中模式底部复位…:49, 悬浮球侧边通知气泡（默…:108`；@kf `fxPokeShake:2, fx-pulse-opacity:37`；类 `.fx-msg-*, .fx-emoji-*`
+- **`ui/styles/shell-chat.css` (400L, 52.5 KB)** **[DENSE: 52.5 KB]**：区块 `PC 居中模式底部复位…:49, 悬浮球侧边通知气泡（默…:108`；@kf `fxPokeShake:2, fx-pulse-opacity:37`；类 `.fx-msg-*, .fx-emoji-*`
 - **`ui/styles/tokens.css` (181L, 5.7 KB)**：区块 `0. 消息行内局部层 …:7, 1. 视图与子详情层 …:10`；类 `.fx-modal-*`
 - **`ui/styles/translucent-glass.css` (216L, 9.3 KB)**：区块 `1. PC 居中遮罩柔…:6, 2. 全应用 14+ …:16`；类 `.fx-set-*, .fx-bty-*`
 - **`ui/styles/wechat-nav.css` (338L, 11.8 KB)**：区块 `类微信极简居中顶栏、右…:1, 跨模式/沉浸顶栏切换瞬…:7`；@kf `fxPopExpand:73, fxPopCollapse:74`；类 `.fx-header-*, .fx-hdr-*`

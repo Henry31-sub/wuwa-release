@@ -33,6 +33,14 @@ node <skill_dir>/scripts/fetch-wuwa.mjs character "<角色名>" --out "<资料�
   - `{角色名}_官方档案.md`：整理好的基础信息、异能力/超频报告、角色故事一~五、珍贵之物、特色料理、官方语音分类表、关联文献与库街区 Wiki 词条摘要；
   - `{角色名}_语料库.md`：合并官方全语音 + 瑝览类书全版本剧情台词，去元数据与说话人前缀、全量保留不抽样的纯台词文件；
   - `raw/`：三站原始 JSON 缓存（便于复查细节与核对上下文）。
+- **v3.8 索拉学院平行校园 AU 语料剥离**：凡出场过 v3.8 索拉学院平行校园活动的角色（如 `维里奈`、`长离`、`洛可可`、`菲比`、`夏空`、`卡提希娅`、`卜灵` 等），写稿前必须用 `clean-corpus.mjs` 剥离校园 AU 对话输出洁净副本（保护正史语音重合短句，源语料保持只读）：
+  ```bash
+  node <skill_dir>/scripts/clean-corpus.mjs \
+    --input "<资料目录>/raw/nanoka_*.json" "<资料目录>/raw/yakita_dialogues.json" \
+    --speaker "<角色名>" --protagonist "漂泊者" \
+    --exclude-version "3.8版本" --exclude-path "索拉学院" \
+    --out "<资料目录>/<角色名>_语料库_clean.md"
+  ```
 
 ### 2. 抓取主线 / 支线 / 活动剧情剧本
 ```bash

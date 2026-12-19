@@ -231,6 +231,6 @@ export const BOUNTY_COT_PROMPT = `
 
 export const BOUNTY_DEEPSEEK_TEMPLATE = `
 <思考要求>
-你在 reasoning_content 中，务必严格依照前文 <cot> 的 8 个问题逐项完成构思，确保每条委托都有鲜活反差、4 阶段展开与多元抉择。
-在 <｜end▁of▁thinking｜> 之后的 final answer 中，只输出一个严格合法的纯 JSON 对象，不加 Markdown 代码块或任何多余解说。
+泉此方，按前文 <cot> 的 8 个问题逐项完成构思，确保每条委托都有鲜活反差、4 阶段展开与多元抉择。
+在 <｜end▁of▁thinking｜> 之后，只输出一个严格合法的纯 JSON 对象，不加 Markdown 代码块或任何多余解说。
 </思考要求>`;

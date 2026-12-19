@@ -3,12 +3,12 @@
 > 私聊/群聊消息收发、联系人解锁、表情包、主动消息、外观与角色标签（自动生成，勿手改；返回总览见 [../INDEX.md](../INDEX.md)）。
 
 <!-- AUTO-GEN:START -->
-## JS 模块 (55)
+## JS 模块 (56)
 | 文件(行) | 职责摘要 | 导出/顶层符号(:行号) | 依赖与契约 |
 |---|---|---|---|
 | `core/availability-store.js` (342L) | 飞讯角色「当日无法发送… | `clearCharUnavailable:111, emitLocalAutoReply:148` (+11) | — |
 | `core/chat-mutation-guard.js` (117L) | 同会话回复与消息/支付… | `CHAT_BUSY_MESSAGE:9, CHAT_SEND_BLOCKED_MESSAGE:10` (+10) | — |
-| `core/chat-reply-runner.js` (377L) | 飞讯私聊与群聊接续任务… | `FX_MEDIA_RULE_TEXT:29, parseAiSmsItems:42` (+3) | sh:feixun-log-format(+1) |
+| `core/chat-reply-runner.js` (381L) | 飞讯私聊与群聊接续任务… | `FX_MEDIA_RULE_TEXT:30, parseAiSmsItems:43` (+3) | sh:feixun-log-format(+1) |
 | `core/chat-share-format.js` (108L) | 飞讯聊天「论坛帖子 /… | `formatFeixunShareTag:36, formatShareContextLine:88` (+3) | — |
 | `core/chat-wallpapers.js` (102L) | 飞讯聊天背景与应用桌面… | `appWallpaper:29, readAppWallpaper:39` (+6) | — |
 | `core/contact-ops.js` (277L) | 飞讯联系人/群聊公共操… | `deleteCustomContact:178, dissolveGroupChat:121` (+6) | — |
@@ -45,12 +45,13 @@
 | `ui/chat-composer-ui.js` (372L) | 飞讯底部方案 A 扩展… | `bindChatComposerEvents:332, clearPendingAttachment:100` (+10) | sh:dom |
 | `ui/chat-media-render.js` (303L) | 飞讯聊天流中的「照片卡… | `buildChatLocationCardHtml:207, buildChatPhotoCardHtml:168` (+10) | sh:dom(+3) |
 | `ui/chat-mention-ui.js` (344L) | 群聊输入框智能 @ 提… | `bindChatMentionEvents:297, closeMentionPopup:111` (+7) | sh:dom |
+| `ui/chat-motion.js` (146L) | 飞讯消息逐条显现、支付… | `deferChatPatch:63, enterChatRows:73` (+5) | — |
 | `ui/chat-mutation-ui.js` (63L) | 按会话更新消息与支付操… | `chatMutationAttrs:14, refreshChatMutationControls:47` | — |
 | `ui/chat-rel-bar-ui.js` (121L) | 飞讯私聊顶栏三轴关系展… | `clearChatRelBarTimers:16, updateChatRelBarUI:60` | sh:dom |
 | `ui/chat-share-modal.js` (181L) | 「论坛帖子 / 好友动… | `buildForumSharePayload:45, buildMomentSharePayload:28` (+2) | sh:dom·act:pick-share-target:128 |
-| `ui/chat-view-render.js` (408L) | 飞讯聊天消息区纯 HT… | `appendHtmlToArea:295, bindChatAreaClicks:347` (+18) | sh:dom·act:delete-msg:119(+3) |
-| `ui/chat-view-scroll.js` (215L) | 飞讯会话视图滚动跟随、… | `bindChatScrollAndInputEvents:69, clearPinBottomSchedule:26` (+3) | — |
-| `ui/chat-view-ui.js` (370L) | 飞讯聊天会话视图：消息… | `appendChatMessage:189, bindChatViewEvents:295` (+9) | — |
+| `ui/chat-view-render.js` (406L) | 飞讯聊天消息区纯 HT… | `appendHtmlToArea:293, bindChatAreaClicks:345` (+18) | sh:dom·act:delete-msg:118(+3) |
+| `ui/chat-view-scroll.js` (290L) | 飞讯会话视图滚动跟随、… | `bindChatScrollAndInputEvents:145, canFollowChat:30` (+6) | — |
+| `ui/chat-view-ui.js` (323L) | 飞讯聊天会话视图：消息… | `appendChatMessage:138, bindChatViewEvents:248` (+9) | — |
 | `ui/chat-wallpapers-ui.js` (147L) | 区分当前对话、设置预览… | `bindWallpapers:9` | — |
 | `ui/composer-draft.js` (393L) | 飞讯输入框草稿解析（强… | `buildRestoredDraftFromMessages:302, insertBlockTokenAtCaret:244` (+4) | sh:feixun-log-format |
 | `ui/composer-tokens.js` (355L) | 飞讯输入框统一令牌注册… | `bindEmojiTokenInput:235, getComposerTokenBindingCount:58` (+11) | sh:dom |
