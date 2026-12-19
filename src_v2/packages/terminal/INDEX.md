@@ -60,25 +60,25 @@
 - `data/ai-prompts-data.js` (311L, 22.5 KB) `[DATA]`
 - `data/cg-embedded-map.js` (79L, 5.4 KB) `[DATA]`
 - `data/feixun-db.js` (161L, 14.1 KB) `[DATA]`
-- `data/radio-curated-catalog.js` (482L, 120.3 KB) `[DATA]`
-- `ui/styles/bounty.css` (250L, 17.7 KB) `[DENSE]`
+- `data/radio-curated-catalog.js` (482L, 119.8 KB) `[DATA]`
+- `ui/styles/bounty.css` (250L, 17.5 KB) `[DENSE]`
 - `ui/styles/cg-gallery.css` (201L, 20.9 KB) `[DENSE]`
 - `ui/styles/desktop-chat.css` (400L, 40.4 KB) `[DENSE]`
 - `ui/styles/forum-detail.css` (370L, 32.9 KB) `[DENSE]`
-- `ui/styles/forum.css` (329L, 23.0 KB) `[DENSE]`
+- `ui/styles/forum.css` (329L, 22.7 KB) `[DENSE]`
 - `ui/styles/ios-control-center.css` (247L, 17.1 KB) `[DENSE]`
 - `ui/styles/ios-home.css` (389L, 30.7 KB) `[DENSE]`
-- `ui/styles/kit-shared.css` (367L, 26.4 KB) `[DENSE]`
-- `ui/styles/me-tab.css` (342L, 25.2 KB) `[DENSE]`
-- `ui/styles/modals-settings.css` (371L, 32.0 KB) `[DENSE]`
-- `ui/styles/moments.css` (361L, 29.8 KB) `[DENSE]`
+- `ui/styles/kit-shared.css` (367L, 26.0 KB) `[DENSE]`
+- `ui/styles/me-tab.css` (342L, 24.9 KB) `[DENSE]`
+- `ui/styles/modals-settings.css` (371L, 31.6 KB) `[DENSE]`
+- `ui/styles/moments.css` (361L, 29.5 KB) `[DENSE]`
 - `ui/styles/pc-modals-dialogs.css` (227L, 15.9 KB) `[DENSE]`
 - `ui/styles/radio-discovery.css` (279L, 18.4 KB) `[DENSE]`
-- `ui/styles/radio-island.css` (241L, 16.5 KB) `[DENSE]`
+- `ui/styles/radio-island.css` (241L, 16.2 KB) `[DENSE]`
 - `ui/styles/radio-library.css` (344L, 26.4 KB) `[DENSE]`
 - `ui/styles/radio-now-playing.css` (368L, 35.8 KB) `[DENSE]`
 - `ui/styles/settings-tabs-extra.css` (318L, 26.7 KB) `[DENSE]`
-- `ui/styles/shell-chat.css` (400L, 52.5 KB) `[DENSE]`
+- `ui/styles/shell-chat.css` (400L, 52.1 KB) `[DENSE]`
 
 ### 关联单测
 - `src_v2/tests/actor-identity-avatar.test.mjs` (219L)
@@ -86,7 +86,7 @@
 - `src_v2/tests/asset-render-routing.test.mjs` (22L)
 - `src_v2/tests/asset-terminal-proxy.test.mjs` (245L)
 - `src_v2/tests/asset-terminal-reliability.test.mjs` (182L)
-- `src_v2/tests/index-gen.test.mjs` (251L)
+- `src_v2/tests/index-gen.test.mjs` (275L)
 - `src_v2/tests/oracle-sidequest-adapt.test.mjs` (942L)
 - `src_v2/tests/pr-audit-fixes.test.mjs` (316L)
 - `src_v2/tests/quick-buttons.test.mjs` (124L)

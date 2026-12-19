@@ -59,10 +59,10 @@
 - **`ui/template.html` (401L)**：#id 共 103 个（`#ww-agreement*`×6, `#ww-auto*`×4, `#ai-gen*`×3, `#ww-theme*`×2, `#dep-mvu*`×2, `#dep-varstruct*`×2）；区块 `#ww-app:11-395`；`data-action`：`pick-theme:20`, `pick-theme:21`, `pick-theme:22`, `pick-theme:23`, `pick-theme:24`, `pick-theme:30` (+41)
 
 ### CSS 样式 (6)
-- **`ui/styles/00-themes-vars.css` (259L, 13.7 KB)**：区块 `主题颜色变量注册：使切换主题时颜色可平滑插值（不支持 …:5, 统一动画体系：交互反馈用 fast，展开/页面切换用 …:34, 流光扫过带强度：黑夜主题用默认 5%，白天主题在各自覆…:68, 彩蛋主题·雪融见春：甜心雪绒的夜间镜像（3.1 告别时…:168, 主容器：四角径向渐变压角 + 扫描线:193`；@kf `wwSweepMove:238, wwPulse:257`；类 `.ww-app-*, .sweep*`
-- **`ui/styles/01-start-theme-music.css` (286L, 18.2 KB)** **[DENSE: 18.2 KB]**：区块 `顶部步骤条:1, 页面切换:40, P0 开始页:45, 流式字号：按视口宽度缩放，8~30px 区间内「鸣潮往…:58, 开始页页脚：作者 / 版权 / 作品发布入口:77`；@kf `pageIn:43, wwShimmer:72, ctaBeat:103`；类 `.ww-music-*, .step-item-*, .ww-achv-*`
-- **`ui/styles/02-pages-forms.css` (335L, 15.5 KB)**：区块 `P1 选择开局:1, 性别图片卡（漂泊者）:41, 文字性别按钮:61, 子模式卡（共鸣者/完全自定义）:80, 开关:98`；类 `.gender-card-*, .form-field-*, .form-input-*`
-- **`ui/styles/03-overlays-begun-mobile.css` (174L, 8.3 KB)**：区块 `底部导航:1, 开始页（P0）：版权声明已在页脚处收尾，导航条紧随其后…:10, 用户协议（绝对定位于面板内）:33, 确认后的淡出：hide 类叠加在 show 之上（规则…:48, 入场动画（纯CSS自动播放，不依赖JS）:93`；@kf `wwAgreementIn:51, wwAgreementCardIn:52, wwAgreementOut:53`；类 `.ww-app-*, .ww-agreement-*, .page-start-*`
+- **`ui/styles/00-themes-vars.css` (259L, 13.4 KB)**：区块 `主题颜色变量注册：使切换主题时颜色可平滑插值（不支持 …:5, 统一动画体系：交互反馈用 fast，展开/页面切换用 …:34, 流光扫过带强度：黑夜主题用默认 5%，白天主题在各自覆…:68, 彩蛋主题·雪融见春：甜心雪绒的夜间镜像（3.1 告别时…:168, 主容器：四角径向渐变压角 + 扫描线:193`；@kf `wwSweepMove:238, wwPulse:257`；类 `.ww-app-*, .sweep*`
+- **`ui/styles/01-start-theme-music.css` (286L, 17.9 KB)**：区块 `顶部步骤条:1, 页面切换:40, P0 开始页:45, 流式字号：按视口宽度缩放，8~30px 区间内「鸣潮往…:58, 开始页页脚：作者 / 版权 / 作品发布入口:77`；@kf `pageIn:43, wwShimmer:72, ctaBeat:103`；类 `.ww-music-*, .step-item-*, .ww-achv-*`
+- **`ui/styles/02-pages-forms.css` (335L, 15.2 KB)**：区块 `P1 选择开局:1, 性别图片卡（漂泊者）:41, 文字性别按钮:61, 子模式卡（共鸣者/完全自定义）:80, 开关:98`；类 `.gender-card-*, .form-field-*, .form-input-*`
+- **`ui/styles/03-overlays-begun-mobile.css` (174L, 8.1 KB)**：区块 `底部导航:1, 开始页（P0）：版权声明已在页脚处收尾，导航条紧随其后…:10, 用户协议（绝对定位于面板内）:33, 确认后的淡出：hide 类叠加在 show 之上（规则…:48, 入场动画（纯CSS自动播放，不依赖JS）:93`；@kf `wwAgreementIn:51, wwAgreementCardIn:52, wwAgreementOut:53`；类 `.ww-app-*, .ww-agreement-*, .page-start-*`
 - **`ui/styles/04-presets-gallery.css` (206L, 4.1 KB)**：区块 `── 预设开场白列表视图（内联展开，无内部滚动条，统一…:1`；类 `.ww-preset-*, .ww-presets-*, .ww-app-*`
 - **`ui/styles/main.css` (7L, 0.3 KB)**
 

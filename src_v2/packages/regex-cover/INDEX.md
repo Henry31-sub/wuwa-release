@@ -22,7 +22,7 @@
 - **`ui/template.html` (59L)**：#id 共 21 个（`#wc-cover*`×2, `#wc-shell*`×1, `#wc-main*`×1, `#wc-deps*`×1, `#wc-recheck*`×1, `#dot-mvu*`×1）；区块 `#wc-shell:11-53`
 
 ### CSS 样式 (1)
-- **`ui/styles/main.css` (358L, 6.5 KB)**：@kf `wcPulse:213`；类 `.wc-dep-*, .wc-cover-*, .wc-dot-*`
+- **`ui/styles/main.css` (358L, 6.2 KB)**：@kf `wcPulse:213`；类 `.wc-dep-*, .wc-cover-*, .wc-dot-*`
 
 ### 关联单测
 - `src_v2/tests/dev-local-mode.test.mjs` (305L)

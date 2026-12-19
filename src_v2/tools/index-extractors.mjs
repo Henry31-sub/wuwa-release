@@ -139,9 +139,13 @@ function extractCustomEvents(cleaned, knownFxEventValues) {
   return out;
 }
 
+function lfByteLength(raw) {
+  return Buffer.byteLength(String(raw || '').replace(/\r\n/g, '\n'), 'utf8');
+}
+
 function extractJsFileInfo({ absPath, relInPkg, pkgName, sharedDir, raw, meta, allowLargeSet, knownFxEventValues }) {
   const lines = raw.split(/\r?\n/).length;
-  const bytes = Buffer.byteLength(raw, 'utf8');
+  const bytes = lfByteLength(raw);
   const cleaned = stripComments(raw, false);
   const isData = allowLargeSet.has(path.resolve(absPath)) || (bytes > 35 * 1024 && /(?:^|\/)data\//.test(relInPkg));
   const exportNames = meta?.exports || [];
@@ -190,7 +194,7 @@ function extractJsFileInfo({ absPath, relInPkg, pkgName, sharedDir, raw, meta, a
 
 function extractHtmlFileInfo({ relInPkg, pkgName, raw }) {
   const lines = raw.split(/\r?\n/).length;
-  const bytes = Buffer.byteLength(raw, 'utf8');
+  const bytes = lfByteLength(raw);
   const commentMatch = raw.slice(0, 1200).match(/<!--([\s\S]*?)-->/);
   const desc = commentMatch ? truncateText(commentMatch[1].replace(/\r?\n/g, ' ')) : '';
 
@@ -250,7 +254,7 @@ function extractHtmlFileInfo({ relInPkg, pkgName, raw }) {
 
 function extractCssFileInfo({ relInPkg, pkgName, raw }) {
   const lines = raw.split(/\r?\n/).length;
-  const bytes = Buffer.byteLength(raw, 'utf8');
+  const bytes = lfByteLength(raw);
   const isDense = bytes > 15 * 1024 && bytes / Math.max(1, lines) > 65;
 
   const sections = [];
