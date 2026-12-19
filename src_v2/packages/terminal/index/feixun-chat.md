@@ -12,13 +12,13 @@
 | `core/chat-share-format.js` (108L) | 飞讯聊天「论坛帖子 /… | `formatFeixunShareTag:36, formatShareContextLine:88` (+3) | — |
 | `core/chat-wallpapers.js` (102L) | 飞讯聊天背景与应用桌面… | `appWallpaper:29, readAppWallpaper:39` (+6) | — |
 | `core/contact-ops.js` (277L) | 飞讯联系人/群聊公共操… | `deleteCustomContact:178, dissolveGroupChat:121` (+6) | — |
-| `core/contact-unlock.js` (266L) | 飞讯联系人统一解锁判定… | `getLogsSnapshot:263, inferRegionTagFromPlace:45` (+2) | sh:companion |
+| `core/contact-unlock.js` (273L) | 飞讯联系人统一解锁判定… | `getLogsSnapshot:270, inferRegionTagFromPlace:46` (+2) | sh:actor-identity(+1) |
 | `core/emoji-loader.js` (296L) | 表情包多 CDN 镜像… | `disposeEmojiLoader:269, fxBuildEmojiMirrorUrls:20` (+8) | sh:github-assets(+1) |
 | `core/emoji-system.js` (365L) | 表情包远程热更新清单、… | `FX_EMOJI_FAV_KEY:42, FX_EMOJI_GV_KEY:39` (+23) | — |
 | `core/feixun-time-migration.js` (83L) | 终端启动 / 切换聊天… | `migrateLegacyFeixunTimesIfNeeded:44` | sh:feixun-time |
 | `core/generation-stop.js` (322L) | 终端统一停止生成与任务… | `abortGenerationByIds:115, clearCancelledGenIds:27` (+11) | — |
 | `core/group-assets-bridge.js` (202L) | 群聊 @提及解析、九宫… | `extractMentions:29, generateGroupAvatar:54` (+2) | sh:feixun-assets |
-| `core/mvu-role-resolver.js` (114L) | 飞讯角色键与 MVU … | `ROVER_KEY_FEMALE:14, ROVER_KEY_MALE:14` (+8) | sh:actor-identity |
+| `core/mvu-role-resolver.js` (136L) | 飞讯角色键与 MVU … | `ROVER_KEY_FEMALE:15, ROVER_KEY_MALE:15` (+8) | sh:actor-identity |
 | `core/physical-advice-compat.js` (100L) | 仅更新终端所属 use… | `clearAdviceFloorCopies:95, readAdviceFeixunSnapshot:13` (+2) | — |
 | `core/physical-floor-merge.js` (286L) | 飞讯物理楼层记录提取、… | `extractFloorRecordsMap:24, findCreatedFeixunFloor:265` (+4) | — |
 | `core/physical-floor-recovery.js` (49L) | 从完整原文与现存消息对… | `recoverFeixunRecordsMap:12, recoverRecentFeixunFloors:30` | — |

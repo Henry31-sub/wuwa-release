@@ -96,7 +96,7 @@
 - **`ui/styles/05-floating-hud.css` (131L, 12.0 KB)**：区块 `迷你胶囊态（40px …:108`；类 `.ww-float-*, .ww-trace-*`
 
 ### 关联单测
-- `src_v2/tests/actor-identity-avatar.test.mjs` (219L)
+- `src_v2/tests/actor-identity-avatar.test.mjs` (360L)
 - `src_v2/tests/asset-portrait-budget.test.mjs` (52L)
 - `src_v2/tests/asset-story-status-proxy.test.mjs` (136L)
 - `src_v2/tests/plot-trail-appearance.test.mjs` (168L)

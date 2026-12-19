@@ -3,6 +3,7 @@
  * @description 酒馆正文 ↔ 飞讯终端联动标签解析器（<fx_msg> / <fx_call> / <fx_timer> / <fx_group>）
  */
 
+import { resolveCanonicalActorKey } from '../../../shared/contracts/actor-identity.js';
 import { FEIXUN_DB } from '../data/feixun-db.js';
 import { getPlayerName, apiGetVariables } from './host-env.js';
 import { getFeixunGroups } from './storage-config.js';
@@ -111,13 +112,15 @@ export function resolveFeixunCharKey(rawName, statData = null) {
   for (const [k, v] of Object.entries(FEIXUN_DB.characters || {})) {
     if (v && typeof v.nickname === 'string' && v.nickname.trim() === token) return k;
   }
+  let cCustom = null;
+  let gCustom = null;
   try {
-    const cCustom = apiGetVariables({ type: 'chat' })?.fx_custom_chars;
+    cCustom = apiGetVariables({ type: 'chat' })?.fx_custom_chars;
     if (cCustom && Object.hasOwn(cCustom, token)) return token;
     for (const [k, v] of Object.entries(cCustom || {})) {
       if (v && typeof v.nickname === 'string' && v.nickname.trim() === token) return k;
     }
-    const gCustom = apiGetVariables({ type: 'global' })?.fx_custom_chars;
+    gCustom = apiGetVariables({ type: 'global' })?.fx_custom_chars;
     if (gCustom && Object.hasOwn(gCustom, token)) return token;
     for (const [k, v] of Object.entries(gCustom || {})) {
       if (v && typeof v.nickname === 'string' && v.nickname.trim() === token) return k;
@@ -125,7 +128,12 @@ export function resolveFeixunCharKey(rawName, statData = null) {
   } catch {
     // ignore
   }
-  return null;
+  return (
+    resolveCanonicalActorKey(token, FEIXUN_DB.characters) ||
+    resolveCanonicalActorKey(token, cCustom) ||
+    resolveCanonicalActorKey(token, gCustom) ||
+    null
+  );
 }
 
 /** 实际通讯中的新 NPC 使用原名建联系人；漂泊者身份冲突不得退化成新 NPC。 */

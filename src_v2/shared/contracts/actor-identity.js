@@ -37,6 +37,32 @@ const WRAPPED_QUOTE_PAIRS = [
 ];
 
 const TRAILING_SUBTITLE_RE = /\s*(?:（[^）]*）|\([^)]*\))\s*$/;
+const MIDDLE_DOT_RE = /[·・•∙‧]/g;
+
+/**
+ * 角色全名 / 真名 / 曾用名 / 繁简异写分组表（人工维护区：规范名 -> 别名列表）
+ *
+ * 维护约定：
+ *   - 仅收录官方全名、真名、曾用名或繁简/标点异写，不收录单姓、外号或代号；
+ *   - 无需重复写规范名本身，也不必列出外层成对引号或尾部括号副标题变体；
+ *   - 模块加载时自动展开为 O(1) 反向检索表与同组候选表。
+ */
+export const ACTOR_ALIAS_GROUPS = Object.freeze({
+  '「心」': Object.freeze(['心', '心月狐']),
+  千咲: Object.freeze(['朽叶千咲']),
+  炽霞: Object.freeze(['马小芳']),
+  珂莱塔: Object.freeze(['珂莱塔·莫塔里']),
+  坎特蕾拉: Object.freeze(['坎特蕾拉·翡萨烈']),
+  卡提希娅: Object.freeze(['芙露德莉斯']),
+  嘉贝莉娜: Object.freeze(['安吉尔']),
+  露西: Object.freeze(['露西娜·栉名田', '露西娜·櫛名田']),
+  丽贝卡: Object.freeze(['蕾贝卡', '蕾貝卡']),
+  莉莉: Object.freeze(['莉莉·格蕾丝']),
+  '陆·赫斯': Object.freeze(['陆赫斯']),
+  溯心: Object.freeze(['天演溯心']),
+  阿布: Object.freeze(['阿布拉克萨斯']),
+  罗斯玛丽: Object.freeze(['罗丝玛丽']),
+});
 
 export function stripOuterPairedQuotes(text) {
   let s = String(text || '').trim();
@@ -77,6 +103,32 @@ export function normalizeActorBaseName(rawName) {
   const withoutSub = stripTrailingSubtitles(s);
   const unwrapped = stripOuterPairedQuotes(withoutSub);
   return stripTrailingSubtitles(unwrapped);
+}
+
+function normalizeAliasLookupKey(rawName) {
+  return normalizeActorBaseName(rawName).replace(MIDDLE_DOT_RE, '·');
+}
+
+const ALIAS_TO_CANONICAL = new Map();
+const CANONICAL_TO_CANDIDATES = new Map();
+
+for (const [canonical, aliases] of Object.entries(ACTOR_ALIAS_GROUPS)) {
+  const candidates = [];
+  const addCandidate = (name) => {
+    const trimmed = String(name || '').trim();
+    if (trimmed && !candidates.includes(trimmed)) candidates.push(trimmed);
+  };
+  addCandidate(canonical);
+  addCandidate(stripOuterPairedQuotes(canonical));
+  for (const alias of aliases) addCandidate(alias);
+  CANONICAL_TO_CANDIDATES.set(canonical, Object.freeze(candidates));
+
+  for (const cand of candidates) {
+    const lookupKey = normalizeAliasLookupKey(cand);
+    if (lookupKey && !ALIAS_TO_CANONICAL.has(lookupKey)) {
+      ALIAS_TO_CANONICAL.set(lookupKey, canonical);
+    }
+  }
 }
 
 /**
@@ -202,11 +254,29 @@ export function isYangyangXuanling(rawName, plotWeight = 0) {
 }
 
 /**
- * 将角色展示名安全解析为目标素材表（如 PORTRAIT_MAP / OFFICIAL_ALT_PORTRAITS / ACTOR_AVATAR_PATHS）的规范键名：
+ * 将非漂泊者角色名归一为跨包统一规范名：
+ * 1. 秧秧玄翎别名（`玄翎` / `秧秧（玄翎）`）-> `'秧秧'`
+ * 2. 剥离尾部括号副标题与外层成对引号、统一间隔号后，查 `ACTOR_ALIAS_GROUPS` 反向索引
+ *    （如 `朽叶千咲` -> `千咲`、`心` / `心月狐` / `「心」` -> `「心」`）
+ * 3. 未收录于别名表时返回归一化后的基础名
+ * @param {string} rawName
+ * @returns {string}
+ */
+export function resolveCanonicalActorName(rawName) {
+  const actor = String(rawName || '').trim();
+  if (!actor) return '';
+  if (isYangyangXuanling(actor, 0)) return '秧秧';
+  const lookupKey = normalizeAliasLookupKey(actor);
+  if (!lookupKey) return '';
+  return ALIAS_TO_CANONICAL.get(lookupKey) || lookupKey;
+}
+
+/**
+ * 将角色展示名安全解析为目标素材表（如 PORTRAIT_MAP / OFFICIAL_ALT_PORTRAITS / ACTOR_AVATAR_PATHS / FEIXUN_DB.characters）的规范键名：
  * 1. 精确命中原键
  * 2. 漂泊者别名归一至 `'漂泊者'`（支持 `女漂泊者`、`漂泊者(女)`、`NPC漂泊者` 等）
- * 3. 基础名归一命中（剥离外层成对引号与尾部括号副标题，如 `「心」` -> `心`、`秧秧（玄翎）` -> `秧秧`）
- * 4. 秧秧玄翎别名兜底（如 `玄翎` -> `秧秧`）
+ * 3. 统一规范名命中（含 `ACTOR_ALIAS_GROUPS` 别名表、去外层引号/尾部括号、间隔号归一、`玄翎` -> `秧秧`）
+ * 4. 同组等价候选键兜底（如全局规范名为 `'「心」'`，兼容状态栏 `PORTRAIT_MAP` 中的 `'心'` 键）
  *
  * 故意禁用无边界的 `name.includes(k)` 子串匹配，避免「天演溯心」误命中「心」、「莉莉贝」误命中「莉莉」。
  * @param {string} rawName
@@ -218,9 +288,20 @@ export function resolveCanonicalActorKey(rawName, assetMap) {
   const actor = String(rawName || '').trim();
   if (!actor) return '';
   if (Object.hasOwn(assetMap, actor)) return actor;
-  if (isRoverActorAlias(actor) && Object.hasOwn(assetMap, '漂泊者')) return '漂泊者';
+  if (isRoverActorAlias(actor)) return Object.hasOwn(assetMap, '漂泊者') ? '漂泊者' : '';
+  const canonical = resolveCanonicalActorName(actor);
+  if (canonical) {
+    if (Object.hasOwn(assetMap, canonical)) return canonical;
+    const candidates = CANONICAL_TO_CANDIDATES.get(canonical);
+    if (candidates) {
+      for (const cand of candidates) {
+        if (Object.hasOwn(assetMap, cand)) return cand;
+      }
+    }
+    const unwrapped = stripOuterPairedQuotes(canonical);
+    if (unwrapped && Object.hasOwn(assetMap, unwrapped)) return unwrapped;
+  }
   const baseName = normalizeActorBaseName(actor);
   if (baseName && Object.hasOwn(assetMap, baseName)) return baseName;
-  if (isYangyangXuanling(actor, 0) && Object.hasOwn(assetMap, '秧秧')) return '秧秧';
   return '';
 }
