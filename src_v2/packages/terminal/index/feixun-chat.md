@@ -12,7 +12,7 @@
 | `core/chat-share-format.js` (108L) | 飞讯聊天「论坛帖子 /… | `formatFeixunShareTag:36, formatShareContextLine:88` (+3) | — |
 | `core/chat-wallpapers.js` (102L) | 飞讯聊天背景与应用桌面… | `appWallpaper:29, readAppWallpaper:39` (+6) | — |
 | `core/contact-ops.js` (277L) | 飞讯联系人/群聊公共操… | `deleteCustomContact:178, dissolveGroupChat:121` (+6) | — |
-| `core/contact-unlock.js` (265L) | 飞讯联系人统一解锁判定… | `getLogsSnapshot:262, inferRegionTagFromPlace:44` (+2) | sh:companion |
+| `core/contact-unlock.js` (266L) | 飞讯联系人统一解锁判定… | `getLogsSnapshot:263, inferRegionTagFromPlace:45` (+2) | sh:companion |
 | `core/emoji-loader.js` (296L) | 表情包多 CDN 镜像… | `disposeEmojiLoader:269, fxBuildEmojiMirrorUrls:20` (+8) | sh:github-assets(+1) |
 | `core/emoji-system.js` (365L) | 表情包远程热更新清单、… | `FX_EMOJI_FAV_KEY:42, FX_EMOJI_GV_KEY:39` (+23) | — |
 | `core/feixun-time-migration.js` (83L) | 终端启动 / 切换聊天… | `migrateLegacyFeixunTimesIfNeeded:44` | sh:feixun-time |
@@ -33,8 +33,8 @@
 | `core/rover-contact-migration.js` (139L) | 自动误建漂泊者联系人的… | `migrateAutoRoverContacts:80` | — |
 | `core/send-delete.js` (463L) | 飞讯撤回重编辑与批量勾… | `findAffectedSummaries:130, fxBatchDelete:211` (+14) | sh:economy-constants |
 | `core/send-engine.js` (339L) | 飞讯消息发送拦截层（普… | `fxConsumeQuietPending:46, fxGetQuietPending:34` (+7) | — |
-| `data/char-regions-extra.js` (175L) | 全角色地区归属静态字典… | `ALL_REGIONS_TAG:35, CHAR_REGION_MAP:85` (+5) | — |
-| `data/char-regions.js` (264L) | 全角色有序地区归属标签… | `ALL_REGIONS_TAG:18, CHAR_REGION_MAP:18` (+14) | — |
+| `data/char-regions-extra.js` (178L) | 全角色地区归属静态字典… | `ALL_REGIONS_TAG:37, CHAR_REGION_MAP:88` (+5) | — |
+| `data/char-regions.js` (265L) | 全角色有序地区归属标签… | `ALL_REGIONS_TAG:18, CHAR_REGION_MAP:18` (+14) | — |
 | `data/feixun-db.js` (161L) `[DATA]` | 终端内置角色库、基础表… | `FEIXUN_DB:19, FX_EMBEDDED_EMOJI_MAP:111` (+3) | — |
 | `data/feixun-skins.js` (64L) | 飞讯会话外观（内置聊天… | `DEFAULT_APPEARANCE_PREFS:51, FEIXUN_BUBBLES:19` (+3) | — |
 | `ui/add-char-ui.js` (133L) | 飞讯「添加自定义角色」… | `bindAddCharEvents:26` | sh:dom |

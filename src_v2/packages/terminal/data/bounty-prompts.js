@@ -21,7 +21,7 @@ export const BOUNTY_REGION_OPTIONS = [
     atmoKey: 'huanglong',
     regionName: '瑝珑',
     exactPrefix: '瑝珑',
-    charMatchTags: ['今州', '玄方地界', '明庭', '梦州', '越州', '华胥研究院'],
+    charMatchTags: ['今州', '玄方地界', '明庭', '梦州', '越州', '重州', '华胥研究院'],
     keywords: FORUM_WORLD_KEYWORD_POOLS.huanglong.all,
   },
   {
@@ -30,7 +30,7 @@ export const BOUNTY_REGION_OPTIONS = [
     atmoKey: 'huanglong',
     regionName: '瑝珑',
     exactPrefix: '瑝珑-今州',
-    charMatchTags: ['今州', '明庭', '华胥研究院', '越州'],
+    charMatchTags: ['今州', '明庭', '华胥研究院', '越州', '重州'],
     keywords: [
       ...FORUM_WORLD_KEYWORD_POOLS.huanglong['今州'],
       '无光之森',

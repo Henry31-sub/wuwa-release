@@ -14,7 +14,7 @@ import { showToast } from './kit/toast.js';
 import { hashAvatarColor } from './kit/avatar-media.js';
 
 const DIRECT_IPS = new Set([
-  '今州', '玄方地界', '明庭', '梦州', '越州', '华胥研究院',
+  '今州', '玄方地界', '明庭', '梦州', '越州', '重州', '华胥研究院',
   '拉古那', '七丘', '拉海洛', '黑海岸',
 ]);
 

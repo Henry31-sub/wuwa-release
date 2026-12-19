@@ -252,6 +252,7 @@ export function inferRegionFromPlace(placeStr) {
   if (/明庭/.test(s)) return '明庭';
   if (/梦州/.test(s)) return '梦州';
   if (/越州/.test(s)) return '越州';
+  if (/重州/.test(s)) return '重州';
   if (/今州|乘霄|虹镇|边庭|落泉|天工|巡宁|夜归/.test(s)) return '今州';
   if (/玄方|方擎|落渊|玄幽|玄元|雾隐|井栈|悬天|衔翎|神宫/.test(s)) return '玄方地界';
   if (/黑海岸|泰缇斯/.test(s)) return '黑海岸';
