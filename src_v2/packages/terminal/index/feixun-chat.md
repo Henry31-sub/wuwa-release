@@ -33,7 +33,7 @@
 | `core/rover-contact-migration.js` (139L) | 自动误建漂泊者联系人的… | `migrateAutoRoverContacts:80` | — |
 | `core/send-delete.js` (463L) | 飞讯撤回重编辑与批量勾… | `findAffectedSummaries:130, fxBatchDelete:211` (+14) | sh:economy-constants |
 | `core/send-engine.js` (339L) | 飞讯消息发送拦截层（普… | `fxConsumeQuietPending:46, fxGetQuietPending:34` (+7) | — |
-| `data/char-regions-extra.js` (174L) | 全角色地区归属静态字典… | `ALL_REGIONS_TAG:35, CHAR_REGION_MAP:85` (+5) | — |
+| `data/char-regions-extra.js` (175L) | 全角色地区归属静态字典… | `ALL_REGIONS_TAG:35, CHAR_REGION_MAP:85` (+5) | — |
 | `data/char-regions.js` (264L) | 全角色有序地区归属标签… | `ALL_REGIONS_TAG:18, CHAR_REGION_MAP:18` (+14) | — |
 | `data/feixun-db.js` (161L) `[DATA]` | 终端内置角色库、基础表… | `FEIXUN_DB:19, FX_EMBEDDED_EMOJI_MAP:111` (+3) | — |
 | `data/feixun-skins.js` (64L) | 飞讯会话外观（内置聊天… | `DEFAULT_APPEARANCE_PREFS:51, FEIXUN_BUBBLES:19` (+3) | — |

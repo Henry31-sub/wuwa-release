@@ -45,7 +45,7 @@
 
 | 子域 | 索引文档 | 文件数 | 总行数 | 职责范围 |
 |---|---|---:|---:|---|
-| `feixun-chat` | [./index/feixun-chat.md](./index/feixun-chat.md) | 56 | 14197L | 私聊/群聊消息收发、联系人解锁、表情包、主动消息、外观与角色标签 |
+| `feixun-chat` | [./index/feixun-chat.md](./index/feixun-chat.md) | 56 | 14198L | 私聊/群聊消息收发、联系人解锁、表情包、主动消息、外观与角色标签 |
 | `radio` | [./index/radio.md](./index/radio.md) | 28 | 8886L | 电台曲库、音频播放引擎、自动 BGM、歌词同步、灵动岛与播放页 |
 | `forum` | [./index/forum.md](./index/forum.md) | 18 | 5078L | 论坛帖子引擎、列表/详情/发帖/猜测弹窗与论坛设置 |
 | `moments` | [./index/moments.md](./index/moments.md) | 15 | 4657L | 朋友圈动态生成、媒体附件、评论互动与设置页 |

@@ -101,7 +101,7 @@ export const CHAR_REGION_MAP = {
   鉴心: ['今州'],
   凌阳: ['今州'],
   渊武: ['今州'],
-  釉瑚: ['今州'],
+  釉瑚: ['今州', '梦州'],
   灯灯: ['今州', '越州'],
 
   // === 瑝珑 · 玄方地界为主（6位） ===
@@ -168,6 +168,7 @@ export const CHAR_REGION_MAP = {
  * - append：追加为次要关联标签
  */
 export const DYNAMIC_REGION_RULES = {
+  千咲: [{ minPlotWeight: 2802, append: ['黑海岸'] }],
   秧秧: [{ minPlotWeight: 3502, prepend: ['玄方地界'] }],
   秋水: [{ minPlotWeight: 3403, append: ['拉海洛'] }],
 };
