@@ -26,7 +26,7 @@
 
 ### 运行环境要求
 - **Node.js ≥ 18**（仅用于运行 `scripts/` 下的三个零依赖脚本，无需 `npm install`）。
-- **模型建议**：写 Pro 角色性格自述与四层精细改稿时，强烈建议选用擅长中文文字、长上下文指令遵循更好的高端模型（如 Claude 5.5 Opus、Gemini 4 Carbon 等）；GPT 系列、DeepSeek 等在中文细腻口吻和防 AI 味上容易发硬，仅建议在没有高端模型时作为替代。
+- **模型建议**：高档写稿优先级为 **`Gemini Carbon (High)` > `Claude` 高端文本模型 > 其他模型**（有模型选择时应主动调研各模型的中文文字处理功底再择优）。写 Pro 角色性格自述与四声部（及重写级别改造）优先锁定 **Gemini Carbon (High)**（配合现代轻小说日中双语压古风法）；常规四层精修、小修、审稿与 Lite 产出使用普通主力模型（如 Gemini Neon 等）即可。GPT 系列、DeepSeek 等仅建议在没有更强主力模型时作为替代。
 - **可选文风插件**：本 Skill 已自带完整自包含的四层精修手册，**装完就能独立跑**。如果你的环境同时装了 `yokenken-editor`、`wenfengyouhua-hesitation`、`qu-ai-wei`，AI 会在成稿精修阶段自动优先联动调用它们。
 
 ---

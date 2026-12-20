@@ -22,13 +22,16 @@ description: >-
 5. **写稿与改稿严格分开（Pro 性格核心要求）**：
    - 写 Pro 性格（`<{角色名}_Personality>`）的独立写稿代理**只看正向指引 + 整理好的行为反应清单 + 简短基本事实 + 完整未抽样语料库**，不要把禁词表、违规审核清单、长篇个人经历或其他角色成品喂给它，也不要让它自己去搜工作区里的其他文件；`性格自述` 严禁复读前面 YAML 已写清的 `人际牵绊` 名单、`个人喜好` 清单或 `个人经历`。
    - 成稿后再交给**独立的改稿与检查代理**做四层精准精修和红线清零。
-6. **最强模型调度与锁定原则（强制）**：
-   - Pro 性格写稿与四层精细改稿高度依赖文本语感、长文注意力和指令遵循能力，必须锁定最强文本模型（如 `Gemini Carbon (High)` / `Claude Opus 5.5 (High)`）。
+6. **分级模型调度与文字功底择优原则（强制）**：
+   - **高档模型优先级**：**`Gemini Carbon (High)` > `Claude` 高端文本模型（如 `Claude Opus 5.5 (High)`）> 其他模型**。当环境有多个可选模型（尤其出现新模型或尚未确认口碑的档位）时，**必须先主动调研/评估候选模型的中文文字处理功底**（语感自然度、去 AI 味能力、长语料吸收与指令遵循），按实测文字功底择优，切勿盲选。
+   - **分级派工（按改幅选档）**：
+     - **Pro 性格写稿（`<{角色名}_Personality>`）与「重写级别」彻底重做**：优先锁定 **`Gemini Carbon (High)`（`gemini-4-carbon-high`）**；仅当 Carbon 不可用或经调研确有更强替代时再退选 `Claude` 高端模型。
+     - **常规四层精修 / 小修 / 审校 / Lite 产出 / 资料整理**：**使用普通主力模型即可（如主会话默认 `inherit` 或 `Gemini Neon (Medium)` 等）**，无需为了常规润色或局部修改动用 Carbon High / Claude Opus；仅当判定需要推倒重写级别的改造时才升档。
    - **严禁盲传 `pro` 档降级**：普通 `invoke_subagent` 仅有 `inherit` / `flash_lite` / `flash` / `pro` 四个固定档位，且 `pro` 档在部分平台会映射到较弱的旧档模型，**严禁在主会话已是新模型时盲传 `pro` 档降级**。
-   - **优先方案（`/swarm` 显式锁定最强模型）**：当需要指定 `Gemini Carbon (High)`（`gemini-4-carbon-high`）或 `Claude Opus 5.5 (High)`（`claude-opus-5-5-high`）执行 Pro 性格写稿与四层精修，且环境开放 `/swarm`（或用户已触发 `/swarm`；本 Skill 明确允许在需指定最强模型时调用 `swarm`）时，先调 `swarm{action:"models", all:true}` 获取实时模型 ID，再用 `swarm{action:"add", model:"gemini-4-carbon-high"}`（或 `claude-opus-5-5-high`）分两阶段启动：
-     - **阶段一**：仅启动独立隔离的 `pro-writer`（公屏 brief 严禁含禁词表、审核清单或负面反例，要求将产出写入独立临时文件）；
-     - **阶段二**：等 `pro-writer` 交稿后，再新增同样锁定最强模型的 `pro-editor` 进行拼装与四层精修，确保写稿阶段零污染。
-   - **无 `/swarm` 时的处理**：若环境无法使用 `/swarm`，主会话已是最强模型时传 `inherit`；主会话非最强模型时直接告知用户切换主会话模型或用 `/swarm` 锁定，**严禁悄悄用弱档模型凑合**。GPT 系列、DeepSeek 等仅在确实无高端文本模型可用且获用户知情时作为最后替补。
+   - **优先方案（`/swarm` 分级分阶段启动）**：当需要为 `pro-writer`（或重写级任务）显式锁定高档写稿模型，且环境开放 `/swarm`（或用户已触发 `/swarm`；本 Skill 明确允许在需锁定写稿模型时调用 `swarm`）时，先调 `swarm{action:"models", all:true}` 获取实时模型列表并按 `Carbon > Claude > 其他` 及文字功底择优，再分两阶段启动：
+     - **阶段一（写稿）**：仅启动独立隔离的 `pro-writer`，首选锁定 `model:"gemini-4-carbon-high"`（公屏 brief 严禁含禁词表、审核清单或负面反例，要求将产出写入独立临时文件）；
+     - **阶段二（常规四层精修与校验）**：等 `pro-writer` 交稿并回收后，再新增 `pro-editor` 进行拼装、四层精修与 Lite 产出——**常规精修/小修不填 `model`（沿用普通主力模型）即可**，仅重写级别才升档，确保写稿阶段零污染且不浪费高档模型额度。
+   - **无 `/swarm` 时的处理**：若环境无法使用 `/swarm`，主会话已是首选高档写稿模型时传 `inherit`；否则在写 Pro 性格前直接告知用户切换模型或用 `/swarm` 锁定，常规小修则直接用普通主力模型。GPT 系列、DeepSeek 等仅在确实无更强主力文本模型且获用户知情时作为最后替补。
 7. **完整语料，不抽样**：两三万字的干净台词语料对现代模型完全可读，直接整份传给写稿 sub agent，不做随机抽样或强行删减（只做完全相同句的精准去重和元数据清理）。
 
 ---
@@ -94,16 +97,16 @@ description: >-
      4. **基本事实摘要（≤10 行）与双时间线/秘密边界**（姓名、公开身份、当前状态、核心关系称呼与态度、常驻段不可提前剧透的支线边界）。
    - 同时准备好完整干净语料库 `{角色名}_语料库.md` 的绝对路径（整份全量，不抽样）。
 
-4. **步骤 4 · 阶段一：派发锁定最强模型的独立「写稿代理」（只写 `<{角色名}_Personality>`）**
-   - 按「最强模型调度与锁定原则」启动独立隔离的 `pro-writer`：优先 `swarm{action:"models", all:true}` 后用 `swarm{action:"add", model:"gemini-4-carbon-high"}`（或 `claude-opus-5-5-high`）锁定最强模型；无 `/swarm` 时仅在主会话已是最强模型下用 `invoke_subagent(..., inherit)`，严禁盲传 `pro` 档降级。
+4. **步骤 4 · 阶段一：派发锁定首选写稿模型的独立「写稿代理」（只写 `<{角色名}_Personality>`）**
+   - 按「分级模型调度与文字功底择优原则」（`Carbon > Claude > 其他`，有新模型/多选项时主动调研文字处理功底）启动独立隔离的 `pro-writer`：优先 `swarm{action:"models", all:true}` 后首选 `swarm{action:"add", model:"gemini-4-carbon-high"}`（Carbon 不可用时再退选 `Claude` 高端档）；无 `/swarm` 时仅在主会话已是对应高档模型下用 `invoke_subagent(..., inherit)`，严禁盲传 `pro` 档降级。
    - **硬性阅读顺序 + 严禁偷懒缩写**：必须把 [references/pro-personality-writer.md](./references/pro-personality-writer.md) 原文路径、步骤 3 落盘的完整输入清单文件路径，以及 `{角色名}_语料库.md` 路径**原样全部交给 `pro-writer`**，强制要求它按顺序通读：① `pro-personality-writer.md` 原文 → ② 完整写稿输入清单（逐条覆盖，不得漏项）→ ③ **动笔前的最后一步全量通读 `{角色名}_语料库.md`**。
    - **Carbon 日中双语压古风技巧**：当使用 **Gemini Carbon** 写现代二次元/轻小说风格角色时，为压制 Carbon 易出「半文半白 / 古风评书腔」的毛病，要求 `pro-writer` **先用现代日式轻小说/二次元口语写出日语初稿（写入临时文件），再逐段自然意译为现代轻小说风格中文**（带点轻小说感或微翻译腔无妨，彻底摆脱古风味；若角色本身即古风/传统国风人设则按原声口直写，不强套此法）。
    - **禁止主会话硬塞补丁**：写完后若发现遗漏行为习惯、原台词或开场引导语，严禁由主会话往现成句子里硬插词条缝合（极易写出逻辑断层病句），必须先补全输入清单文件，再重新派发 `pro-writer` 按完整流程重写。
    - 公屏 brief / 任务说明中**严禁包含禁词表、审核清单或负面反例**，明确要求 `pro-writer` **不要读取、搜索或打开工作区里的其他任何文件**，并将产出的 `<{角色名}_Personality>` 写入独立临时文件。
    - 等 `pro-writer` 交稿后，再进入步骤 5。
 
-5. **步骤 5 · 阶段二：派发锁定最强模型的独立「改稿与检查代理」（拼装与四层精准精修）**
-   - 等 `pro-writer` 交付后再新增 `pro-editor`（同样通过 `swarm{action:"add", model:"..."}` 锁定最强模型，或无 `/swarm` 时在主会话已是最强模型下用 `inherit`），确保写稿阶段零污染。
+5. **步骤 5 · 阶段二：派发独立「改稿与检查代理」（拼装与四层精准精修）**
+   - 等 `pro-writer` 交付并回收后再新增 `pro-editor`（**常规精修/小修直接用普通主力模型即可**；仅当属于重写级别改造时才按 `Carbon > Claude > 其他` 升档锁定高档模型），确保写稿阶段零污染。
    - 把拼装好的完整角色条目初稿（或前半段档案 + `pro-writer` 临时稿）+ 原语料库路径（同样建议在动手改稿前最后通读，用于保护角色原口癖、标点习惯与现代轻小说质感不被洗平或改回古风半文半白）+ 三份成稿检查手册（[references/post-edit-guide.md](./references/post-edit-guide.md)、[references/audit-checklist.md](./references/audit-checklist.md)、[references/banned-words.md](./references/banned-words.md)）交给 `pro-editor`。
    - 若当前环境已安装 `yokenken-editor`、`wenfengyouhua-hesitation`、`qu-ai-wei` 三个文风 Skill，改稿代理优先调用对应原 Skill 执行第 2、3、4 层；未安装时直接按 `post-edit-guide.md` 内置规则逐层精修。
    - 按四层顺序改透并复核：
