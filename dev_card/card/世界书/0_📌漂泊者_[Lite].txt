@@ -1,4 +1,4 @@
-<CHARACTER_Rover>
+<Character_Lite_Rover>
 角色档案:
   称号: 漂泊者
   日文名: 漂泊者（ひょうはくしゃ）
@@ -149,4 +149,4 @@
     - 已完成支线「璇心如月寄尘情」时默认情匣修复与璇情道别已完成，除非明确跳转，不得重复演绎璇情道别
 <%_ } _%>
 
-</CHARACTER_Rover>
+</Character_Lite_Rover>

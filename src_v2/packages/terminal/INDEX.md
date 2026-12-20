@@ -63,7 +63,7 @@
 - `data/radio-curated-catalog.js` (482L, 120.3 KB) `[DATA]`
 - `ui/styles/bounty.css` (250L, 17.7 KB) `[DENSE]`
 - `ui/styles/cg-gallery.css` (201L, 20.9 KB) `[DENSE]`
-- `ui/styles/desktop-chat.css` (400L, 40.4 KB) `[DENSE]`
+- `ui/styles/desktop-chat.css` (400L, 40.9 KB) `[DENSE]`
 - `ui/styles/forum-detail.css` (370L, 32.9 KB) `[DENSE]`
 - `ui/styles/forum.css` (329L, 23.0 KB) `[DENSE]`
 - `ui/styles/ios-control-center.css` (247L, 17.1 KB) `[DENSE]`
@@ -136,7 +136,7 @@
 - `src_v2/tests/terminal-r8-cc-opacity-ball.test.mjs` (1439L)（聚合测试段：`6. Round 8 Polish 回归：移动…:590`, `5. 共享字号缩放令牌、门户传播与全文件严守行…:638`, `8. 控制中心「独立 API」「自动控灯」长按…:966`, `9. 控制中心呼出隔离背景交互 + 点击顶部通…:1055`）
 - `src_v2/tests/terminal-r8-chat-sidebar.test.mjs` (612L)
 - `src_v2/tests/terminal-r8-font-scale.test.mjs` (332L)
-- `src_v2/tests/terminal-r9-ux-anim.test.mjs` (568L)
+- `src_v2/tests/terminal-r9-ux-anim.test.mjs` (570L)
 - `src_v2/tests/terminal-radio-lyrics.test.mjs` (405L)
 - `src_v2/tests/terminal-radio-tags.test.mjs` (397L)
 - `src_v2/tests/terminal-radio-unification.test.mjs` (268L)

@@ -279,6 +279,8 @@ test('4. Item 4: Asymmetric solid/hollow sidebar icons, smooth left & right draw
   assert.match(desktopCss, /grid-template-columns:\s*clamp\(216px,\s*var\(--fx-left,\s*256px\),\s*340px\) minmax\(440px,\s*1fr\);/);
   assert.match(desktopCss, /\.fx-pc-win-btn svg\s*\{[^}]*--fx-icon-scale/);
   assert.match(desktopCss, /\.fx-rail-btn svg\s*\{[^}]*--fx-icon-scale/);
+  assert.match(desktopCss, /#fx-main-panel\.fx-split #fx-header-plus-btn\s*\{[^}]*background:\s*transparent;/);
+  assert.match(desktopCss, /#fx-main-panel\.fx-split #fx-header-plus-btn:is\(:hover,\s*:active\)\s*\{\s*background:\s*rgba\(128,\s*138,\s*152,\s*0\.12\);/);
 
   assert.match(listCss, /#fx-main-panel\.fx-split #fx-list-search-bar \.fx-top-search-inner\s*\{[^}]*transition:/);
   assert.match(listCss, /#fx-main-panel\.fx-split \.fx-ci-body\s*\{[^}]*transition:/);

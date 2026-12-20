@@ -12,7 +12,7 @@
 - **`ui/styles/chat-media-cards.css` (214L, 8.4 KB)**：区块 `聊天照片卡（复用动态氛…:1, 聊天区照片卡（复用公共…:3`；类 `.fx-lm-*, .fx-cp-*`
 - **`ui/styles/contact-list.css` (318L, 12.0 KB)**：区块 `飞讯一级界面：What…:1, 置顶行叠加极淡区分底色…:41`；@kf `fxCiTypingRing:63`；类 `.fx-ci-*, .fx-thread-*`
 - **`ui/styles/contact-profile.css` (373L, 23.2 KB)**：区块 `飞讯「角色资料」极简社…:1, 角色资料名片卡（兼容独…:3`；类 `.fx-prof-*, .fx-pcd-*`
-- **`ui/styles/desktop-chat.css` (400L, 40.4 KB)** **[DENSE: 40.4 KB]**：区块 `PC 桌面模式：统一 …:1, PC 端主面板打开且未…:10`；@kf `fxScrimIn:126, fxScrimOut:127`；类 `.fx-pc-*, .fx-split-*`
+- **`ui/styles/desktop-chat.css` (400L, 40.9 KB)** **[DENSE: 40.9 KB]**：区块 `PC 桌面模式：统一 …:1, PC 端主面板打开且未…:10`；@kf `fxScrimIn:126, fxScrimOut:127`；类 `.fx-pc-*, .fx-split-*`
 - **`ui/styles/forum-detail.css` (370L, 32.9 KB)** **[DENSE: 32.9 KB]**：区块 `索拉论坛帖子卡片、详情…:1, 帖子详情侧滑层:46`；@kf `fxFrmGuessPulse:261, fxFrmPcFade:349`；类 `.fx-frm-*, .fx-scene-*`
 - **`ui/styles/forum.css` (329L, 23.0 KB)** **[DENSE: 23.0 KB]**：区块 `发现页「索拉论坛」沉浸…:1, 发现页入口样式已上提至…:69`；@kf `fxFrmCardIn:122, fxFrmPulse:123`；类 `.fx-frm-*, .fx-top-*`
 - **`ui/styles/ios-control-center.css` (247L, 17.1 KB)** **[DENSE: 17.1 KB]**：区块 `手机桌面全局 iOS …:1, PC 居中舞台与 PC…:64`；@kf `fx-ios-quick-in:241, fx-ios-quick-out:242`；类 `.ios-quick-*, .cc-vslider-*`

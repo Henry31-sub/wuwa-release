@@ -1,4 +1,4 @@
-<Character_Suxin_Pro>
+<Character_Suxin>
 
 ## 角色档案：溯心
 
@@ -168,4 +168,4 @@
 
 </溯心_交互修正>
 
-</Character_Suxin_Pro>
+</Character_Suxin>

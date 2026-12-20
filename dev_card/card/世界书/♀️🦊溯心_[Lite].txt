@@ -1,4 +1,4 @@
-<Character_Suxin_Lite>
+<Character_Lite_Suxin>
 角色档案:
   基本信息:
     姓名: 溯心
@@ -72,4 +72,4 @@
     - "你怎有资格，轻言何为「岁主」……？"
     - "你悖于本源，乱肇始定数，纵使有你的神机妙算，前路也混沌莫测，就如……我之孽生。"
     - "此行泄露天机，非「岁主」应为。但……凡有心者，当是如此。"
-</Character_Suxin_Lite>
+</Character_Lite_Suxin>
