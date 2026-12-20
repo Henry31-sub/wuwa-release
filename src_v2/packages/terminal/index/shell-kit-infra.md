@@ -35,7 +35,7 @@
 | `core/tool-call-helpers.js` (417L) | 终端工具调用响应解包纯… | `CONTEXT_TOOL_NAME:7, TERMINAL_REPLY_TOOL_NAME:6` (+8) | — |
 | `core/tool-call-turing-codec.js` (303L) | 图灵模式编解码与清洗：… | `BLOCK_REASON_RX:20, IncrementalContentDecoder:26` (+12) | — |
 | `core/tool-call-turing-stream.js` (399L) | 图灵模式流式解包、前段… | `BLOCK_REASON_RX:20, IncrementalContentDecoder:20` (+9) | — |
-| `core/tool-call-turing.js` (350L) | 图灵模式工具调用策略、… | `EXTERNAL_TURING_FETCH_MARKER:34, EXTERNAL_TURING_INSTANCE_KEY:33` (+28) | — |
+| `core/tool-call-turing.js` (344L) | 图灵模式工具调用策略、… | `EXTERNAL_TURING_FETCH_MARKER:34, EXTERNAL_TURING_INSTANCE_KEY:33` (+28) | — |
 | `core/worldbook-sync.js` (354L) | 终端世界书统一同步引擎… | `checkAndCleanDirtyWorldbook:303, dispatchFeixunSync:337` (+9) | — |
 | `data/ai-prompts-data.js` (312L) `[DATA]` | 飞讯业务问题、输出格式… | `FEIXUN_COT_BODY:33, FEIXUN_COT_REL_STEP:20` (+11) | — |
 | `data/konata-prompts-data.js` (59L) | 泉此方最小身份、B1 … | `KONATA_ACCEPT_PROMPT:5, KONATA_B1_ASSISTANT_PROMPT:9` (+17) | — |

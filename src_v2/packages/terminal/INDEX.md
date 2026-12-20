@@ -53,7 +53,7 @@
 | `cg-gallery` | [./index/cg-gallery.md](./index/cg-gallery.md) | 8 | 2161L | CG 解锁记录、图库预缓存、楼层图卡交互与全屏看图 |
 | `wallet-mainline` | [./index/wallet-mainline.md](./index/wallet-mainline.md) | 25 | 5892L | 贝币账本、转账、红包引擎、支付页与正文飞讯联动调度 |
 | `me-settings` | [./index/me-settings.md](./index/me-settings.md) | 18 | 3797L | 「我」标签页、全局设置弹窗、图标管理、聊天总结与存储配置 |
-| `shell-kit-infra` | [./index/shell-kit-infra.md](./index/shell-kit-infra.md) | 101 | 24364L | 入口装配、Services、AI/任务队列、UI Kit、Shell 路由与 uiHooks 映射 |
+| `shell-kit-infra` | [./index/shell-kit-infra.md](./index/shell-kit-infra.md) | 101 | 24358L | 入口装配、Services、AI/任务队列、UI Kit、Shell 路由与 uiHooks 映射 |
 | `styles-map` | [./index/styles-map.md](./index/styles-map.md) | 38 | 11116L | 全量 27 份 CSS 样式表的密度警告、区块行号与类前缀速查 |
 
 ### 高 Token 禁全读黑名单（请用行号切片或 `--find`）
@@ -148,7 +148,7 @@
 - `src_v2/tests/terminal-share-and-acl.test.mjs` (453L)
 - `src_v2/tests/terminal-share-draft.test.mjs` (312L)
 - `src_v2/tests/terminal-style-packing.test.mjs` (25L)
-- `src_v2/tests/terminal-tool-call-turing.test.mjs` (1141L)
+- `src_v2/tests/terminal-tool-call-turing.test.mjs` (1147L)
 - `src_v2/tests/terminal-tool-call.test.mjs` (1426L)
 - `src_v2/tests/terminal-transfer-actions.test.mjs` (170L)
 - `src_v2/tests/terminal-turing-prompts.test.mjs` (514L)

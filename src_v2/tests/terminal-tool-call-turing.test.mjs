@@ -288,17 +288,23 @@ test('applyTuringToolPolicy: tool schema, snapshot, harmless head (<=900), [03][
   assert.match(bigBody.tools[0].function.description, /REQUIRED/);
   assert.match(bigBody.tools[0].function.description, /\[Detailed analytical reasoning directive:/);
 
-  // 3. Channel matrix -> auto for structured output, Claude, PG, and forcedCallingUnsupported
+  // 3. Channel matrix (1:1 upstream turing_script7.js): PG / Claude / normal all try 'required' first; only structured output / noForce / cached caps.noForce use 'auto'
   for (const [label, patch] of [
-    ['structured', { model: 'gemini-3.0-pro', response_format: { type: 'json_object' } }],
+    ['pg-proxy', { model: 'pg-gemini-4-neon', chat_completion_source: 'custom' }],
+    ['pg-slash', { model: 'pg/gemini-4-pro', chat_completion_source: 'custom' }],
     ['claude-source', { model: 'custom-model', chat_completion_source: 'claude' }],
     ['claude-model', { model: 'claude-sonnet-4-5', chat_completion_source: 'custom' }],
-    ['pg-proxy', { model: 'pg-gemini-3', chat_completion_source: 'custom' }],
   ]) {
     const req = { ...patch, messages: [{ role: 'user', content: 'hi' }] };
     turing.applyTuringToolPolicy(req, {});
-    assert.equal(req.tool_choice, 'auto', `${label} should use tool_choice='auto'`);
+    assert.equal(req.tool_choice, 'required', `${label} should try tool_choice='required' first like upstream script7`);
   }
+  const structuredReq = { model: 'gemini-4-pro', response_format: { type: 'json_object' }, messages: [{ role: 'user', content: 'hi' }] };
+  turing.applyTuringToolPolicy(structuredReq, {});
+  assert.equal(structuredReq.tool_choice, 'auto', 'structured output should use tool_choice=auto');
+  const noForceReq = { model: 'pg-gemini-4-neon', chat_completion_source: 'custom', messages: [{ role: 'user', content: 'hi' }] };
+  turing.applyTuringToolPolicy(noForceReq, {}, { noForce: true });
+  assert.equal(noForceReq.tool_choice, 'auto', 'explicit noForce should downgrade to tool_choice=auto');
 
   // 4. External Turing conflict detection
   assert.equal(turing.detectExternalTuringConflict({}), false);

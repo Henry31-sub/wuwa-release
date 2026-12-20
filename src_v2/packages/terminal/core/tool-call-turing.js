@@ -328,13 +328,7 @@ export function applyTuringToolPolicy(body, entry, opts = {}) {
   const caps = getTuringChannelCaps(channelKey);
   if (policy.suppressThinking) applyTuringThinkingControl(body, caps);
 
-  const model = String(body.model || opts.fallbackModel || '').trim();
-  const dataSource = String(body.chat_completion_source || '').trim().toLowerCase();
-  const source = dataSource || (opts.isCustomApi ? 'custom' : String(opts.fallbackSource || '').trim().toLowerCase());
-  const mustAuto = Boolean(
-    opts.noForce || caps.noForce || requestsStructuredOutput(body)
-    || source === 'claude' || /claude/i.test(model) || /pg/i.test(model)
-  );
+  const mustAuto = Boolean(opts.noForce || caps.noForce || requestsStructuredOutput(body));
   body.tool_choice = mustAuto ? 'auto' : 'required';
   delete body.toolConfig;
   delete body.functions;
