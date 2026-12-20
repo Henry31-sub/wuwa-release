@@ -3,7 +3,7 @@
 > 入口装配、Services、AI/任务队列、UI Kit、Shell 路由与 uiHooks 映射（自动生成，勿手改；返回总览见 [../INDEX.md](../INDEX.md)）。
 
 <!-- AUTO-GEN:START -->
-## JS 模块 (90)
+## JS 模块 (92)
 | 文件(行) | 职责摘要 | 导出/顶层符号(:行号) | 依赖与契约 |
 |---|---|---|---|
 | `core/ai-generate.js` (407L) | 飞讯四模式思维链识别、… | `buildCustomApiOption:228, buildFeixunChatConfig:250` (+20) | — |
@@ -13,9 +13,11 @@
 | `core/image-cache.js` (339L) | 飞讯头像与表情包 In… | `FX_IMG_DB_NAME:34, FX_IMG_STORE:35` (+22) | sh:image-validation |
 | `core/preset-dispatch.js` (361L) | 「使用内置预设（Izu… | `buildUserPresetGenerateArgs:218, canUseCharDescriptionOverride:126` (+6) | — |
 | `core/prompt-shield-config.js` (235L) | 终端加强破限子开关默认… | `DEFAULT_JB_ENHANCE_OPTIONS:35, DEFAULT_MEOWSSIAH_ENABLED:14` (+10) | — |
+| `core/prompt-shield-match.js` (116L) | 终端在飞请求锚点提取、… | `BUILTIN_BOILERPLATE_LINES:32, BUILTIN_BOILERPLATE_STRINGS:28` (+10) | — |
 | `core/prompt-shield-sanitize.js` (363L) | 终端加强破限纯文本管线… | `buildShieldCommentBlock:122, collectProtectedSpans:193` (+12) | — |
 | `core/prompt-shield.js` (400L) | 终端加强破限调度层（总… | `applyShieldToOutgoingMessages:352, buildShieldCommentBlock:30` (+16) | — |
 | `core/services/ai-client.js` (395L) | 终端统一 AI 请求管… | `AI_SOFT_FAIL_PATTERNS:19, extractJsonArray:132` (+6) | — |
+| `core/services/ai-response-clean.js` (140L) | AI 响应思考标签清洗… | `AI_SOFT_FAIL_PATTERNS:6, extractJsonArray:137` (+3) | — |
 | `core/services/http-cache.js` (368L) | 终端统一 HTTP 请… | `DEFAULT_FETCH_TIMEOUT_MS:9, buildJsDelivrMirrors:64` (+5) | sh:github-assets |
 | `core/services/idb-kit.js` (231L) | 终端统一 Indexe… | `TERMINAL_IDB_STORES:9, closeAllIdbStores:226` (+1) | — |
 | `core/services/mvu-bridge.js` (230L) | 终端统一 MVU 变量… | `emitMvuUpdated:24, getStoryWeight:72` (+2) | sh:mvu-keys |

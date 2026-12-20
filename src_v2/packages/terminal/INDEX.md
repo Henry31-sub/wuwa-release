@@ -53,17 +53,17 @@
 | `cg-gallery` | [./index/cg-gallery.md](./index/cg-gallery.md) | 8 | 2161L | CG 解锁记录、图库预缓存、楼层图卡交互与全屏看图 |
 | `wallet-mainline` | [./index/wallet-mainline.md](./index/wallet-mainline.md) | 25 | 5892L | 贝币账本、转账、红包引擎、支付页与正文飞讯联动调度 |
 | `me-settings` | [./index/me-settings.md](./index/me-settings.md) | 18 | 3649L | 「我」标签页、全局设置弹窗、图标管理、聊天总结与存储配置 |
-| `shell-kit-infra` | [./index/shell-kit-infra.md](./index/shell-kit-infra.md) | 96 | 23492L | 入口装配、Services、AI/任务队列、UI Kit、Shell 路由与 uiHooks 映射 |
+| `shell-kit-infra` | [./index/shell-kit-infra.md](./index/shell-kit-infra.md) | 98 | 23748L | 入口装配、Services、AI/任务队列、UI Kit、Shell 路由与 uiHooks 映射 |
 | `styles-map` | [./index/styles-map.md](./index/styles-map.md) | 38 | 11106L | 全量 27 份 CSS 样式表的密度警告、区块行号与类前缀速查 |
 
 ### 高 Token 禁全读黑名单（请用行号切片或 `--find`）
-- `data/ai-prompts-data.js` (311L, 22.5 KB) `[DATA]`
+- `data/ai-prompts-data.js` (311L, 22.8 KB) `[DATA]`
 - `data/cg-embedded-map.js` (79L, 5.4 KB) `[DATA]`
 - `data/feixun-db.js` (161L, 14.1 KB) `[DATA]`
 - `data/radio-curated-catalog.js` (482L, 120.3 KB) `[DATA]`
 - `ui/styles/bounty.css` (250L, 17.7 KB) `[DENSE]`
 - `ui/styles/cg-gallery.css` (201L, 20.9 KB) `[DENSE]`
-- `ui/styles/desktop-chat.css` (400L, 40.9 KB) `[DENSE]`
+- `ui/styles/desktop-chat.css` (400L, 40.8 KB) `[DENSE]`
 - `ui/styles/forum-detail.css` (370L, 32.9 KB) `[DENSE]`
 - `ui/styles/forum.css` (329L, 23.0 KB) `[DENSE]`
 - `ui/styles/ios-control-center.css` (247L, 17.1 KB) `[DENSE]`
@@ -136,7 +136,7 @@
 - `src_v2/tests/terminal-r8-cc-opacity-ball.test.mjs` (1439L)（聚合测试段：`6. Round 8 Polish 回归：移动…:590`, `5. 共享字号缩放令牌、门户传播与全文件严守行…:638`, `8. 控制中心「独立 API」「自动控灯」长按…:966`, `9. 控制中心呼出隔离背景交互 + 点击顶部通…:1055`）
 - `src_v2/tests/terminal-r8-chat-sidebar.test.mjs` (612L)
 - `src_v2/tests/terminal-r8-font-scale.test.mjs` (332L)
-- `src_v2/tests/terminal-r9-ux-anim.test.mjs` (570L)
+- `src_v2/tests/terminal-r9-ux-anim.test.mjs` (568L)
 - `src_v2/tests/terminal-radio-lyrics.test.mjs` (405L)
 - `src_v2/tests/terminal-radio-tags.test.mjs` (397L)
 - `src_v2/tests/terminal-radio-unification.test.mjs` (268L)
@@ -151,6 +151,7 @@
 - `src_v2/tests/terminal-tool-call-turing.test.mjs` (789L)
 - `src_v2/tests/terminal-tool-call.test.mjs` (1270L)
 - `src_v2/tests/terminal-transfer-actions.test.mjs` (170L)
+- `src_v2/tests/terminal-turing-prompts.test.mjs` (287L)
 - `src_v2/tests/terminal-ui-kit.test.mjs` (481L)
 - `src_v2/tests/terminal-ux-backdrop-delights.test.mjs` (779L)
 - `src_v2/tests/terminal-web-fonts.test.mjs` (68L)

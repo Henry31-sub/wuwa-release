@@ -335,7 +335,7 @@
 .fx-split .fx-top-search-inner { flex: 1; min-width: 0; }
 .fx-split .fx-top-search-box { margin: 0 6px 0 0; }
 #fx-main-panel.fx-split #fx-search-input { border-radius: 6px; min-height: 30px; height: auto; }
-#fx-main-panel.fx-split #fx-header-plus-btn { display: inline-flex !important; width: calc(30px * var(--fx-icon-scale, 1)); height: calc(30px * var(--fx-icon-scale, 1)); border-radius: 6px; background: transparent; } #fx-main-panel.fx-split #fx-header-plus-btn:is(:hover, :active) { background: rgba(128, 138, 152, 0.12); }
+#fx-main-panel.fx-split #fx-header-plus-btn { display: inline-flex !important; width: calc(30px * var(--fx-icon-scale, 1)); height: calc(30px * var(--fx-icon-scale, 1)); border-radius: 6px; background: var(--fx-input-field); }
 .fx-split #fx-contact-container { overflow: auto; overscroll-behavior: contain; }
 .fx-split :is(#fx-contact-container, #fx-chat-area, #fx-view-list) { scrollbar-width: thin; scrollbar-color: rgba(15, 23, 42, 0.22) transparent; }
 #fx-main-panel.fx-split[data-theme="dark"] :is(#fx-contact-container, #fx-chat-area, #fx-view-list) { scrollbar-color: rgba(255, 255, 255, 0.18) transparent; }
