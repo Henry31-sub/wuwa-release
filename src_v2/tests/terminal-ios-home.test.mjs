@@ -209,8 +209,10 @@ test('模板与样式契约：零底栏标签、极简圆点页签、深色图�
   assert.match(css, /#fx-main-panel\[data-theme="dark"\]\s+\.ios-art i:empty\s*\{\s*border-color:\s*rgba\(24,\s*28,\s*38,\s*0\.92\)/);
   assert.match(css, /--ios-gap:\s*clamp\(24px,\s*calc\(\(min\(100cqw,\s*448px\)\s*-\s*4\s*\*\s*var\(--ios-icon\)\)\s*\/\s*5\),\s*38px\);/);
   assert.match(css, /--ios-icon:\s*64px;\s*--ios-gap:\s*34px;\s*--ios-pad-x:\s*36px;/);
-  assert.match(css, /\.ios-wave i\s*\{[^}]*height:\s*3px;[^}]*opacity:\s*0\.45;/);
-  assert.match(css, /\.ios-player\.is-playing \.ios-wave i\s*\{\s*height:\s*46%;\s*opacity:\s*1;\s*\}/);
+  assert.doesNotMatch(css, /\.ios-wave\b|fx-ios-wave/);
+  assert.match(css, /#fx-main-panel\s+\.ios-player-wave\s*\{[^}]*margin-left:\s*auto;/);
+  assert.match(css, /#fx-main-panel:not\(\.fx-phone-home\)\s+\.ios-player-wave\s+\.waveform-bar\s*\{[^}]*animation:\s*none;/);
+  assert.match(html, /class="waveform paused ios-player-wave"[\s\S]*?<span class="waveform-bar"><\/span><span class="waveform-bar"><\/span><span class="waveform-bar"><\/span>/);
   assert.match(mobileCss, /#fx-backdrop\.fx-screen\s*\{[\s\S]*?background:\s*transparent;/);
   assert.doesNotMatch(mobileCss, /#fx-backdrop\.fx-screen #fx-main-panel\.fx-phone\.fx-anim-down\s*\{\s*scale:\s*0\.36/);
   assert.doesNotMatch(mobileCss, /(?:^|\n)#fx-main-panel\.fx-phone\.fx-anim-down\b/);

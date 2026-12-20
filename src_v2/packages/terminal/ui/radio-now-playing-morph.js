@@ -81,6 +81,7 @@ export function createNowPlayingMorph({ appEl, sheetEl, getScale, isPlayingFn } 
   const playingNow = () => Boolean(isPlayingFn?.());
   const getAppHeight = () => sheetEl?.clientHeight || appEl?.clientHeight || 760;
   const getViewsEl = () => appEl?.querySelector?.('.am-views') || null;
+  const getContentEl = () => sheetEl?.querySelector?.('.np-content') || null;
 
   function clearTimers() {
     if (activeTimer) { clearTimeout(activeTimer); activeTimer = null; }
@@ -90,8 +91,9 @@ export function createNowPlayingMorph({ appEl, sheetEl, getScale, isPlayingFn } 
   function cancelSheetMotion() { clearTimers(); activeSheetAnim = cancelWaapi(activeSheetAnim); }
   function cancelFlip() { activeFlipAnim = cancelWaapi(activeFlipAnim); clearFlipZ?.(); clearFlipZ = null; }
   function clearSheetInline() {
-    if (!sheetEl) return;
-    Object.assign(sheetEl.style, { transition: '', transform: '', transformOrigin: '', opacity: '' });
+    if (sheetEl) Object.assign(sheetEl.style, { transition: '', transform: '', transformOrigin: '', opacity: '' });
+    const contentEl = getContentEl();
+    if (contentEl) Object.assign(contentEl.style, { transition: '', transform: '', transformOrigin: '', opacity: '' });
   }
   function setSheetFrame(transform, opacity, transition = 'none') {
     if (sheetEl) Object.assign(sheetEl.style, { transition, transformOrigin: ORIGIN, transform, opacity });
@@ -135,11 +137,11 @@ export function createNowPlayingMorph({ appEl, sheetEl, getScale, isPlayingFn } 
     sheetEl?.classList.remove('is-dragging');
   }
 
-  function runSheetWaapi(frames, duration, onFinish) {
-    sheetEl.style.transformOrigin = ORIGIN;
+  function runSheetWaapi(frames, duration, onFinish, targetEl = sheetEl) {
+    targetEl.style.transformOrigin = ORIGIN;
     let settled = false;
     const done = () => { if (!settled) { settled = true; onFinish(); } };
-    activeSheetAnim = sheetEl.animate(frames, { duration, easing: SPRING_EASE, fill: 'forwards' });
+    activeSheetAnim = targetEl.animate(frames, { duration, easing: SPRING_EASE, fill: 'forwards' });
     activeSheetAnim.onfinish = done;
     activeTimer = setTimeout(done, duration + 30);
   }
@@ -156,22 +158,25 @@ export function createNowPlayingMorph({ appEl, sheetEl, getScale, isPlayingFn } 
       clearSheetInline(); onComplete?.(); return;
     }
     const useIslandOpen = Boolean(fromIsland && !wasOpen);
+    const contentEl = useIslandOpen ? getContentEl() : null;
+    const animEl = contentEl || sheetEl;
     const dur = useIslandOpen ? ISLAND_OPEN_MS : OPEN_MS;
-    const startTf = useIslandOpen ? 'translate3d(0, -16px, 0) scale(0.92)' : (live.tf || `translate3d(0, ${getAppHeight().toFixed(1)}px, 0) scale(1)`);
+    const startTf = useIslandOpen ? 'translate3d(0, -14px, 0) scale(0.95)' : (live.tf || `translate3d(0, ${getAppHeight().toFixed(1)}px, 0) scale(1)`);
     const startOp = useIslandOpen ? 0 : 1;
     clearSheetInline();
 
-    if (typeof sheetEl.animate === 'function') {
+    if (typeof animEl.animate === 'function') {
       runSheetWaapi(
         [{ transform: startTf, opacity: startOp }, { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1 }],
         dur,
-        () => { cancelSheetMotion(); clearSheetInline(); onComplete?.(); }
+        () => { cancelSheetMotion(); clearSheetInline(); onComplete?.(); },
+        animEl
       );
       return;
     }
-    setSheetFrame(startTf, String(startOp));
-    void sheetEl.offsetWidth;
-    setSheetFrame('translate3d(0, 0, 0) scale(1)', '1', `transform ${dur}ms ${SPRING_EASE}, opacity ${dur}ms ${SPRING_EASE}`);
+    Object.assign(animEl.style, { transition: 'none', transformOrigin: ORIGIN, transform: startTf, opacity: String(startOp) });
+    void animEl.offsetWidth;
+    Object.assign(animEl.style, { transition: `transform ${dur}ms ${SPRING_EASE}, opacity ${dur}ms ${SPRING_EASE}`, transform: 'translate3d(0, 0, 0) scale(1)', opacity: '1' });
     activeTimer = setTimeout(() => { activeTimer = null; clearSheetInline(); onComplete?.(); }, dur + 20);
   }
 

@@ -21,6 +21,9 @@
 #fx-main-panel[data-radio-np-open="true"] #fx-float-close-btn,
 #fx-main-panel[data-radio-np-open="true"] #fx-pc-companion-btn,
 #fx-main-panel[data-radio-np-open="true"] #fx-ios-home-close-btn { opacity: 0; pointer-events: none; visibility: hidden; }
+/* 灵动岛直开播放页期间隐藏底层电台顶栏与主页，防止转场瞬间闪现 */
+#fx-main-panel[data-radio-island-np="true"] .fx-header-main,
+#fx-main-panel[data-radio-island-np="true"] #fx-view-radio .apple-music-app > :is(.am-views, .am-bottom-nav, .mini-player) { opacity: 0; visibility: hidden; pointer-events: none; }
 
 /* Pre-Blurred Static Ambient Background */
 #fx-main-panel #fx-view-radio .np-ambient-wrap { position: absolute; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; contain: layout style paint; background: radial-gradient(circle at 50% 28%, rgba(var(--album-accent-rgb), 0.38) 0%, #141720 78%); }

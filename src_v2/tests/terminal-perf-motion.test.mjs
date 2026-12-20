@@ -523,10 +523,12 @@ test('实机反馈回归防线：入口图标核心样式、弹窗淡入、灵�
   assert.doesNotMatch(motionCss, /\.fx-modal\.is-open[^}]*animation:/, '禁止入场动画覆盖关闭过渡');
 
   const islandCss = fs.readFileSync(path.join(STYLES_DIR, 'radio-island.css'), 'utf8');
+  const kitSharedCss = fs.readFileSync(path.join(STYLES_DIR, 'kit-shared.css'), 'utf8');
   assert.equal(/\.dynamic-island\.has-lyric\s+\.island-lyric-row/.test(islandCss), false, '禁止未限定 state-expanded 的 .has-lyric .island-lyric-row 覆盖收起态点击');
   assert.match(islandCss, /\.dynamic-island\.state-expanded\.has-lyric\s+\.island-lyric-row/, '仅展开态允许歌词行可点');
-  assert.match(islandCss, /\.waveform\.paused\s+\.waveform-bar[\s\S]*?animation:\s*none/, '灵动岛暂停波形必须关闭动画以横向平铺');
-  assert.match(islandCss, /\.waveform:not\(\.paused\)\s+\.waveform-bar\s*\{[^}]*animation:\s*islandWaveBar\s+var\(--wave-dur/, '灵动岛播放波形必须通过 CSS 变量保留各条独立周期与相位，防止 shorthand 覆写导致齐跳');
+  assert.match(kitSharedCss, /\.waveform\.paused\s+\.waveform-bar[\s\S]*?animation:\s*none/, '共用暂停波形必须关闭动画以横向平铺');
+  assert.match(kitSharedCss, /\.waveform:not\(\.paused\)\s+\.waveform-bar\s*\{[^}]*animation:\s*islandWaveBar\s+var\(--wave-dur/, '共用播放波形必须通过 CSS 变量保留各条独立周期与相位，防止 shorthand 覆写导致齐跳');
+  assert.match(islandCss, /\.dynamic-island\.state-idle\s+\.waveform-bar[\s\S]*?animation:\s*none/, '灵动岛非当前态必须冻结声波动画');
 
   const packagesDir = path.resolve(TERMINAL_DIR, '..');
   const phoneCss = fs.readFileSync(path.join(packagesDir, 'regex-feixun-phone', 'ui', 'styles', '03-chat-appearance.css'), 'utf8');

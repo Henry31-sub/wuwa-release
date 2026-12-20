@@ -52,6 +52,7 @@ export function createRadioApp({ rootEl, islandRootEl, hostBridge = {}, core = {
   const getScale = () => Number(hostBridge.getScale?.()) || (hostPanelEl?.offsetWidth
     ? hostPanelEl.getBoundingClientRect().width / hostPanelEl.offsetWidth : 1) || 1;
   const paintAccent = (track) => applyTrackAccent(track, { hostPanelEl, viewEl, islandRootEl, utils });
+  const syncIslandNpFlag = (on) => { if (hostPanelEl?.dataset) { if (on) hostPanelEl.dataset.radioIslandNp = 'true'; else delete hostPanelEl.dataset.radioIslandNp; } };
   const getState = () => buildRadioStateSnapshot({ audio, catalogApi, configApi, libraryUI, nowPlayingUI, islandUI, appOpen, theme, activeLyric });
 
   function emitState() {
@@ -119,8 +120,10 @@ export function createRadioApp({ rootEl, islandRootEl, hostBridge = {}, core = {
       : { source: optsOrSource, openNP, mode: npMode };
 
     if (!pendingRouterOpen && hostPanelEl && getRouteDef('radio:main') && getCurrentRoute()?.routeId !== 'radio:main') {
+      const fromIslandNp = Boolean(parsed.source === 'island' && parsed.openNP);
+      if (fromIslandNp) syncIslandNpFlag(true);
       pendingRouterOpen = parsed;
-      navigateTo('radio:main', { source: parsed.source || 'discover', ...(parsed.root ? { root: true } : {}) });
+      navigateTo('radio:main', { source: parsed.source || 'discover', ...(parsed.openNP ? { openNP: true, mode: parsed.mode || 'cover' } : {}), ...(fromIslandNp ? { skipEnterAnim: true } : {}), ...(parsed.root ? { root: true } : {}) });
       return;
     }
     const o = pendingRouterOpen
@@ -131,6 +134,7 @@ export function createRadioApp({ rootEl, islandRootEl, hostBridge = {}, core = {
     const isBackFromOverlay = o.reason === 'back';
     if (!panelVisible && detectRadioPanelVisible(hostPanelEl, hw)) setPanelVisible(true);
     if (!isBackFromOverlay) entryOrigin = source === 'island' && o.openNP ? 'island' : 'app';
+    syncIslandNpFlag(entryOrigin === 'island' && Boolean(o.openNP));
     clearMotionTimers();
 
     appOpen = true;
@@ -161,6 +165,7 @@ export function createRadioApp({ rootEl, islandRootEl, hostBridge = {}, core = {
 
   function finishClosedDom(viaBack) {
     entryOrigin = 'app';
+    syncIslandNpFlag(false);
     nowPlayingUI?.close?.({ animate: false });
     appEl?.classList.remove('is-open', 'exiting-to-island', 'launch-from-icon', 'launch-from-island', 'return-from-overlay', 'np-open', 'np-dragging');
     viewEl?.classList.remove('active', 'is-exiting', 'is-swiping-back', 'fx-radio-exit-back', 'fx-radio-np-open', 'fx-radio-detail-open', 'fx-radio-scrolled');
@@ -314,11 +319,11 @@ export function createRadioApp({ rootEl, islandRootEl, hostBridge = {}, core = {
       viewEl, appEl, sheetEl, audio, lyricsUI, morph, utils, uiKit, catalogApi,
       callbacks: {
         getScale, onToggleFavorite: toggleFavorite,
-        onGoToAlbum: (id) => { entryOrigin = 'app'; libraryUI?.openAlbum(id); },
-        onTagJump: (tag) => { entryOrigin = 'app'; libraryUI?.openTagSearch(tag); },
+        onGoToAlbum: (id) => { entryOrigin = 'app'; syncIslandNpFlag(false); libraryUI?.openAlbum(id); },
+        onTagJump: (tag) => { entryOrigin = 'app'; syncIslandNpFlag(false); libraryUI?.openTagSearch(tag); },
         onOpenSettings: () => hostBridge.onOpenSettings?.(),
         onBeforeClose: ({ animate }) => {
-          if (entryOrigin !== 'island' || animate === false) return false;
+          if (entryOrigin !== 'island' || animate === false) { syncIslandNpFlag(false); return false; }
           entryOrigin = 'app';
           if (getRouteDef('radio:main') && getCurrentRoute()?.routeId === 'radio:main') routerGoBack({ exitMode: 'minimize' });
           else close({ viaBack: false });
@@ -362,6 +367,7 @@ export function createRadioApp({ rootEl, islandRootEl, hostBridge = {}, core = {
   function destroy() {
     if (!initialized) return;
     initialized = false;
+    syncIslandNpFlag(false);
     clearMotionTimers();
     stateListeners.clear();
     islandUI?.destroy();

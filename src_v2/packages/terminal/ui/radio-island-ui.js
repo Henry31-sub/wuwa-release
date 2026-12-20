@@ -7,6 +7,7 @@ import { getHostDoc, getHostWin } from '../core/host-env.js';
 import { DisposableStore, escHtml } from '../../../shared/utils/dom.js';
 import { getDefaultOverlayStack } from './kit/overlay-stack.js';
 import { createToastController } from './kit/toast.js';
+import { syncWaveformPaused } from './kit/waveform.js';
 import { swapImgSoft } from './radio-now-playing-morph.js';
 
 const UI_ICONS = {
@@ -119,24 +120,10 @@ export function createRadioIslandUI({ islandRootEl, hostPanelEl, audio, utils, u
   let [pendingTrackSync, pendingFavorited, renderedTitle] = [null, null, '先约电台'];
   const canWriteExpandedDom = () => !destroyed && panelVisible && state === 'expanded';
 
-  function applyWavePaused(waveEl, nextPaused, visibleNow) {
-    if (!waveEl) return;
-    const wasPaused = waveEl.classList.contains('paused');
-    if (wasPaused === nextPaused) return;
-    if (nextPaused && visibleNow) {
-      const hw = getHostWin() || globalThis;
-      const bars = waveEl.querySelectorAll?.('.waveform-bar');
-      const snaps = bars ? Array.from(bars, (b) => [b, hw.getComputedStyle?.(b)?.transform || '']) : [];
-      waveEl.classList.add('paused');
-      snaps.forEach(([b, tf]) => { if (tf && tf !== 'none' && typeof b.animate === 'function') { try { b.animate([{ transform: tf, opacity: 1 }, { transform: 'scaleY(0.18)', opacity: 0.52 }], { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }); } catch {} } });
-      return;
-    }
-    waveEl.classList.toggle('paused', nextPaused);
-  }
   function syncWaveState() {
     const playing = !destroyed && panelVisible && audio.isPlaying && !doc?.hidden;
-    applyWavePaused(compactWaveEl, !(playing && state === 'compact'), panelVisible && state === 'compact');
-    applyWavePaused(expandedWaveEl, !(playing && state === 'expanded'), panelVisible && state === 'expanded');
+    syncWaveformPaused(compactWaveEl, !(playing && state === 'compact'), { animate: panelVisible && state === 'compact' });
+    syncWaveformPaused(expandedWaveEl, !(playing && state === 'expanded'), { animate: panelVisible && state === 'expanded' });
   }
 
   function triggerAbsorb() {

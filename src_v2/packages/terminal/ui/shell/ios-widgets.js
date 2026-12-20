@@ -8,6 +8,7 @@ import { readMvuSnapshot } from '../../core/services/mvu-bridge.js';
 import { getCurrentGameTime, getCurrentWorldPlace } from '../../core/time-quote.js';
 import { uiHooks } from '../../core/state.js';
 import { showToast } from '../kit/toast.js';
+import { syncWaveformPaused } from '../kit/waveform.js';
 import { getAnchorRect } from './ios-motion.js';
 import { suspendTerminalPanel } from './pc-companion.js';
 
@@ -78,6 +79,9 @@ export function paintPlayer(root) {
   field(root, 'artist', state.track?.artist || state.track?.album || '点击选择乐曲');
   const playing = Boolean(state.playing);
   player.classList.toggle('is-playing', playing);
+  const panel = root.closest?.('#fx-main-panel');
+  const visibleNow = Boolean(!panel || (panel.style?.display !== 'none' && panel.classList?.contains?.('fx-phone-home') && !panel.ownerDocument?.hidden));
+  syncWaveformPaused(player.querySelector('.ios-player-wave'), !playing, { animate: visibleNow });
   const play = player.querySelector('[data-ios="toggle"]');
   const label = playing ? '暂停' : '播放';
   if (play && play.getAttribute('aria-label') !== label) {

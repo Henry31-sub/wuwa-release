@@ -177,7 +177,7 @@
 #fx-main-panel.fx-panel-dragging, #fx-main-panel[data-dragging="true"], #fx-main-panel.fx-panel-resizing { transition: none !important; will-change: transform; }
 #fx-main-panel.fx-desktop.fx-split.fx-panel-morphing.fx-morph-content-fade #fx-view-list,
 #fx-main-panel.fx-desktop.fx-panel-morphing.fx-morph-content-fade .fx-view.active { animation: fxMorphContentIn 180ms var(--fx-ease-out, ease-out) 0ms both !important; }
-#fx-main-panel.fx-desktop.fx-panel-morphing #fx-view-radio .apple-music-app > :is(.am-views, .am-bottom-nav, .mini-player),
+#fx-main-panel.fx-desktop.fx-panel-morphing #fx-view-radio.fx-radio-np-open, #fx-main-panel.fx-desktop.fx-panel-morphing #fx-view-radio .apple-music-app > :is(.am-views, .am-bottom-nav, .mini-player),
 #fx-main-panel.fx-desktop.fx-panel-morphing .cg-grid.cg-grid-anim .cg-item { animation: none !important; }
 
 /* PC 自由悬浮窗模式（原版紧凑手机比例、无遮罩、任意拖拽定位） */

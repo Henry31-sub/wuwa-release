@@ -138,7 +138,10 @@ function renderActiveRoute({ prev, current, def, isFirstNav, viewChanged, prevDe
     def.onRender?.(p$, current);
   };
   runPanelRouteMorph(el, applyLayoutAndPosition, morphOpts);
-  if (!desktop && prevHome && !home && !isFirstNav && !params?.skipEnterAnim) animateAppOpen(el, $v[0]);
+  const skipRadioNpOpenAnim = Boolean(
+    def.id === 'radio:main' && (params?.openNP || el?.dataset?.radioNpOpen === 'true' || el?.dataset?.radioIslandNp === 'true')
+  );
+  if (!desktop && prevHome && !home && !isFirstNav && !params?.skipEnterAnim && !skipRadioNpOpenAnim) animateAppOpen(el, $v[0]);
   syncPcUnifiedRightActions(el);
 }
 

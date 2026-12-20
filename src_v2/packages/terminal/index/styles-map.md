@@ -16,8 +16,8 @@
 - **`ui/styles/forum-detail.css` (370L, 32.9 KB)** **[DENSE: 32.9 KB]**：区块 `索拉论坛帖子卡片、详情…:1, 帖子详情侧滑层:46`；@kf `fxFrmGuessPulse:261, fxFrmPcFade:349`；类 `.fx-frm-*, .fx-scene-*`
 - **`ui/styles/forum.css` (329L, 23.0 KB)** **[DENSE: 23.0 KB]**：区块 `发现页「索拉论坛」沉浸…:1, 发现页入口样式已上提至…:69`；@kf `fxFrmCardIn:122, fxFrmPulse:123`；类 `.fx-frm-*, .fx-top-*`
 - **`ui/styles/ios-control-center.css` (247L, 17.1 KB)** **[DENSE: 17.1 KB]**：区块 `手机桌面全局 iOS …:1, PC 居中舞台与 PC…:64`；@kf `fx-ios-quick-in:241, fx-ios-quick-out:242`；类 `.ios-quick-*, .cc-vslider-*`
-- **`ui/styles/ios-home.css` (389L, 30.7 KB)** **[DENSE: 30.7 KB]**：区块 `iOS 18 / Li…:1, Liquid Glas…:10`；@kf `fx-ios-wiggle:362, fx-ios-lift-in:363`；类 `.fx-ios-*, .ios-art-*`
-- **`ui/styles/kit-shared.css` (367L, 26.4 KB)** **[DENSE: 26.4 KB]**：区块 `1. 统一加载旋转器:5, 2. 通用设置视图基类…:10`；@kf `fxSpin:6, fxLockBreath:16`；类 `.fx-fab-*, .fx-chip-*`
+- **`ui/styles/ios-home.css` (378L, 30.1 KB)** **[DENSE: 30.1 KB]**：区块 `iOS 18 / Li…:1, Liquid Glas…:10`；@kf `fx-ios-wiggle:352, fx-ios-lift-in:353`；类 `.fx-ios-*, .ios-art-*`
+- **`ui/styles/kit-shared.css` (392L, 28.0 KB)** **[DENSE: 28.0 KB]**：区块 `1. 统一加载旋转器:5, 2. 通用设置视图基类…:10`；@kf `fxSpin:6, fxLockBreath:16`；类 `.fx-fab-*, .fx-chip-*`
 - **`ui/styles/mainline-sms.css` (171L, 8.6 KB)**：区块 `酒馆正文内联飞讯对话卡…:1, 正则初始态（脚本水合前…:6`；类 `.fx-inline-*, .fx-ml-*`
 - **`ui/styles/me-tab.css` (342L, 25.2 KB)** **[DENSE: 25.2 KB]**：区块 `「发现」与「我」页签：…:1, 「发现」页占位与「关于…:133`；@kf `fxMeTabSlide:7, fxMeInnerFade:8`；类 `.fx-me-*, .fx-discover-*`
 - **`ui/styles/mobile-home.css` (108L, 7.7 KB)**：区块 `移动端全屏/悬浮外壳、…:1, 全屏层只在手机端铺满时…:7`；类 `.fx-statusbar-*, .fx-screen-*`
@@ -31,9 +31,9 @@
 - **`ui/styles/pc-modals-dialogs.css` (227L, 15.9 KB)** **[DENSE: 15.9 KB]**：区块 `1. 通用弹窗 5 级…:6, Tier 1 紧凑弹窗…:27`；@kf `fxProfPopIn:147, fxProfPopOut:148`；类 `.fx-ppop-*, .fx-modal-*`
 - **`ui/styles/quick-buttons.css` (51L, 3.1 KB)**：区块 `快速回复栏与悬浮球:1`；类 `.fx-quick-*, .fx-set-*`
 - **`ui/styles/radio-discovery.css` (279L, 18.4 KB)** **[DENSE: 18.4 KB]**：区块 `Home Quick …:6, Playlist Ca…:44`；类 `.np-tag-*, .search-mood-*`
-- **`ui/styles/radio-island.css` (241L, 16.5 KB)** **[DENSE: 16.5 KB]**：区块 `紧凑胶囊态（独立纯合成…:33, 展开卡片态（纯 tra…:70`；@kf `islandAbsorbPop:34, islandSwipeNext:97`；类 `.dynamic-island-*, .island-expanded-*`
+- **`ui/styles/radio-island.css` (222L, 15.1 KB)** **[DENSE: 15.1 KB]**：区块 `紧凑胶囊态（独立纯合成…:33, 展开卡片态（纯 tra…:70`；@kf `islandAbsorbPop:34, islandSwipeNext:97`；类 `.dynamic-island-*, .island-expanded-*`
 - **`ui/styles/radio-library.css` (344L, 26.4 KB)** **[DENSE: 26.4 KB]**：区块 `Views:14, Native Term…:39`；@kf `miniEqBounce:165, radioDetailPushIn:204`；类 `.track-row-*, .am-category-*`
-- **`ui/styles/radio-now-playing.css` (368L, 35.8 KB)** **[DENSE: 35.8 KB]**：区块 `展开播放页时隐藏顶部状…:20, Pre-Blurred…:25`；@kf `fullcoverBreathe:37, npFadeSlideIn:49`；类 `.lyric-line-*, .now-playing-*`
+- **`ui/styles/radio-now-playing.css` (371L, 36.1 KB)** **[DENSE: 36.1 KB]**：区块 `展开播放页时隐藏顶部状…:20, 灵动岛直开播放页期间隐…:24`；@kf `fullcoverBreathe:40, npFadeSlideIn:52`；类 `.lyric-line-*, .now-playing-*`
 - **`ui/styles/radio-tokens.css` (286L, 12.5 KB)**：区块 `Marquee:111, Tactile Blo…:133`；@kf `appleMarquee:128, ctrlGlassBloom:146`；类 `.apple-music-*, .dynamic-island-*`
 - **`ui/styles/region-immersive.css` (80L, 4.9 KB)**：区块 `论坛与地区委托共用，随…:1, 沉浸式透明悬浮顶栏（独…:3`；类 `.fx-frm-*, .fx-header-*`
 - **`ui/styles/settings-general.css` (339L, 13.0 KB)**：区块 `通用设置专属层级体系（…:1, 二级从属项微降半档字重…:127`；@kf `fxSubRailPulse:112, fxSubRailTickPulse:118`；类 `.fx-set-*, .fx-ball-*`

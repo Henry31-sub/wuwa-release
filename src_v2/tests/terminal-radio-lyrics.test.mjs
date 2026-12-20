@@ -381,24 +381,105 @@ test('歌词顶部演职员表存在时，前奏三点倒计时采用流式空�
   assert.match(helperJs, /void countdownEl\.offsetHeight;/);
   assert.match(helperJs, /export function applyActiveLineDistances\(lineEls, prevIdx, nextIdx, markedDistIndices, focusIdx = -1\)/);
 
-  const { createLyricsManager } = await import('../packages/terminal/core/radio-lyrics.js');
+  const { createLyricsManager, parseLrc } = await import('../packages/terminal/core/radio-lyrics.js');
   const mgr = createLyricsManager({ useIdb: false });
   const lines = [
     { time: 0, text: '作曲 Composer: Gokou', isCredit: true },
     { time: 0, text: '出品 Produced by: 鸣潮先约电台', isCredit: true },
-    { time: 18, text: 'The home I knew', isCredit: false },
-    { time: 28, text: 'now towers tall with light', isCredit: false },
-    { time: 37, text: 'Just let them fall', isCredit: false },
-    { time: 56, text: 'Your love never fades', isCredit: false },
+    { time: 18, text: 'The home I knew fades into morning light', isCredit: false },
+    { time: 24, text: 'Now towers tall with silver stars above', isCredit: false },
+    { time: 30, text: 'Just let them fall into the quiet sea', isCredit: false },
+    { time: 36, text: 'A long trailing vocal phrase in slow ballad', isCredit: false },
+    { time: 50, text: 'Soft embers drift across the shore', isCredit: false },
+    { time: 69, text: 'Your love never fades', isCredit: false },
   ];
   // 1) 前奏阶段指向首句正式歌词（idx=2，跳过演职员表）
   const introCd = mgr.findVocalCountdown(lines, 9);
   assert.equal(introCd?.targetIdx, 2);
-  // 2) 正常慢歌行间（10s / 9s）绝不误弹三点倒计时
-  assert.equal(mgr.findVocalCountdown(lines, 24), null);
-  assert.equal(mgr.findVocalCountdown(lines, 34), null);
-  // 3) 真正长间奏（19s）先等前句唱完（<41.8s 不弹），中后段平滑弹出指向 idx=5
-  assert.equal(mgr.findVocalCountdown(lines, 40), null);
-  const interludeCd = mgr.findVocalCountdown(lines, 46);
-  assert.equal(interludeCd?.targetIdx, 5);
+  // 2) 正常行间（6s）与稍长/拖音句（14s）绝不误弹三点倒计时
+  assert.equal(mgr.findVocalCountdown(lines, 21), null);
+  assert.equal(mgr.findVocalCountdown(lines, 44), null);
+  // 3) 真正长间奏（19s）先等前句唱完（<56.8s 不弹），中后段平滑弹出指向 idx=7
+  assert.equal(mgr.findVocalCountdown(lines, 55), null);
+  const interludeCd = mgr.findVocalCountdown(lines, 62);
+  assert.equal(interludeCd?.targetIdx, 7);
+
+  // 4) 慢歌合句长行（整曲行距 11~12s，双句合并 22.5s）按歌速×音节自适应不误弹
+  const slowLines = [
+    { time: 10, text: 'Soft as whispers lost in time', isCredit: false },
+    { time: 21.5, text: 'Echoes drifting in the haze', isCredit: false },
+    { time: 33, text: 'Light and dark collide and fade And whispers from far away', isCredit: false },
+    { time: 55.5, text: 'Our fates entwine', isCredit: false },
+    { time: 67, text: 'Drifting through the endless night', isCredit: false },
+    { time: 102, text: 'Shadows rise again', isCredit: false },
+  ];
+  assert.equal(mgr.findVocalCountdown(slowLines, 46), null);
+  assert.equal(mgr.findVocalCountdown(slowLines, 86)?.targetIdx, 5);
+
+  // 5) LRC 空时间戳显式结束标记：长拖音短空白(4.2s)精准拦截；短句长空白(11.9s)结束后0.4s精准弹出；民乐吹奏归类演职员表
+  const parsedEnd = parseLrc([
+    '[00:00.00]民乐吹奏 Folk Woodwinds: 丁晓逵',
+    '[00:10.00]彼岸梦',
+    '[00:23.10]',
+    '[00:27.30]We came closer',
+    '[00:29.70]',
+    '[00:41.60]下一段主歌开始',
+  ].join('\n'));
+  assert.equal(parsedEnd[0].isCredit, true);
+  assert.equal(parsedEnd[1].endTime, 23.1);
+  assert.equal(parsedEnd[2].endTime, 29.7);
+  assert.equal(mgr.findVocalCountdown(parsedEnd, 20), null);
+  assert.equal(mgr.findVocalCountdown(parsedEnd, 25), null);
+  assert.equal(mgr.findVocalCountdown(parsedEnd, 29.9), null);
+  assert.equal(mgr.findVocalCountdown(parsedEnd, 33)?.targetIdx, 3);
+});
+
+test('灵动岛直开播放页防顶栏闪烁，且桌面小组件与灵动岛共用 waveform 接口', async () => {
+  const ctrlJs = readUiFile('radio-controller.js');
+  const layoutJs = readUiFile('shell-layout.js');
+  const npCss = readUiFile('styles/radio-now-playing.css');
+  const deskCss = readUiFile('styles/desktop-chat.css');
+  const islandJs = readUiFile('radio-island-ui.js');
+  const widgetsJs = readUiFile('shell/ios-widgets.js');
+
+  // 1) 灵动岛直开播放页透传 openNP + skipEnterAnim 并标记 data-radio-island-np 隐藏底层顶栏与主页
+  assert.match(ctrlJs, /fromIslandNp[\s\S]*?openNP:\s*true[\s\S]*?skipEnterAnim:\s*true/);
+  assert.match(layoutJs, /skipRadioNpOpenAnim[\s\S]*?def\.id === 'radio:main'[\s\S]*?!skipRadioNpOpenAnim\) animateAppOpen/);
+  assert.match(npCss, /#fx-main-panel\[data-radio-island-np="true"\]\s+\.fx-header-main/);
+  assert.match(deskCss, /#fx-main-panel\.fx-desktop\.fx-panel-morphing #fx-view-radio\.fx-radio-np-open,[\s\S]*?animation:\s*none\s*!important/);
+
+  // 2) fromIsland 展开时外层 #nowPlayingSheet 满屏实底不缩边，仅内部 .np-content 执行微缩放淡入
+  const { createNowPlayingMorph } = await import('../packages/terminal/ui/radio-now-playing-morph.js');
+  const { MiniEl } = createMiniDom();
+  const appEl = new MiniEl('div', { class: 'apple-music-app' });
+  const sheetEl = new MiniEl('div', { class: 'now-playing-sheet' }, appEl);
+  const contentEl = new MiniEl('div', { class: 'np-content' }, sheetEl);
+  let [sheetAnims, contentAnims] = [0, 0];
+  sheetEl.animate = () => { sheetAnims += 1; return { onfinish: null, oncancel: null, cancel() {} }; };
+  contentEl.animate = () => { contentAnims += 1; return { onfinish: null, oncancel: null, cancel() {} }; };
+  const morph = createNowPlayingMorph({ appEl, sheetEl });
+  morph.animateOpen({ animate: true, fromIsland: true });
+  assert.equal(sheetEl.classList.contains('open'), true);
+  assert.equal(sheetAnims, 0, '灵动岛直开播放页不应缩放/半透明外层 #nowPlayingSheet 以免透出底层顶栏');
+  assert.equal(contentAnims, 1, '灵动岛直开播放页应对内部 .np-content 执行入场动效');
+  morph.destroy();
+
+  // 3) 灵动岛与桌面播放小组件统一调用 kit/waveform.js，且暂停态在可见时执行 WAAPI 弹性收束
+  assert.match(islandJs, /from '\.\/kit\/waveform\.js'/);
+  assert.match(widgetsJs, /from '\.\.\/kit\/waveform\.js'/);
+  const { buildWaveformMarkup, syncWaveformPaused } = await import('../packages/terminal/ui/kit/waveform.js');
+  assert.match(buildWaveformMarkup({ count: 3, className: 'ios-player-wave' }), /class="waveform paused ios-player-wave"[\s\S]*?(?:<span class="waveform-bar"><\/span>){3}/);
+
+  const waveEl = new MiniEl('span', { class: 'waveform ios-player-wave' });
+  let barAnims = 0;
+  for (let i = 0; i < 3; i++) {
+    const b = new MiniEl('span', { class: 'waveform-bar' }, waveEl);
+    b.animate = () => { barAnims += 1; };
+  }
+  const fakeWin = { getComputedStyle: () => ({ transform: 'matrix(1, 0, 0, 0.8, 0, 0)' }) };
+  syncWaveformPaused(waveEl, true, { animate: true, win: fakeWin });
+  assert.equal(waveEl.classList.contains('paused'), true);
+  assert.equal(barAnims, 3);
+  syncWaveformPaused(waveEl, false, { animate: true, win: fakeWin });
+  assert.equal(waveEl.classList.contains('paused'), false);
 });

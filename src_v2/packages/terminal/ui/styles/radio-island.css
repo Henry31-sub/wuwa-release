@@ -170,26 +170,7 @@
 #fx-main-panel .island-ctrl-btn.subtle svg { width: clamp(16px, calc(18px * var(--fx-icon-scale, 1)), 22px); height: clamp(16px, calc(18px * var(--fx-icon-scale, 1)), 22px); }
 #fx-main-panel .island-ctrl-btn.favorited { color: var(--am-accent); }
 
-/* Pure CSS @keyframes Waveform（暂停态平滑收束至横向平铺） */
-@keyframes islandWaveBar { 0%, 100% { transform: scaleY(0.24); } 50% { transform: scaleY(1); } }
-#fx-main-panel .waveform { display: flex; align-items: center; gap: 2.5px; height: 13px; flex-shrink: 0; }
-#fx-main-panel .waveform-bar {
-  width: 2.2px; height: 13px; border-radius: 999px; background: rgb(var(--album-accent-rgb));
-  transform-origin: center; transform: scaleY(0.18); opacity: 0.52;
-  --wave-dur: 0.76s; --wave-delay: 0s;
-  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
-}
-#fx-main-panel .waveform-bar:nth-child(2) { --wave-dur: 0.62s; --wave-delay: -0.24s; }
-#fx-main-panel .waveform-bar:nth-child(3) { --wave-dur: 0.88s; --wave-delay: -0.48s; }
-#fx-main-panel .waveform-bar:nth-child(4) { --wave-dur: 0.7s; --wave-delay: -0.15s; }
-#fx-main-panel .waveform-bar:nth-child(5) { --wave-dur: 0.82s; --wave-delay: -0.36s; }
-#fx-main-panel .dynamic-island.state-compact .island-compact-view .waveform:not(.paused) .waveform-bar,
-#fx-main-panel .dynamic-island.state-expanded .island-expanded-view .waveform:not(.paused) .waveform-bar {
-  opacity: 1; animation: islandWaveBar var(--wave-dur, 0.76s) ease-in-out var(--wave-delay, 0s) infinite;
-}
-#fx-main-panel .waveform-lg { height: 20px; gap: 2.5px; padding: 0 2px; }
-#fx-main-panel .waveform-lg .waveform-bar { width: 2.5px; height: 18px; }
-#fx-main-panel .waveform.paused .waveform-bar,
+/* 共用声波波形基类位于 kit-shared.css；此处仅保留灵动岛非当前态动画冻结门控 */
 #fx-main-panel .dynamic-island.state-idle .waveform-bar,
 #fx-main-panel .dynamic-island:not(.state-compact) .island-compact-view .waveform-bar,
 #fx-main-panel .dynamic-island:not(.state-expanded) .island-expanded-view .waveform-bar {
