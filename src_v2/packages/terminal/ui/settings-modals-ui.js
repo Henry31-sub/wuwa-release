@@ -15,7 +15,7 @@ import { bindQuickSettings } from './quick-settings.js';
 import { bindAppWallpaper } from './shell/app-wallpaper.js';
 import { uiState, uiHooks, registerTerminalUiHooks } from '../core/state.js';
 import { createDefaultGlobalConfig, getFxGlobalConfig, saveFxGlobalConfig } from '../core/storage-config.js';
-import { normalizeJbEnhanceOptions } from '../core/prompt-shield-config.js';
+import { PRESET_SCHEMA_VER, migratePresetSchemaView, normalizeJbEnhanceOptions, normalizeTuringChannel } from '../core/prompt-shield-config.js';
 import { fxClearImageCache, fxPreloadImages } from '../core/image-cache.js';
 import { clearCgImgCache } from '../core/cg-store.js';
 import { syncAllPendingFeixunRecords, toggleHideInjectedText } from '../core/physical-sync.js';
@@ -36,6 +36,17 @@ import { renderAllMainlineSmsCards } from '../core/mainline-sms-cards.js';
 import { refreshChatAppearance, resetChatAppearance } from './chat-appearance.js';
 import { bindFontSettings } from './font-settings-ui.js';
 
+export function pickApiAndPresetFields(cur, def = createDefaultGlobalConfig()) {
+  const src = migratePresetSchemaView(cur);
+  return {
+    use_builtin_preset: src.use_builtin_preset !== false, auto_adapt_model: src.auto_adapt_model !== false,
+    builtin_preset_engine: src.builtin_preset_engine, turing_tool_wrap: src.turing_tool_wrap !== false,
+    turing_channel: normalizeTuringChannel(src.turing_channel), turing_jb_enhance: Boolean(src.turing_jb_enhance),
+    preset_schema_ver: PRESET_SCHEMA_VER, jb_enhance: src.jb_enhance !== false,
+    jb_enhance_options: normalizeJbEnhanceOptions(src.jb_enhance_options),
+    fx_custom_api: src.fx_custom_api || def.fx_custom_api, fx_custom_api_presets: src.fx_custom_api_presets || {},
+  };
+}
 export const fxSyncSeg = (segId, val) => { getJQ()?.('#' + segId + ' button').removeClass('on').filter(`[data-val="${val}"]`).addClass('on'); };
 export const fxPaintSlider = (el) => paintRangeSlider(el);
 export const fxPaintSliders = () => { getJQ()?.('.fx-set-scope input[type="range"]').each(function () { fxPaintSlider(this); }); };
@@ -338,10 +349,9 @@ export function bindSettingsModalsEvents(disposables = null) {
   if (resetPosEl) store.listen(resetPosEl, 'click', (e) => { e.stopPropagation(); fxResetPanelPosition(true); showToast('窗口位置已恢复默认', { type: 'info' }); });
   if (clearCgEl) store.listen(clearCgEl, 'click', (e) => { e.stopPropagation(); clearCgImgCache(); });
 
-  const pickGeneralAppearance = (src) => ({
-    panel_height_vh: src.panel_height_vh, panel_opacity: src.panel_opacity, ui_font_size: src.ui_font_size,
-    terminal_icon: src.terminal_icon, terminal_icon_angle: src.terminal_icon_angle,
-    terminal_ball_size: src.terminal_ball_size, terminal_ball_no_bg: src.terminal_ball_no_bg,
+  const pickGeneralAppearance = (s) => ({
+    panel_height_vh: s.panel_height_vh, panel_opacity: s.panel_opacity, ui_font_size: s.ui_font_size,
+    terminal_icon: s.terminal_icon, terminal_icon_angle: s.terminal_icon_angle, terminal_ball_size: s.terminal_ball_size, terminal_ball_no_bg: s.terminal_ball_no_bg,
   });
 
   resetGeneralFn = async () => {
@@ -354,10 +364,8 @@ export function bindSettingsModalsEvents(disposables = null) {
     rebaseNavStackForLayout({ mode: phone ? 'ios' : 'classic', pcWide: !phone, settingsRoute: true });
     syncHeaderAndViews({ skipEnterAnim: true, preserveFullscreen: true });
     fxApplyPanelPosition({ reload: true });
-    await fontSettings.reset();
-    await quick?.resetAll();
-    initSettingsUI();
-    showToast('已恢复默认设置', { type: 'success' });
+    await fontSettings.reset(); await quick?.resetAll();
+    initSettingsUI(); showToast('已恢复默认设置', { type: 'success' });
   };
 
   resetFeixunFn = async () => {
@@ -365,22 +373,12 @@ export function bindSettingsModalsEvents(disposables = null) {
     const [cur, def] = [getFxGlobalConfig(), createDefaultGlobalConfig()];
     const [wasUsingWb, wasHidingInject] = [cur.inject_mode === 'worldbook' || cur.inject_mode === 'both', Boolean(cur.hide_injected_text)];
     const defProactive = {
-      enabled: true, mode: 'default', gender_filter: 'all', whitelist: [], blacklist: [],
-      affinity_threshold: 50, floor_gap: 6, probability: 30, affinity_weight: true, suppress_streak: true,
-      quiet_hours_enabled: true, quiet_start: 0, quiet_end: 8,
+      enabled: true, mode: 'default', gender_filter: 'all', whitelist: [], blacklist: [], affinity_threshold: 50,
+      floor_gap: 6, probability: 30, affinity_weight: true, suppress_streak: true, quiet_hours_enabled: true, quiet_start: 0, quiet_end: 8,
     };
-    await saveFxGlobalConfig({
-      ...def, ...pickGeneralAppearance(cur),
-      use_builtin_preset: cur.use_builtin_preset !== false,
-      auto_adapt_model: cur.auto_adapt_model !== false,
-      jb_enhance: cur.jb_enhance !== false,
-      jb_enhance_options: normalizeJbEnhanceOptions(cur.jb_enhance_options),
-      fx_custom_api: cur.fx_custom_api || def.fx_custom_api, fx_custom_api_presets: cur.fx_custom_api_presets || {}, proactive: defProactive,
-    });
+    await saveFxGlobalConfig({ ...def, ...pickGeneralAppearance(cur), ...pickApiAndPresetFields(cur, def), proactive: defProactive });
     await saveProactiveConfig({ ...getProactiveConfig(), ...defProactive });
-    await resetChatAppearance();
-    await syncMainlineWorldbookToggle(true);
-    renderAllMainlineSmsCards(true);
+    await resetChatAppearance(); await syncMainlineWorldbookToggle(true); renderAllMainlineSmsCards(true);
     if (wasHidingInject) await toggleHideInjectedText(false);
     if (wasUsingWb) { await removeFeixunWorldbook(); await syncAllPendingFeixunRecords(); }
     initSettingsUI();

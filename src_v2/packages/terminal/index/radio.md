@@ -8,7 +8,7 @@
 |---|---|---|---|
 | `core/radio-audio-engine.js` (396L) | 先约电台音频引擎（宿主 DOM 挂… | `createRadioAudioEngine:35` | — |
 | `core/radio-auto-bgm-helpers.js` (181L) | 先约电台自动配乐辅助模块：上下文采… | `MAX_RECENT_FLOORS:14, MAX_RECENT_TRACK_MEMORY:15, RADIO_AUTO_STATE_KEY:13` (+12) | — |
-| `core/radio-auto-bgm.js` (357L) | 先约电台 AI 场景自动配乐引擎（… | `createRadioAutoBgm:86, registerRadioBgmTaskHandler:52` | — |
+| `core/radio-auto-bgm.js` (358L) | 先约电台 AI 场景自动配乐引擎（… | `createRadioAutoBgm:86, registerRadioBgmTaskHandler:52` | — |
 | `core/radio-catalog-normalize.js` (380L) | 先约电台曲库 Schema v2/… | `buildTagFacets:309, buildTrackDisplayTags:276, compareVersionDesc:49` (+8) | — |
 | `core/radio-catalog.js` (378L) | 先约电台曲库中心（内置兜底 + S… | `filterTracks:359, getCatalogCounts:106, getCatalogState:336` (+10) | — |
 | `core/radio-config.js` (165L) | 先约电台持久化配置与订阅中心（兼容… | `RADIO_AUTO_BGM_INTERVAL_MAX:12, RADIO_AUTO_BGM_INTERVAL_MIN:11, RADIO_CONFIG_DEFAULTS:15` (+7) | — |

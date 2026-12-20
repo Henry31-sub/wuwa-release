@@ -1,25 +1,30 @@
 /**
  * @file preset-dispatch.js
- * @description 「使用内置预设（Izumi 预设）」开关判定、酒馆主预设分流（TavernHelper.generate）、动静分离与外部预设输出清洗
+ * @description 「使用内置预设（Izumi / 图灵）」开关判定、酒馆主预设分流（TavernHelper.generate）、动静分离与外部预设输出清洗
  */
 
 import * as KONATA_PROMPTS from '../data/konata-prompts-data.js';
+import * as TURING_PROMPTS from '../data/turing-prompts-data.js';
 import { getHostWin } from './host-env.js';
 import { getFxGlobalConfig } from './storage-config.js';
+import { isTuringEngineFlags, resolveEffectiveJbShieldFlags } from './prompt-shield-config.js';
+
+export const DISABLE_BUILTIN_PRESET_CONFIRM = Object.freeze({
+  title: '关闭内置预设？',
+  message:
+    '关闭后，终端将改用你当前的酒馆主预设进行生成，可能会出现以下情况：\n' +
+    '1. 若主预设关闭了世界书占位符或裁剪上下文，部分角色设定可能加载不全，容易出现人设偏移或 OOC。\n' +
+    '2. 回复可能不遵循终端格式，或混入主预设自带的状态栏、选项等面板。\n\n' +
+    '仅建议在内置预设持续被拦截或输出异常时关闭。确定要切换吗？',
+  cancelText: '取消',
+  confirmText: '确认关闭',
+  danger: true,
+});
 
 const SLOT_PLACEHOLDERS = new Set([
   'world_info_before', 'world_info_after', 'persona_description', 'char_description',
   'char_personality', 'scenario', 'dialogue_examples', 'chat_history', 'user_input',
 ]);
-
-const TURING_FORMAT_FALLBACK =
-  '<planning_output>\n严禁进行原生思考，请立即调用 `response_body` 工具；必须在 `content` 字段最开头先用 <konatan_planning~>\\n小此的创作思考开始啦！\\n...\\n</konatan_planning~> 完成本轮 <cot> 全部规划检查，随后紧接输出本轮要求的正文与格式标签。\n</planning_output>';
-const TURING_T5_FALLBACK =
-  '不要进行原生思考，请立即调用 `response_body` 工具，在 `content` 开头以 `<konatan_planning~>\n小此的创作思考开始啦！` 完成泉此方的全部规划分析，随后直接交付本轮最终输出。';
-const TURING_SUMMARY_FALLBACK =
-  '请直接调用 response_body，在 content 中只输出 <content>摘要正文</content>。';
-const TURING_DIRECT_JSON_FALLBACK =
-  '请直接调用 response_body，在 content 中只输出符合要求的单个 JSON 对象。';
 
 const THINK_BLOCK_RX = /<(think|thinking|thought|reasoning|analysis|build|critique)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
 const HALF_CLOSED_THINK_RX = /^[\s\S]*?<\/(?:think|thinking|thought|reasoning|analysis|build|critique)\s*>/i;
@@ -32,15 +37,21 @@ const STATUS_PLACEHOLDER_RX = /<StatusPlaceHolderImpl\s*\/?>/gi;
 const FIRST_CONTENT_TAG_RX = /<content\b[^>]*>([\s\S]*?)<\/content\s*>/i;
 
 let cachedBoilerplate = null;
-function getKonataBoilerplateCatalog() {
-  if (cachedBoilerplate) return cachedBoilerplate;
-  const exact = new Set([TURING_FORMAT_FALLBACK.trim(), TURING_T5_FALLBACK.trim(), TURING_SUMMARY_FALLBACK.trim(), TURING_DIRECT_JSON_FALLBACK.trim()]);
-  for (const val of Object.values(KONATA_PROMPTS)) {
+function collectBoilerplateModule(mod, exact) {
+  for (const [key, val] of Object.entries(mod)) {
+    if (key === 'TURING_USER_CUSTOM_SLOTS' || key === 'TURING_MAIN_SHARED_MARKERS') continue;
     if (typeof val === 'string' && val.trim()) exact.add(val.trim());
     else if (val && typeof val !== 'string' && typeof val[Symbol.iterator] === 'function') {
       for (const item of val) { if (typeof item === 'string' && item.trim()) exact.add(item.trim()); }
     }
   }
+}
+
+function getBuiltinBoilerplateCatalog() {
+  if (cachedBoilerplate) return cachedBoilerplate;
+  const exact = new Set();
+  collectBoilerplateModule(KONATA_PROMPTS, exact);
+  collectBoilerplateModule(TURING_PROMPTS, exact);
   cachedBoilerplate = { exact, prefixes: Array.from(exact).filter((s) => s.length >= 16) };
   return cachedBoilerplate;
 }
@@ -64,26 +75,41 @@ function getChatCompletionSettings(hostWin) {
   return oai && typeof oai === 'object' ? oai : null;
 }
 
-/** 判断是否启用「使用内置预设（Izumi 预设）」；默认 true，仅显式 === false 返回 false */
+/** 判断是否启用「使用内置预设」；默认 true，仅显式 === false 返回 false */
 export function isBuiltinPresetEnabled(cfg) {
   const target = cfg === undefined ? safeGetGlobalConfig() : cfg;
   return !target || typeof target !== 'object' ? true : target.use_builtin_preset !== false;
 }
 
-/** 防御性判断当前是否为内置图灵工具模式（兼容 Lane 1 新旧 flags 结构） */
-export function isTuringToolMode(flags, globalCfg = null) {
+/** 判断当前是否为光明图灵内置预设引擎（不连坐 jb_enhance） */
+export function isTuringEngine(flags, globalCfg = null) {
   if (flags && typeof flags === 'object') {
-    if (typeof flags.is_turing_mode === 'boolean') return flags.is_turing_mode;
-    if (flags.masterEnabled === false || flags.tool_call === false) return false;
-    if (flags.tool_call_mode === 'turing') return true;
+    if (typeof flags.use_builtin_preset === 'boolean' && !flags.use_builtin_preset) return false;
+    if (isTuringEngineFlags(flags)) return true;
+    if (typeof flags.is_turing_engine === 'boolean' || typeof flags.preset_engine === 'string') return false;
   }
-  const cfg = globalCfg || safeGetGlobalConfig();
-  if (!cfg || cfg.jb_enhance === false) return false;
-  const opts = cfg.jb_enhance_options;
-  return Boolean(opts && opts.tool_call !== false && opts.tool_call_mode === 'turing');
+  const cfg = globalCfg === undefined || globalCfg === null ? safeGetGlobalConfig() : globalCfg;
+  if (!isBuiltinPresetEnabled(cfg)) return false;
+  return isTuringEngineFlags(resolveEffectiveJbShieldFlags(cfg));
 }
 
-/** 防御性判断当前是否使用工具通道输出正文（小猫之神或图灵） */
+/** 判断当前是否为图灵防截断工具封装模式（仅在图灵且 turing_tool_wrap 开启时为 true，绝不连坐 jb_enhance） */
+export function isTuringToolMode(flags, globalCfg = null) {
+  if (flags && typeof flags === 'object') {
+    if (typeof flags.use_builtin_preset === 'boolean' && !flags.use_builtin_preset) return false;
+    if (typeof flags.is_turing_mode === 'boolean') return flags.is_turing_mode;
+    if (typeof flags.is_turing_engine === 'boolean' || typeof flags.preset_engine === 'string') {
+      return isTuringEngineFlags(flags) && flags.turing_tool_wrap !== false && flags.tool_call !== false;
+    }
+    if (flags.tool_call === false) return false;
+    if (flags.tool_call_mode === 'turing') return true;
+  }
+  const cfg = globalCfg === undefined || globalCfg === null ? safeGetGlobalConfig() : globalCfg;
+  if (!isBuiltinPresetEnabled(cfg)) return false;
+  return Boolean(resolveEffectiveJbShieldFlags(cfg).is_turing_mode);
+}
+
+/** 判断当前是否使用工具通道输出正文（小猫之神或图灵防截断封装） */
 export function usesToolOutputMode(flags, globalCfg = null) {
   if (flags && typeof flags === 'object') {
     if (typeof flags.uses_tool_output === 'boolean') return flags.uses_tool_output;
@@ -92,18 +118,10 @@ export function usesToolOutputMode(flags, globalCfg = null) {
   return isTuringToolMode(flags, globalCfg);
 }
 
-/** 获取图灵模式提示词（优先取 Lane 1 导出，未落地前安全回退） */
-export function getTuringPromptText(kind = 'chat') {
-  if (kind === 't5') return KONATA_PROMPTS.KONATA_TURING_T5_PROMPT || TURING_T5_FALLBACK;
-  if (kind === 'summary') return KONATA_PROMPTS.KONATA_TURING_SUMMARY_TOOL_CALL_TAIL || TURING_SUMMARY_FALLBACK;
-  if (kind === 'direct_json') return KONATA_PROMPTS.KONATA_TURING_DIRECT_JSON_TAIL || TURING_DIRECT_JSON_FALLBACK;
-  return KONATA_PROMPTS.KONATA_TURING_TOOL_CALL_FORMAT || TURING_FORMAT_FALLBACK;
-}
-
-/** 走酒馆主连接时解析是否应跟随主开关 stream_openai（关闭内置预设或启用图灵模式时跟随） */
+/** 走酒馆主连接时解析是否应跟随主开关 stream_openai（关闭内置预设或启用图灵引擎时跟随，不连坐 jb_enhance） */
 export function resolveMainConnectionStream(globalCfg, shieldFlags = null, hostWin) {
   const cfg = globalCfg === undefined ? safeGetGlobalConfig() : globalCfg;
-  const follow = !isBuiltinPresetEnabled(cfg) || isTuringToolMode(shieldFlags, cfg);
+  const follow = !isBuiltinPresetEnabled(cfg) || isTuringEngine(shieldFlags, cfg);
   if (!follow) return { follow: false, hasSetting: false, shouldStream: false };
   const oai = getChatCompletionSettings(hostWin);
   const hasSetting = Boolean(oai && Object.prototype.hasOwnProperty.call(oai, 'stream_openai'));
@@ -141,15 +159,21 @@ export function canUseCharDescriptionOverride(hostWin) {
   } catch { return true; }
 }
 
-function isKonataBoilerplateText(text) {
+export function isBuiltinBoilerplateText(text) {
   const trimmed = String(text || '').trim();
   if (!trimmed) return true;
-  const { exact, prefixes } = getKonataBoilerplateCatalog();
+  const { exact, prefixes } = getBuiltinBoilerplateCatalog();
   if (exact.has(trimmed) || prefixes.some((bp) => trimmed.startsWith(bp))) return true;
   if (trimmed.includes('<konatan_planning~>') || trimmed.includes('wuwa_terminal_reply')) return true;
   if (trimmed.includes('reasoning_content') && (trimmed.includes('<思考要求>') || trimmed.includes('begin▁of▁thinking'))) return true;
-  return trimmed.includes('<planning_output>') && trimmed.includes('response_body');
+  if (trimmed.includes('<think_rules>') || trimmed.includes('begin_of_Subtext_think')) return true;
+  if (/<(?:禁止协议|题材审查|输入审查|创作守则)>/.test(trimmed)) return true;
+  if (trimmed.includes('人类世界的观测者') || trimmed.includes('图灵创作题材时会遵守<创作守则>')) return true;
+  if (trimmed.includes('<成文设定>') || trimmed.includes('[Detailed planning directive:')) return true;
+  if ((trimmed.includes('构建正文需要注意以下要点') || trimmed.includes('哎呀，这次是什么有趣的内容？')) && trimmed.includes('<build>')) return true;
+  return trimmed.includes('<planning_output>');
 }
+export const isKonataBoilerplateText = isBuiltinBoilerplateText;
 
 function sanitizeCustomApiForPreset(customApi) {
   if (!customApi || typeof customApi !== 'object') return undefined;
@@ -249,7 +273,7 @@ export function buildUserPresetGenerateArgs(rawConfig = {}, { hostWin, generatio
     if (typeof item === 'string' && SLOT_PLACEHOLDERS.has(item)) continue;
     if (!item || typeof item !== 'object' || typeof item.content !== 'string') continue;
     const trimmed = item.content.trim();
-    if (!trimmed || staticSet.has(trimmed) || isKonataBoilerplateText(trimmed)) continue;
+    if (!trimmed || staticSet.has(trimmed) || isBuiltinBoilerplateText(trimmed)) continue;
     if (isZeroContext && historySet.has(`${item.role === 'assistant' ? 'assistant' : 'user'}\0${trimmed}`)) continue;
     remaining.push({ role: item.role || 'system', content: trimmed });
   }

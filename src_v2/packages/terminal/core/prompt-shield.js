@@ -4,11 +4,6 @@
  */
 
 import { SHIELD_WORDS } from '../data/prompt-shield-dict.js';
-import {
-  KONATA_ACCEPT_PROMPT,
-  KONATA_B1_USER_PROMPT,
-  KONATA_BOILERPLATE_STRINGS as KONATA_BOILERPLATE_LIST,
-} from '../data/konata-prompts-data.js';
 import { sharedQueue } from './state.js';
 import { getHostWin } from './host-env.js';
 import { getFxGlobalConfig } from './storage-config.js';
@@ -17,23 +12,29 @@ import { resolveEffectiveJbShieldFlags } from './prompt-shield-config.js';
 import { applyTerminalToolCallPolicy, WUWA_CTX_BEGIN, WUWA_CTX_END } from './tool-call-bridge.js';
 import {
   markContextPrompt, isContextPromptItem, stripContextMeta, isTextPartObj,
-  extractMessageTextParts, hasNonEmptyMessageContent, isCtxBoundaryText,
-  isCtxBoundaryContent, stripCtxMarkersText, prependMarkerToContent,
-  findLastPromptObjIdx, findLastUserMessageText, wrapContextPromptRuns,
+  extractMessageTextParts, hasNonEmptyMessageContent,
+  isCtxBoundaryContent, prependMarkerToContent,
+  findLastPromptObjIdx, wrapContextPromptRuns,
 } from './tool-call-context.js';
 import {
   randInt, pick, randomSafeToken, buildShieldCommentBlock, isWholeProtected,
   looksAlreadyShielded, hasEchoedShieldComment, sanitizeShieldText,
   reverseSanitizedText, hideTrailingPartialZhuyin, stripEchoedShieldComments,
 } from './prompt-shield-sanitize.js';
+import {
+  KONATA_BOILERPLATE_STRINGS,
+  TURING_BOILERPLATE_STRINGS,
+  TURING_MAIN_SHARED_MARKERS,
+  collectAnchorsFromText,
+  collectReadOnlyAnchors,
+  assignUserInputExactFallback,
+  findMatchingInFlightEntry,
+} from './prompt-shield-match.js';
 
-export { buildShieldCommentBlock, hideTrailingPartialZhuyin, reverseSanitizedText, markContextPrompt };
-
-const KONATA_BOILERPLATE_STRINGS = new Set(KONATA_BOILERPLATE_LIST.map((s) => s.trim()));
-const KONATA_BOILERPLATE_LINES = new Set(
-  KONATA_BOILERPLATE_LIST.flatMap((s) => s.split(/\r?\n/).map((l) => l.trim()).filter((l) => l.length >= 8))
-);
-const KONATA_MAIN_SHARED_MARKERS = [KONATA_ACCEPT_PROMPT, KONATA_B1_USER_PROMPT];
+export {
+  buildShieldCommentBlock, hideTrailingPartialZhuyin, reverseSanitizedText,
+  markContextPrompt, findMatchingInFlightEntry,
+};
 
 /** 获取存于 sharedQueue 的在飞终端请求标记池（跨热重载存活，随 CHAT_CHANGED / teardown 自动重置） */
 export function getInFlightMarkers() {
@@ -56,8 +57,15 @@ export function isJbEnhanceEnabled() {
 export function getEffectiveJbShieldFlags(options = {}) {
   let cfg = null;
   try { cfg = getFxGlobalConfig(); } catch { cfg = null; }
-  const modelName = typeof options?.modelName === 'string' ? options.modelName : resolveFallbackChannelInfo().model;
-  return resolveEffectiveJbShieldFlags(cfg, { ...options, modelName });
+  const opts = typeof options === 'string' ? { modelName: options } : (options && typeof options === 'object' ? options : {});
+  const ch = (typeof opts.modelName !== 'string' || typeof opts.source !== 'string' || typeof opts.apiUrl !== 'string')
+    ? resolveFallbackChannelInfo() : null;
+  return resolveEffectiveJbShieldFlags(cfg, {
+    ...opts,
+    modelName: typeof opts.modelName === 'string' ? opts.modelName : (ch?.model || ''),
+    source: typeof opts.source === 'string' ? opts.source : (ch?.source || ''),
+    apiUrl: typeof opts.apiUrl === 'string' ? opts.apiUrl : (ch?.apiUrl || ''),
+  });
 }
 
 export function isJbSubFeatureEnabled(key, options = {}) {
@@ -67,6 +75,7 @@ export function isJbSubFeatureEnabled(key, options = {}) {
 export function shieldTextContent(text, { prefix = '', suffix = '', flags = null } = {}) {
   const effective = flags && typeof flags === 'object' ? flags : getEffectiveJbShieldFlags();
   if (typeof text !== 'string' || !text.trim() || isWholeProtected(text)) return text;
+  if (!effective.keyword_replace && !effective.random_perturb) return text;
   let next = sanitizeShieldText(text, effective);
   if (effective.random_perturb) {
     if (prefix) next = `${prefix}\n${next}`;
@@ -75,40 +84,43 @@ export function shieldTextContent(text, { prefix = '', suffix = '', flags = null
   return next;
 }
 
-export function resolveFallbackChannelInfo() {
+export function resolveFallbackChannelInfo(opts = {}) {
+  const empty = { model: '', source: '', apiUrl: '', via: 'tavern', isCustomApi: false };
   try {
-    const customApi = getFxGlobalConfig()?.fx_custom_api;
-    if (customApi && customApi.enabled && customApi.apiurl) {
-      return { model: String(customApi.model || '').trim(), source: 'custom', isCustomApi: true };
+    if (!opts?.ignoreCustomApi) {
+      const c = getFxGlobalConfig()?.fx_custom_api;
+      if (c && c.enabled && c.apiurl) {
+        return { model: String(c.model || '').trim(), source: 'custom', apiUrl: String(c.apiurl || '').trim(), via: 'custom', isCustomApi: true };
+      }
     }
     const st = globalThis.SillyTavern || getHostWin()?.SillyTavern;
     const ctx = st && typeof st.getContext === 'function' ? st.getContext() : null;
-    if (!ctx) return { model: '', source: '', isCustomApi: false };
-    const oai = ctx.chatCompletionSettings || {};
+    if (!ctx) return empty;
+    const oai = ctx.chatCompletionSettings || ctx.oai_settings || {};
     const source = String(oai.chat_completion_source || '').trim().toLowerCase();
     let model = '';
     if (typeof ctx.getChatCompletionModel === 'function') {
       let m = '';
       try { m = ctx.getChatCompletionModel(oai) || ''; } catch { /* ignore */ }
-      if (!m && source) {
-        try { m = ctx.getChatCompletionModel(oai.chat_completion_source) || ''; } catch { /* ignore */ }
-      }
+      if (!m && source) { try { m = ctx.getChatCompletionModel(oai.chat_completion_source) || ''; } catch { /* ignore */ } }
       if (m) model = String(m).trim();
     }
     if (!model) {
       const srcMap = {
         openai: oai.openai_model, openrouter: oai.openrouter_model,
         makersuite: oai.makersuite_model, google: oai.makersuite_model,
-        vertexai: oai.vertexai_model || oai.makersuite_model,
+        vertexai: oai.vertexai_model || oai.google_model || oai.makersuite_model,
         claude: oai.claude_model,
         mistralai: oai.mistralai_model, deepseek: oai.deepseek_model, custom: oai.custom_model_id,
       };
       model = String(srcMap[source] || oai.custom_model_id || '').trim();
     }
-    return { model, source, isCustomApi: false };
-  } catch {
-    return { model: '', source: '', isCustomApi: false };
-  }
+    if (!model && ctx.mainApi === 'textgenerationwebui') {
+      const tg = ctx.textCompletionSettings || {};
+      model = String(tg.model_name || tg.custom_model_id || '').trim();
+    }
+    return { model, source, apiUrl: '', via: 'tavern', isCustomApi: false };
+  } catch { return empty; }
 }
 
 export function resolveFallbackModelHint() { return resolveFallbackChannelInfo().model; }
@@ -121,32 +133,6 @@ function pruneExpiredMarkers() {
     const until = typeof entry === 'number' ? entry : entry?.expiresAt;
     if (!Number.isFinite(until) || until <= now) markers.delete(key);
   }
-}
-
-function isBoilerplateLine(rawLine, nextLine) {
-  return KONATA_BOILERPLATE_LINES.has(String(rawLine || '').trim())
-    || KONATA_BOILERPLATE_LINES.has(String(nextLine || '').replace(/<!--[^>]*-->/g, '').trim());
-}
-
-function collectAnchorsFromText(rawText, nextText, anchors) {
-  const rawTrimmed = String(rawText || '').trim();
-  if (!rawTrimmed || isCtxBoundaryText(rawTrimmed) || KONATA_BOILERPLATE_STRINGS.has(rawTrimmed)) return;
-  const rawLines = rawTrimmed.split(/\r?\n/);
-  const nextLines = String(nextText || '').trim().split(/\r?\n/);
-  const candidates = [];
-  for (let i = 0; i < nextLines.length; i++) {
-    const line = nextLines[i].trim();
-    if (line.length < 24 || line.startsWith('<!--') || isCtxBoundaryText(line)) continue;
-    if (line.includes(WUWA_CTX_BEGIN) || line.includes(WUWA_CTX_END) || isBoilerplateLine(rawLines[i], line)) continue;
-    candidates.push(line);
-  }
-  if (candidates.length > 0) {
-    anchors.add(candidates[0].slice(0, 120));
-    if (candidates.length > 1) anchors.add(candidates[candidates.length - 1].slice(0, 120));
-    return;
-  }
-  const nextTrimmed = stripCtxMarkersText(nextText);
-  if (nextTrimmed.length >= 12 && !KONATA_BOILERPLATE_LINES.has(rawTrimmed)) anchors.add(nextTrimmed.slice(0, 120));
 }
 
 function processStringPart(text, { flags, prefix = '', suffix = '', processedTexts, anchors, skipAlreadyShielded = false }) {
@@ -186,27 +172,12 @@ function processMessageContent(content, opts) {
   });
 }
 
-function collectReadOnlyAnchors(cfg, anchors) {
-  if (typeof cfg.user_input === 'string' && cfg.user_input.trim()) {
-    collectAnchorsFromText(cfg.user_input, cfg.user_input, anchors);
-  }
-  if (!Array.isArray(cfg.ordered_prompts)) return;
-  const lastObjIdx = findLastPromptObjIdx(cfg.ordered_prompts);
-  cfg.ordered_prompts.forEach((item, idx) => {
-    if (!item || typeof item !== 'object' || item.content === undefined || isCtxBoundaryContent(item.content)) return;
-    if (idx === lastObjIdx && item.role === 'assistant') return;
-    for (const part of extractMessageTextParts(item.content)) collectAnchorsFromText(part, part, anchors);
-  });
-}
-
-function assignUserInputExactFallback(entry, cfg) {
-  if (typeof cfg.user_input === 'string' && cfg.user_input.trim()) {
-    entry.userInputExact = stripCtxMarkersText(cfg.user_input);
-  } else if (Array.isArray(cfg.ordered_prompts)) {
-    const lastOrdUser = stripCtxMarkersText(findLastUserMessageText(cfg.ordered_prompts));
-    if (lastOrdUser && !KONATA_BOILERPLATE_STRINGS.has(lastOrdUser)) entry.userInputExact = lastOrdUser;
-  }
-}
+const isTailLockItem = (item) => Boolean(
+  item && typeof item === 'object' && (
+    item._wuwaTailLock === true
+    || extractMessageTextParts(item.content).some((t) => /<think_rules>/i.test(t))
+  )
+);
 
 /**
  * 在调用 generateRaw 前对发送副本执行加强破限处理并登记在飞请求指纹（始终追踪，即使总开关关闭）
@@ -216,8 +187,10 @@ export function shieldGenerateConfig(rawCfg, options = {}) {
   const cfg = rawCfg && typeof rawCfg === 'object' ? { ...rawCfg } : {};
   const flags = getEffectiveJbShieldFlags(options);
   let contextMask = [];
+  let tailLockMask = [];
   if (Array.isArray(cfg.ordered_prompts)) {
     contextMask = cfg.ordered_prompts.map(isContextPromptItem);
+    tailLockMask = cfg.ordered_prompts.map(isTailLockItem);
     cfg.ordered_prompts = cfg.ordered_prompts.map(stripContextMeta);
   }
 
@@ -232,8 +205,14 @@ export function shieldGenerateConfig(rawCfg, options = {}) {
   const hasKonataFront = Array.isArray(cfg.ordered_prompts) && cfg.ordered_prompts.some(
     (m) => m && typeof m === 'object' && typeof m.content === 'string' && KONATA_BOILERPLATE_STRINGS.has(m.content.trim())
   );
+  const hasTuringFront = Array.isArray(cfg.ordered_prompts) && cfg.ordered_prompts.some(
+    (m) => m && typeof m === 'object' && typeof m.content === 'string' && (
+      TURING_BOILERPLATE_STRINGS.has(m.content.trim())
+      || TURING_MAIN_SHARED_MARKERS.some((k) => m.content.includes(k))
+    )
+  );
   const entry = {
-    expiresAt: Date.now() + 90000, flags, reqMarker: '', processedTexts, anchors, hasKonataFront, userInputExact: '', noThinking: Boolean(options?.noThinking),
+    expiresAt: Date.now() + 90000, flags, reqMarker: '', processedTexts, anchors, hasKonataFront, hasTuringFront, userInputExact: '',
   };
   entry.shieldOutgoing = (msgs) => applyShieldToOutgoingMessages(msgs, entry);
   markers.set(markerKey, entry);
@@ -279,7 +258,11 @@ export function shieldGenerateConfig(rawCfg, options = {}) {
           firstAssistantDone = true;
           prefix = buildShieldCommentBlock(3, 6, true);
         }
-        if (idx === lastObjIdx) suffix = buildShieldCommentBlock(4, 8, true);
+        if (idx === lastObjIdx) {
+          const tailNoise = buildShieldCommentBlock(4, 8, true);
+          if (tailLockMask[idx]) prefix = prefix ? `${prefix}\n${tailNoise}` : tailNoise;
+          else suffix = tailNoise;
+        }
       }
       return { ...item, content: processMessageContent(item.content, { flags, prefix, suffix, processedTexts, anchors }) };
     });
@@ -318,34 +301,6 @@ export function shieldGenerateConfig(rawCfg, options = {}) {
   }
 
   return { config: cfg, flags, release };
-}
-
-export function findMatchingInFlightEntry(markers, messages) {
-  const allParts = [];
-  for (const msg of messages) allParts.push(...extractMessageTextParts(msg?.content));
-  const allText = allParts.join('\n');
-
-  for (const entry of markers.values()) {
-    if (entry && typeof entry === 'object' && entry.reqMarker && allText.includes(entry.reqMarker)) return entry;
-  }
-
-  const lastUserText = findLastUserMessageText(messages);
-  const lastUserClean = stripCtxMarkersText(lastUserText);
-  const msgHasKonataPreset = allParts.some((t) => KONATA_MAIN_SHARED_MARKERS.some((k) => t.includes(k)));
-  for (const entry of markers.values()) {
-    if (!entry || typeof entry !== 'object' || entry.reqMarker) continue;
-    for (const anchor of entry.anchors || []) {
-      if (anchor && allText.includes(anchor)) return entry;
-    }
-    if (
-      entry.userInputExact
-      && (lastUserText === entry.userInputExact || lastUserClean === entry.userInputExact)
-      && (!msgHasKonataPreset || entry.hasKonataFront)
-    ) {
-      return entry;
-    }
-  }
-  return null;
 }
 
 /** 对即将发送的 messages（含展开的世界书/聊天记录）补齐关键词替换与随机扰动，跳过边界标记与末尾 prefill */

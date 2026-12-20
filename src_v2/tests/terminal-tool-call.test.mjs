@@ -57,11 +57,11 @@ test('stripThinkTags: HTML comment-wrapped </think> never wipes preceding prose'
   assert.equal(aiClient.stripThinkTags('杂音</think><sms>保留</sms>'), '<sms>保留</sms>');
 });
 
-test('external preset tool collision stripping works when jb_enhance=false or tool_call=false, zero leak to main/MVU', () => {
+test('external preset tool collision stripping works when tool_call=false or turing_tool_wrap=false; jb_enhance=false keeps langchao/turing tool wrap active', () => {
   for (const cfgOverride of [
-    { jb_enhance: false, jb_enhance_options: { tool_call: true, tool_call_output: true, random_perturb: true, keyword_replace: true } },
-    { jb_enhance: true, jb_enhance_options: { tool_call: false, tool_call_output: false, random_perturb: true, keyword_replace: true } },
-    { jb_enhance: true, jb_enhance_options: { tool_call: false, tool_call_output: false, random_perturb: false, keyword_replace: false } },
+    { preset_schema_ver: 2, builtin_preset_engine: 'turing', turing_tool_wrap: false, jb_enhance: false },
+    { preset_schema_ver: 2, builtin_preset_engine: 'izumi', jb_enhance: true, jb_enhance_options: { tool_call: false, tool_call_output: false, random_perturb: true, keyword_replace: true } },
+    { preset_schema_ver: 2, builtin_preset_engine: 'izumi', jb_enhance: false, jb_enhance_options: { tool_call: false, tool_call_output: false, random_perturb: false, keyword_replace: false } },
   ]) {
     resetEnv(cfgOverride);
     const { config: sent, release } = shield.shieldGenerateConfig({
@@ -106,6 +106,33 @@ test('external preset tool collision stripping works when jb_enhance=false or to
     assert.equal(mvuSettings.tools[0].function.name, 'mvu_VariableUpdate_v1');
     assert.equal(mvuSettings.tool_choice, 'required');
     release();
+  }
+
+  // Orthogonal decoupling: jb_enhance=false still wraps context in Langchao & Turing!
+  for (const [label, cfgOverride, expectedTool] of [
+    ['langchao', { preset_schema_ver: 2, builtin_preset_engine: 'izumi', jb_enhance: false, jb_enhance_options: { tool_call: true, tool_call_mode: 'langchao', random_perturb: true, keyword_replace: true } }, 'context'],
+    ['turing', { preset_schema_ver: 2, builtin_preset_engine: 'turing', turing_tool_wrap: true, jb_enhance: false }, 'response_body'],
+  ]) {
+    resetEnv(cfgOverride);
+    const { config: sent, release } = shield.shieldGenerateConfig({
+      ordered_prompts: [
+        { role: 'system', content: `终端解耦封装测试外层提示词（${label}），长度足够锚定。` },
+        shield.markContextPrompt({ role: 'system', content: '角色设定内容：包含少女与sex，开启解耦后不应混淆。' }),
+      ],
+      user_input: '请回复。',
+    });
+    const req = {
+      model: 'gemini-3.0-pro',
+      chat_completion_source: 'makersuite',
+      messages: [
+        ...sent.ordered_prompts,
+        { role: 'user', content: sent.user_input },
+      ],
+    };
+    shield.handleTerminalShieldSettingsReady(req);
+    release();
+    assert.equal(req.tools[0].function.name, expectedTool, `${label} must keep tool wrapping when jb_enhance=false`);
+    assert.ok(req.tools[0].function.description.includes('少女与sex'), `${label} must NOT obfuscate when jb_enhance=false`);
   }
 });
 
@@ -861,8 +888,8 @@ test('fetch bridge: 400/422 downgrade retry, non-stream & SSE unwrap + context r
     shortNewline.release();
     globalThis.SillyTavern = prevSt;
 
-    // 6. jb_enhance=false strips external tools even in fetch; concurrent MVU request 100% untouched
-    resetEnv({ jb_enhance: false });
+    // 6. tool_call=false strips external tools even in fetch; concurrent MVU request 100% untouched
+    resetEnv({ preset_schema_ver: 2, builtin_preset_engine: 'izumi', jb_enhance: false, jb_enhance_options: { tool_call: false, tool_call_output: false, random_perturb: false, keyword_replace: false } });
     const termOff = shield.shieldGenerateConfig({
       ordered_prompts: [{ role: 'system', content: '终端关闭破限防撞车测试上下文字符串。' }],
     });
@@ -949,7 +976,23 @@ test('P1-1 & P2-1 regression: merged consecutive system messages still apply key
       }),
     };
     const ch = shield.resolveFallbackChannelInfo();
-    assert.deepEqual(ch, { model: 'gemini-2.5-pro', source: 'makersuite', isCustomApi: false });
+    assert.deepEqual(ch, { model: 'gemini-2.5-pro', source: 'makersuite', apiUrl: '', via: 'tavern', isCustomApi: false });
+
+    // vertexai source fallback (vertexai_model || google_model || makersuite_model)
+    globalThis.SillyTavern = {
+      getContext: () => ({
+        chatCompletionSettings: { chat_completion_source: 'vertexai', vertexai_model: 'gemini-4-neon' },
+      }),
+    };
+    assert.deepEqual(shield.resolveFallbackChannelInfo(), {
+      model: 'gemini-4-neon', source: 'vertexai', apiUrl: '', via: 'tavern', isCustomApi: false,
+    });
+
+    // custom API includes apiUrl & via: 'custom'
+    resetEnv({ fx_custom_api: { enabled: true, apiurl: 'https://us-central1-aiplatform.googleapis.com/v1', model: 'gemini-4-neon' } });
+    assert.deepEqual(shield.resolveFallbackChannelInfo(), {
+      model: 'gemini-4-neon', source: 'custom', apiUrl: 'https://us-central1-aiplatform.googleapis.com/v1', via: 'custom', isCustomApi: true,
+    });
   } finally {
     globalThis.SillyTavern = prevSt;
   }
@@ -1023,10 +1066,10 @@ test('P0-1 regression: external Langchao-style context tool never collides with 
     assert.equal(main200.choices[0].message.tool_calls[0].function.name, 'context');
     assert.equal(main200.choices[0].message.content, null);
 
-    // 2. Terminal with jb_enhance=false or tool_call=false strips external context tool completely in fetch
+    // 2. Terminal with tool_call=false or turing_tool_wrap=false strips external context tool completely in fetch
     for (const cfgOverride of [
-      { jb_enhance: false },
-      { jb_enhance: true, jb_enhance_options: { tool_call: false, tool_call_output: false, random_perturb: false, keyword_replace: false } },
+      { preset_schema_ver: 2, builtin_preset_engine: 'turing', turing_tool_wrap: false, jb_enhance: false },
+      { preset_schema_ver: 2, builtin_preset_engine: 'izumi', jb_enhance: true, jb_enhance_options: { tool_call: false, tool_call_output: false, random_perturb: false, keyword_replace: false } },
     ]) {
       resetEnv(cfgOverride);
       const offSent = shield.shieldGenerateConfig({
@@ -1265,5 +1308,118 @@ test('P2-2, P2-4 & P2-5 regression: pure image & typeless inlineData preserved, 
   ]) {
     const src = fs.readFileSync(path.join(TERMINAL_CORE_DIR, file), 'utf8');
     assert.match(src, pattern, `${file} should mark context block with _wuwaContext: true`);
+  }
+});
+
+test('rawFetch bypasses external Turing wrapper for ALL matched terminal requests & hashJitter enforces zero-guards and clamping without polluting main chat', async () => {
+  // 1. applySamplingJitter unit boundaries: temperature=0 & top_p=0 MUST NEVER move; positive values clamped to [0.01, 2] & [0.01, 1]
+  const zeroBody = { temperature: 0, top_p: 0 };
+  assert.equal(bridge.applySamplingJitter(zeroBody), false);
+  assert.equal(zeroBody.temperature, 0);
+  assert.equal(zeroBody.top_p, 0);
+
+  for (let i = 0; i < 40; i += 1) {
+    const lo = { temperature: 0.01, top_p: 0.01 };
+    bridge.applySamplingJitter(lo);
+    assert.ok(lo.temperature >= 0.01 && lo.temperature <= 0.0118);
+    assert.ok(lo.top_p >= 0.01 && lo.top_p <= 0.0116);
+
+    const hi = { temperature: 2, top_p: 1 };
+    bridge.applySamplingJitter(hi);
+    assert.ok(hi.temperature >= 1.9982 && hi.temperature <= 2);
+    assert.ok(hi.top_p >= 0.9984 && hi.top_p <= 1);
+
+    const mid = { temperature: 0.8, top_p: 0.9 };
+    bridge.applySamplingJitter(mid);
+    assert.ok(Math.abs(mid.temperature - 0.8) <= 0.0018001);
+    assert.ok(Math.abs(mid.top_p - 0.9) <= 0.0016001);
+  }
+
+  // 2. Fetch bridge: ALL matched terminal requests (unwrapped Turing, Langchao, plain tool_call:false) bypass EXTERNAL_TURING_FETCH_MARKER via rawFetch;
+  //    random_perturb applies hashJitter to terminal request ONLY, never polluting main chat
+  const hostObj = { fetch: null };
+  let extWrapperHits = 0;
+  const rawCalls = [];
+  const rawUnderlying = async (url, init) => {
+    rawCalls.push({ url, body: JSON.parse(init.body) });
+    return new Response(JSON.stringify({ choices: [{ index: 0, message: { role: 'assistant', content: 'ok' }, finish_reason: 'stop' }] }), {
+      status: 200, headers: { 'Content-Type': 'application/json' },
+    });
+  };
+  const fakeExtWrapper = async function (url, init) {
+    extWrapperHits += 1;
+    return rawUnderlying.call(this, url, init);
+  };
+  fakeExtWrapper.__TuringAntiTruncationFetch__ = { original: rawUnderlying };
+  hostObj.fetch = fakeExtWrapper;
+
+  const dispose = bridge.installToolCallFetchBridge({
+    getHostWin: () => hostObj,
+    getMarkers: shield.getInFlightMarkers,
+    matchEntry: shield.findMatchingInFlightEntry,
+    shieldMessages: shield.applyShieldToOutgoingMessages,
+    getFallbackChannelInfo: shield.resolveFallbackChannelInfo,
+  });
+
+  try {
+    // (a) Unwrapped Turing + random_perturb=true -> bypasses external wrapper, jitters positive temp/top_p, leaves zero untouched
+    resetEnv({
+      preset_schema_ver: 2,
+      builtin_preset_engine: 'turing',
+      turing_tool_wrap: false,
+      jb_enhance: true,
+      jb_enhance_options: { tool_call: false, tool_call_mode: 'langchao', random_perturb: true, keyword_replace: false },
+    });
+    const tDirectSent = shield.shieldGenerateConfig({
+      ordered_prompts: [{ role: 'system', content: '无封装图灵穿透外部拦截器与采样微扰测试锚点。' }],
+    });
+    await hostObj.fetch('https://api.example.com/v1/chat/completions', {
+      method: 'POST',
+      body: JSON.stringify({ model: 'gemini-4-pro', temperature: 0.7, top_p: 0, messages: tDirectSent.config.ordered_prompts }),
+    });
+    tDirectSent.release();
+    assert.equal(extWrapperHits, 0, 'unwrapped Turing must bypass external Turing wrapper via rawFetch');
+    assert.equal(rawCalls.at(-1).body.top_p, 0, 'top_p=0 must NEVER be jittered');
+    assert.ok(Math.abs(rawCalls.at(-1).body.temperature - 0.7) <= 0.0018001);
+
+    // (b) Izumi tool_call=false + jb_enhance=false -> still bypasses external Turing wrapper via rawFetch
+    resetEnv({
+      preset_schema_ver: 2,
+      builtin_preset_engine: 'izumi',
+      jb_enhance: false,
+      jb_enhance_options: { tool_call: false, tool_call_mode: 'langchao', random_perturb: false, keyword_replace: false },
+    });
+    const plainSent = shield.shieldGenerateConfig({
+      ordered_prompts: [{ role: 'system', content: '纯文本关闭封装依然穿透外部图灵脚本测试锚点。' }],
+    });
+    await hostObj.fetch('https://api.example.com/v1/chat/completions', {
+      method: 'POST',
+      body: JSON.stringify({ model: 'gpt-4o', temperature: 0.9, top_p: 0.95, messages: plainSent.config.ordered_prompts }),
+    });
+    plainSent.release();
+    assert.equal(extWrapperHits, 0, 'plain terminal request must bypass external Turing wrapper via rawFetch');
+    assert.equal(rawCalls.at(-1).body.temperature, 0.9);
+    assert.equal(rawCalls.at(-1).body.top_p, 0.95);
+
+    // (c) Concurrent main-chat request passes through external wrapper untouched and temperature/top_p NEVER jittered
+    resetEnv({
+      preset_schema_ver: 2,
+      builtin_preset_engine: 'izumi',
+      jb_enhance: true,
+      jb_enhance_options: { tool_call: false, tool_call_mode: 'langchao', random_perturb: true, keyword_replace: false },
+    });
+    const inFlight = shield.shieldGenerateConfig({
+      ordered_prompts: [{ role: 'system', content: '在飞终端任务，确保不污染并发主聊采样参数。' }],
+    });
+    await hostObj.fetch('https://api.example.com/v1/chat/completions', {
+      method: 'POST',
+      body: JSON.stringify({ model: 'gpt-4o', temperature: 0.85, top_p: 0.92, messages: [{ role: 'user', content: '主聊天完全独立的普通输入' }] }),
+    });
+    inFlight.release();
+    assert.equal(extWrapperHits, 1, 'main chat must still go through external wrapper normally');
+    assert.equal(rawCalls.at(-1).body.temperature, 0.85);
+    assert.equal(rawCalls.at(-1).body.top_p, 0.92);
+  } finally {
+    dispose();
   }
 });

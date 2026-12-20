@@ -12,7 +12,7 @@
 - **`ui/styles/chat-media-cards.css` (214L, 8.4 KB)**：区块 `聊天照片卡（复用动态氛…:1, 聊天区照片卡（复用公共…:3`；类 `.fx-lm-*, .fx-cp-*`
 - **`ui/styles/contact-list.css` (318L, 12.0 KB)**：区块 `飞讯一级界面：What…:1, 置顶行叠加极淡区分底色…:41`；@kf `fxCiTypingRing:63`；类 `.fx-ci-*, .fx-thread-*`
 - **`ui/styles/contact-profile.css` (373L, 23.2 KB)**：区块 `飞讯「角色资料」极简社…:1, 角色资料名片卡（兼容独…:3`；类 `.fx-prof-*, .fx-pcd-*`
-- **`ui/styles/desktop-chat.css` (400L, 40.8 KB)** **[DENSE: 40.8 KB]**：区块 `PC 桌面模式：统一 …:1, PC 端主面板打开且未…:10`；@kf `fxScrimIn:126, fxScrimOut:127`；类 `.fx-pc-*, .fx-split-*`
+- **`ui/styles/desktop-chat.css` (400L, 40.9 KB)** **[DENSE: 40.9 KB]**：区块 `PC 桌面模式：统一 …:1, PC 端主面板打开且未…:10`；@kf `fxScrimIn:126, fxScrimOut:127`；类 `.fx-pc-*, .fx-split-*`
 - **`ui/styles/forum-detail.css` (370L, 32.9 KB)** **[DENSE: 32.9 KB]**：区块 `索拉论坛帖子卡片、详情…:1, 帖子详情侧滑层:46`；@kf `fxFrmGuessPulse:261, fxFrmPcFade:349`；类 `.fx-frm-*, .fx-scene-*`
 - **`ui/styles/forum.css` (329L, 23.0 KB)** **[DENSE: 23.0 KB]**：区块 `发现页「索拉论坛」沉浸…:1, 发现页入口样式已上提至…:69`；@kf `fxFrmCardIn:122, fxFrmPulse:123`；类 `.fx-frm-*, .fx-top-*`
 - **`ui/styles/ios-control-center.css` (247L, 17.1 KB)** **[DENSE: 17.1 KB]**：区块 `手机桌面全局 iOS …:1, PC 居中舞台与 PC…:64`；@kf `fx-ios-quick-in:241, fx-ios-quick-out:242`；类 `.ios-quick-*, .cc-vslider-*`
@@ -21,7 +21,7 @@
 - **`ui/styles/mainline-sms.css` (171L, 8.6 KB)**：区块 `酒馆正文内联飞讯对话卡…:1, 正则初始态（脚本水合前…:6`；类 `.fx-inline-*, .fx-ml-*`
 - **`ui/styles/me-tab.css` (342L, 25.2 KB)** **[DENSE: 25.2 KB]**：区块 `「发现」与「我」页签：…:1, 「发现」页占位与「关于…:133`；@kf `fxMeTabSlide:7, fxMeInnerFade:8`；类 `.fx-me-*, .fx-discover-*`
 - **`ui/styles/mobile-home.css` (108L, 7.7 KB)**：区块 `移动端全屏/悬浮外壳、…:1, 全屏层只在手机端铺满时…:7`；类 `.fx-statusbar-*, .fx-screen-*`
-- **`ui/styles/modals-settings.css` (371L, 32.0 KB)** **[DENSE: 32.0 KB]**：区块 `抽离自 panel.h…:239, 刷新确认抽屉复用单次生…:295`；类 `.fx-set-*, .fx-modal-*`
+- **`ui/styles/modals-settings.css` (381L, 33.5 KB)** **[DENSE: 33.5 KB]**：区块 `抽离自 panel.h…:239, 刷新确认抽屉复用单次生…:305`；类 `.fx-set-*, .fx-modal-*`
 - **`ui/styles/moments.css` (361L, 29.8 KB)** **[DENSE: 29.8 KB]**：区块 `「发现」列表与沉浸式「…:1, 发现页入口样式已上提至…:16`；@kf `fxMomSpin:12, fxHeartPop:13`；类 `.fx-mom-*, .fx-header-*`
 - **`ui/styles/motion.css` (374L, 19.0 KB)**：区块 `终端全局统一动效系统（…:1, 主面板与遮罩：舒展轻缩…:21`；@kf `fxPanelFadeUp:22, fxPanelFadeDown:23`；类 `.fx-anim-*, .fx-me-*`
 - **`ui/styles/oracle.css` (390L, 15.7 KB)**：区块 `故事神鱼视图、Mark…:1, 发现页与功能设置入口图…:20`；类 `.fx-ora-*, .fx-msg-*`

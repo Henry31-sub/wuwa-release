@@ -65,7 +65,9 @@ ${getAntiMechPrompt()}
   try {
     const res = await requestAi({
       taskId: task.taskId,
-      buildConfig: () => buildFeixunChatConfig({ prompt, taskId: task.taskId, charKey: targetName, cotMode: 'auto' }),
+      buildConfig: () => buildFeixunChatConfig({
+        prompt, taskId: task.taskId, charKey: targetName, cotMode: 'auto', enhanceThinking: false,
+      }),
       maxRetries: 3,
       retryDelayMs: 2000,
       onRetry: ({ attempt, maxRetries, error }) => {

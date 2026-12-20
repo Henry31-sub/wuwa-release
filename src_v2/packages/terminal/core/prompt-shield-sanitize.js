@@ -57,8 +57,9 @@ const PROTECTED_SPAN_PATTERNS = [
   /```[\s\S]*?```|~~~[\s\S]*?~~~/g,
   /`[^`\r\n]+`/g,
   /<%[\s\S]*?%>|\{\{[\s\S]*?\}\}/g,
-  /<(UpdateVariable|JSONPatch|OracleSuggestions|status_current_variable|system_internal_state|card_mvu_rules|AVAILABLE_EMOJIS|planning_output|summary_rules|思考要求|konatan_planning~|mvu\w*|stat_data|delta_data|variables?|IzumiEdit|KonataExtraInformation)(?=\s|>)[^>]*>(?:(?!<\1(?=\s|>))[\s\S])*?<\/\1\s*>/gi,
-  /<｜[^｜>\r\n]+｜>(?:\s*We need answer in Chinese\.)?|小此的创作思考开始啦！|\b(?:reasoning_content|final answer)\b/g,
+  /<(UpdateVariable|JSONPatch|OracleSuggestions|status_current_variable|system_internal_state|card_mvu_rules|AVAILABLE_EMOJIS|planning_output|build|成文设定|think_rules|summary_rules|思考要求|konatan_planning~|mvu\w*|stat_data|delta_data|variables?|IzumiEdit|KonataExtraInformation)(?=\s|>)[^>]*>(?:(?!<\1(?=\s|>))[\s\S])*?<\/\1\s*>/gi,
+  /\{\s*"role"\s*:\s*"assistant"\s*,\s*"content"\s*:\s*"(?:[^"\\]|\\[\s\S])*"\s*\}\s*,?/g,
+  /<｜[^｜>\r\n]+｜>(?:\s*We need answer in Chinese\.)?|小此的创作思考开始啦！|哎呀，这次是什么有趣的内容？|OK！结束构建，开始(?:输出|撰写)！|思考已结束。|好的，让我严格按照格式思考。|构建正文需要注意以下要点，构建顺序依次进行。|你要确认这些设定|\b(?:reasoning_content|final answer)\b/g,
   /<\/?[A-Za-z_\u4e00-\u9fff][\w:.~\-\u4e00-\u9fff]*(?:\s[^<>]*)?\/?>/g,
   /【[^】\r\n]*格式锁定[^】\r\n]*】[\s\S]*?(?=\r?\n\s*\r?\n|$)/g,
   /【近期已播（尽量避开）】(?:\r?\n(?!\s*$)(?!<!--)[^\r\n]+)*/g,
@@ -190,8 +191,27 @@ function collectJsonBlockSpans(text) {
   return spans;
 }
 
+const BALANCED_PROTECTED_TAGS = ['build', '成文设定'];
+
+function collectBalancedTagSpans(text, tagNames = BALANCED_PROTECTED_TAGS) {
+  const spans = [];
+  for (const tag of tagNames) {
+    const rx = new RegExp(`<(\\/)?${escapeRegex(tag)}(?=[\\s/>])([^>]*)>`, 'gi');
+    const stack = [];
+    for (const m of text.matchAll(rx)) {
+      const idx = m.index ?? 0;
+      if (m[1]) {
+        if (stack.length > 0) spans.push([stack.pop(), idx + m[0].length]);
+      } else if (!/\/\s*$/.test(m[2] || '')) {
+        stack.push(idx);
+      }
+    }
+  }
+  return spans;
+}
+
 export function collectProtectedSpans(text) {
-  const raw = collectJsonBlockSpans(text);
+  const raw = [...collectJsonBlockSpans(text), ...collectBalancedTagSpans(text, BALANCED_PROTECTED_TAGS)];
   for (const rx of PROTECTED_SPAN_PATTERNS) {
     rx.lastIndex = 0;
     for (const m of text.matchAll(rx)) {
@@ -315,6 +335,7 @@ function applyBlankLineRandomComments(maskedText, origLength) {
  */
 export function sanitizeShieldText(text, flags) {
   if (typeof text !== 'string' || !text.trim() || isWholeProtected(text)) return text;
+  if (!flags?.keyword_replace && !flags?.random_perturb) return text;
   const { masked, open, close, restore } = maskProtectedSpans(text);
   let next = masked;
   if (flags.keyword_replace) {

@@ -15,123 +15,13 @@ import {
   abortGenerationByIds, createCancelledError, isCancelledError,
   isGenerationCancelled, isTaskCancelled,
 } from '../generation-stop.js';
+import {
+  stripThinkTags, isAiSoftFailure, extractJsonObject, extractJsonArray,
+} from './ai-response-clean.js';
 
-export const AI_SOFT_FAIL_PATTERNS = Object.freeze([
-  '[请求失败:', '[请求失败：', '[Request Failed',
-  '[API 错误]', '[API错误]', 'API错误',
-  'OpenAI endpoint failed', '生成失败',
-]);
-
-const STRIP_BOILERPLATE_RX =
-  /###\s*正文|我即浪潮，(?:这就来看看|开始本轮构思|开始简短核对)。|浪潮推理中：|守护者(?:收到，这就来看看。|推理中：)|好的，我将进行符合需求的创作：|Responding budget exceeded\./gi;
-
-export function stripThinkTags(text) {
-  return String(text || '')
-    .replace(/<!--\s*<\/?[a-zA-Z]*think[a-zA-Z]*>\s*-->/gi, '')
-    .replace(/<konatan_planning~>[\s\S]*?<\/konatan_planning~>/gi, '')
-    .replace(/^[\s\S]*?<\/konatan_planning~>/i, '')
-    .replace(/<konatan_planning~>[\s\S]*$/gi, '')
-    .replace(/<[a-zA-Z]*think[a-zA-Z]*>[\s\S]*?<\/[a-zA-Z]*think[a-zA-Z]*>/gi, '')
-    .replace(/[\s\S]*<\/[a-zA-Z]*think[a-zA-Z]*>/gi, '')
-    .replace(/<\/?[a-zA-Z]*think[a-zA-Z]*>/gi, '')
-    .replace(/<!--\s*begin_of_Subtext_think\s*-->[\s\S]*?<!--\s*end_of_Subtext_think\s*-->/gi, '')
-    .replace(/<!--\s*(?:begin|end)_of_Subtext_think\s*-->/gi, '')
-    .replace(/<CoT>[\s\S]*?<\/CoT>/gi, '')
-    .replace(/<\/?CoT>/gi, '')
-    .replace(STRIP_BOILERPLATE_RX, '')
-    .trim();
-}
-
-function matchesSoftFailPattern(text, patterns) {
-  if (!text) return false;
-  const lower = text.toLowerCase();
-  return patterns.some((pat) => {
-    const p = String(pat || '');
-    if (!p) return false;
-    return /^[A-Za-z0-9\s[\]:_-]+$/.test(p) ? lower.includes(p.toLowerCase()) : text.includes(p);
-  });
-}
-
-/** 统一软失败判定：覆盖空文本、4 类接口/反代错误特征串与自定义附加特征 */
-export function isAiSoftFailure(rawText, visibleTextOrOpts, maybeOpts = {}) {
-  if (typeof rawText !== 'string' || !rawText.trim()) return true;
-  const opts = typeof visibleTextOrOpts === 'object' && visibleTextOrOpts !== null ? visibleTextOrOpts : maybeOpts || {};
-  const visible = typeof visibleTextOrOpts === 'string' ? visibleTextOrOpts : stripThinkTags(rawText);
-  if (!opts.allowEmptyVisible && !visible.trim()) return true;
-  const extra = Array.isArray(opts.extraPatterns) ? opts.extraPatterns : [];
-  const patterns = extra.length > 0 ? [...AI_SOFT_FAIL_PATTERNS, ...extra] : AI_SOFT_FAIL_PATTERNS;
-  return matchesSoftFailPattern(rawText, patterns) || matchesSoftFailPattern(visible, patterns);
-}
-
-function tryParseJsonCandidate(str, repairTrailingComma = true) {
-  if (!str) return null;
-  try { return JSON.parse(str); } catch {
-    if (!repairTrailingComma) return null;
-    try { return JSON.parse(str.replace(/,\s*([}\]])/g, '$1')); } catch { return null; }
-  }
-}
-
-function extractBalancedJsonBlocks(text, openChar, closeChar) {
-  const blocks = [];
-  let inStr = false;
-  let escaped = false;
-  let depth = 0;
-  let start = -1;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (inStr) {
-      if (escaped) escaped = false;
-      else if (ch === '\\') escaped = true;
-      else if (ch === '"') inStr = false;
-      continue;
-    }
-    if (ch === '"') { inStr = true; continue; }
-    if (ch === openChar) {
-      if (depth === 0) start = i;
-      depth++;
-    } else if (ch === closeChar) {
-      depth--;
-      if (depth === 0 && start >= 0) {
-        blocks.push(text.slice(start, i + 1));
-        start = -1;
-      } else if (depth < 0) depth = 0;
-    }
-  }
-  return blocks;
-}
-
-function extractJsonByKind(rawText, openChar, closeChar, isMatch, options = {}) {
-  const { repairTrailingComma = true, preferLast = true, stripThink = true, throwOnError = false } = options || {};
-  const base = stripThink ? stripThinkTags(rawText) : String(rawText || '').trim();
-  const fenced = [...base.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)].map((m) => m[1].trim());
-  const candidates = [...(preferLast ? fenced.reverse() : fenced), base];
-
-  for (const chunk of candidates) {
-    const direct = tryParseJsonCandidate(chunk, repairTrailingComma);
-    if (isMatch(direct)) return direct;
-    const blocks = extractBalancedJsonBlocks(chunk, openChar, closeChar);
-    for (const block of preferLast ? blocks.reverse() : blocks) {
-      const parsed = tryParseJsonCandidate(block, repairTrailingComma);
-      if (isMatch(parsed)) return parsed;
-    }
-    const first = chunk.indexOf(openChar);
-    const last = chunk.lastIndexOf(closeChar);
-    if (first >= 0 && last > first) {
-      const sliceParsed = tryParseJsonCandidate(chunk.slice(first, last + 1), repairTrailingComma);
-      if (isMatch(sliceParsed)) return sliceParsed;
-    }
-  }
-  if (throwOnError) throw new Error('模型未返回有效 JSON 数据');
-  return null;
-}
-
-export function extractJsonObject(text, options = {}) {
-  return extractJsonByKind(text, '{', '}', (v) => Boolean(v && typeof v === 'object' && !Array.isArray(v)), options);
-}
-
-export function extractJsonArray(text, options = {}) {
-  return extractJsonByKind(text, '[', ']', (v) => Array.isArray(v), options);
-}
+export {
+  AI_SOFT_FAIL_PATTERNS, stripThinkTags, isAiSoftFailure, extractJsonObject, extractJsonArray,
+} from './ai-response-clean.js';
 
 function readCustomApiDefaults(globalCfg, shieldFlags) {
   const cfg = globalCfg || getFxGlobalConfig();
@@ -182,7 +72,7 @@ export async function invokeGenerateRaw(generateConfig, options = {}) {
   const globalCfg = getFxGlobalConfig();
   const useBuiltin = isBuiltinPresetEnabled(globalCfg);
   const shieldOpts = typeof options?.shield === 'boolean' ? { enabled: options.shield } : undefined;
-  if (!cfg.custom_api) {
+  if (!cfg.custom_api && options?.lockStream !== true) {
     const ms = resolveMainConnectionStream(globalCfg, getEffectiveJbShieldFlags(shieldOpts), getHostWin());
     if (ms.follow && ms.hasSetting) cfg.should_stream = ms.shouldStream;
   }
@@ -207,10 +97,8 @@ export async function invokeGenerateRaw(generateConfig, options = {}) {
       return typeof result === 'string' ? sanitizeExternalPresetOutput(result, meta) : result;
     }
 
-    const noThinking = Boolean(cfg._wuwa_preset_meta?.noThinking);
     delete cfg._wuwa_preset_meta;
-    const effectiveShieldOpts = noThinking ? { ...(shieldOpts || {}), noThinking: true } : shieldOpts;
-    const { config: shieldedCfg, flags: shieldFlags, release } = shieldGenerateConfig(cfg, effectiveShieldOpts);
+    const { config: shieldedCfg, flags: shieldFlags, release } = shieldGenerateConfig(cfg, shieldOpts);
     cleanup = release;
     const genFn = resolveGenerateRawFn(options?.generateRawFn);
     const result = await runCall(Promise.resolve(genFn(shieldedCfg, signal)));
@@ -252,18 +140,25 @@ function resolveMaxAttempts(options) {
 async function assembleRequestConfig(options, genId, attempt) {
   const shieldOpts = typeof options?.shield === 'boolean' ? { enabled: options.shield } : undefined;
   const { customApi, shouldStream } = readCustomApiDefaults(getFxGlobalConfig(), getEffectiveJbShieldFlags(shieldOpts));
+  const lockStream = options.lockStream === true;
   if (typeof options.buildConfig === 'function') {
     const built = (await options.buildConfig(attempt, genId)) || {};
-    return {
+    const cfg = {
       generation_id: genId,
       should_silence: options.shouldSilence ?? options.should_silence ?? true,
       should_stream: built.should_stream ?? options.shouldStream ?? options.should_stream ?? shouldStream,
       custom_api: built.custom_api !== undefined ? built.custom_api : customApi,
       ...built,
     };
+    const builtLock = cfg.lockStream === true;
+    delete cfg.lockStream;
+    return { cfg, lockStream: lockStream || builtLock };
   }
   if (options.generateConfig && typeof options.generateConfig === 'object') {
-    return { generation_id: genId, should_silence: true, ...options.generateConfig };
+    const cfg = { generation_id: genId, should_silence: true, ...options.generateConfig };
+    const cfgLock = cfg.lockStream === true;
+    delete cfg.lockStream;
+    return { cfg, lockStream: lockStream || cfgLock };
   }
   const hasExplicitApi = 'customApi' in options || 'custom_api' in options;
   const cfg = {
@@ -280,7 +175,7 @@ async function assembleRequestConfig(options, genId, attempt) {
   if (Array.isArray(options.injects)) cfg.injects = options.injects;
   const presetMeta = options._wuwa_preset_meta ?? options.presetMeta;
   if (presetMeta && typeof presetMeta === 'object') cfg._wuwa_preset_meta = presetMeta;
-  return cfg;
+  return { cfg, lockStream };
 }
 
 function buildSoftFailError(rawText, visibleText) {
@@ -321,9 +216,9 @@ export async function requestAi(options = {}) {
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     if (isAborted()) return failRes(true, attempt - 1);
     try {
-      const cfg = await assembleRequestConfig(options, genId, attempt);
+      const { cfg, lockStream } = await assembleRequestConfig(options, genId, attempt);
       if (isAborted()) return failRes(true, attempt - 1);
-      const rawResp = await invokeGenerateRaw(cfg, { signal, shield: options.shield, generateRawFn: options.generateRawFn, generateFn: options.generateFn });
+      const rawResp = await invokeGenerateRaw(cfg, { signal, shield: options.shield, lockStream, generateRawFn: options.generateRawFn, generateFn: options.generateFn });
       if (isAborted()) return failRes(true, attempt);
 
       const rawText = typeof rawResp === 'string' ? rawResp : '';
@@ -337,7 +232,7 @@ export async function requestAi(options = {}) {
         if (hasPlanningPrefill && !/<\/konatan_planning~>/i.test(rawText)) throw new Error('规划输出未闭合');
       }
       const visibleText = stripThinkTags(rawText).trim();
-      if (useBuiltin && /^小此的创作思考开始啦！/.test(visibleText)) throw new Error('规划起始句出现在正文中');
+      if (useBuiltin && /^(?:小此的创作思考开始啦！|哎呀，这次是什么有趣的内容？)/.test(visibleText)) throw new Error('规划起始句出现在正文中');
       if (!options.allowSoftFailure && isAiSoftFailure(rawText, visibleText, options)) throw buildSoftFailError(rawText, visibleText);
 
       let parsedData = null;

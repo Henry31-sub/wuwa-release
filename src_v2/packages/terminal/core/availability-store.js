@@ -187,17 +187,22 @@ export function getUnscreenedGroupMembers(groupId, forceRescreenAll = false) {
   });
 }
 
-function parseStrictAvailabilityOutput(rawText, candidateMembers) {
+export function parseStrictAvailabilityOutput(rawText, candidateMembers) {
   const raw = String(rawText || '');
   if (!raw.trim() || raw.includes('[请求失败:') || raw.includes('[Request Failed')) {
     return { valid: false, list: [] };
   }
   const clean = stripThinkTags(raw).trim();
   if (!clean) return { valid: false, list: [] };
-  if (/\bALL_AVAILABLE\b/i.test(clean)) return { valid: true, list: [] };
-  const m = clean.match(/UNAVAILABLE\s*[:：]\s*([\s\S]+)/i);
+  const firstLine = clean
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find(Boolean) || '';
+  if (!firstLine) return { valid: false, list: [] };
+  if (/^ALL_AVAILABLE\b/i.test(firstLine)) return { valid: true, list: [] };
+  const m = firstLine.match(/^UNAVAILABLE\s*[:：]\s*(.*)$/i);
   if (!m) return { valid: false, list: [] };
-  const body = m[1].trim();
+  const body = m[1].replace(/[（(][^）)]*[）)]/g, '').trim();
   if (!body || /^(无|none|null)$/i.test(body)) return { valid: true, list: [] };
   const picked = [];
   for (const key of candidateMembers) {

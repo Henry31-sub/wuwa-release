@@ -6,13 +6,15 @@
 import {
   IncrementalContentDecoder, extractTuringContentFromObject, readTuringArgsContent,
   stripNativeReasoning, getTerminalUnclosedTailSuffix, salvageTerminalUnclosedTail,
-  BLOCK_REASON_RX, isOwnTuringCall, pickLongest, isRefusalText,
+  BLOCK_REASON_RX, REFUSAL_PROBE_STRIP_RX, isOwnTuringCall, pickLongest, isRefusalText,
   readPartialArgs, extractTextFromJsonPayload, unwrapTuringNonStreamingPayload,
 } from './tool-call-turing-codec.js';
 import {
-  EXTERNAL_TURING_FETCH_MARKER,
+  EXTERNAL_TURING_FETCH_MARKER, getTuringTransportPolicy,
   applyTuringToolPolicy, applyTuringThinkingControl, softenTuringText,
-  resolveTuringChannelKey, isTuringForcedCallingUnsupported, setTuringForcedCallingUnsupported,
+  resolveTuringChannelKey, getTuringChannelCaps, updateTuringChannelCaps,
+  isTuringForcedCallingUnsupported, setTuringForcedCallingUnsupported,
+  snapshotTuringCustomIncludeBody, restoreTuringCustomIncludeBody,
 } from './tool-call-turing.js';
 
 export {
@@ -38,7 +40,7 @@ export async function probeStreamForRefusal(response) {
     }
     if (isRefusalText(visible)) { reason = '首段拒答'; break; }
     if (BLOCK_REASON_RX.test(raw)) { reason = '安全拦截标记'; break; }
-    const effectiveLen = visible.replace(/<\/?(?:konatan_planning~|thinking|think|content)>/gi, '').replace(/\s/g, '').length;
+    const effectiveLen = visible.replace(REFUSAL_PROBE_STRIP_RX, '').replace(/\s/g, '').length;
     if (ended || /data:\s*\[DONE\]/i.test(raw) || effectiveLen >= 12) break;
   }
   if (reason) {
@@ -57,8 +59,9 @@ export async function probeStreamForRefusal(response) {
   return { response: new Response(stream, { status: response.status, statusText: response.statusText, headers: response.headers }), refused: false, reason: '' };
 }
 
-/** 图灵增量 SSE 流式解包器（OpenAI / Gemini 双向写 choices+candidates / Anthropic 思考块过滤） */
-export function createTuringSseStream(rawStream) {
+/** 图灵增量 SSE 流式解包器（OpenAI / Gemini 双向写 choices+candidates / Anthropic 思考块过滤；directOnly 仅剥推理与补残稿） */
+export function createTuringSseStream(rawStream, opts = {}) {
+  const directOnly = Boolean(opts?.directOnly);
   const [dec, enc, states] = [new TextDecoder(), new TextEncoder(), new Map()];
   let [buf, doneSent, isAnthropic] = ['', false, false];
   const meta = { id: 'chatcmpl-turing', model: 'unknown', created: Math.floor(Date.now() / 1000) };
@@ -108,7 +111,7 @@ export function createTuringSseStream(rawStream) {
           if (bIdx >= 0) st.anthThinkingBlocks.add(bIdx);
           return undefined;
         }
-        if (chunk.content_block?.type === 'tool_use' && isOwnTuringCall(chunk.content_block.name)) {
+        if (!directOnly && chunk.content_block?.type === 'tool_use' && isOwnTuringCall(chunk.content_block.name)) {
           st.sawTool = true; st.anthBlockIndex = bIdx >= 0 ? bIdx : 0;
           chunk.content_block = { type: 'text', text: '' }; return JSON.stringify(chunk);
         }
@@ -116,7 +119,7 @@ export function createTuringSseStream(rawStream) {
       }
       if (chunk.type === 'content_block_delta') {
         if (chunk.delta?.type === 'thinking_delta' || chunk.delta?.type === 'signature_delta' || st.anthThinkingBlocks.has(bIdx)) return undefined;
-        if (chunk.delta?.type === 'input_json_delta' && st.sawTool) {
+        if (!directOnly && chunk.delta?.type === 'input_json_delta' && st.sawTool) {
           const piece = absorb(st, st.dec.feed(chunk.delta.partial_json || ''));
           if (!piece) return undefined;
           chunk.delta = { type: 'text_delta', text: piece }; return JSON.stringify(chunk);
@@ -143,7 +146,7 @@ export function createTuringSseStream(rawStream) {
         const st = getState(typeof ch.index === 'number' ? ch.index : 0);
         const box = ch.delta ?? (ch.message ?? (ch.delta = {}));
         let piece = '';
-        if (Array.isArray(box.tool_calls)) {
+        if (!directOnly && Array.isArray(box.tool_calls)) {
           for (const tc of box.tool_calls) {
             st.sawTool = true;
             const args = tc?.function?.arguments;
@@ -157,11 +160,14 @@ export function createTuringSseStream(rawStream) {
         }
         if (piece) { box.content = piece; emitAny = true; }
         if (ch.finish_reason != null) {
-          const tail = finalizeSt(st);
-          if (tail) box.content = (box.content || '') + tail;
-          if (st.sawTool && ch.finish_reason === 'tool_calls') ch.finish_reason = 'stop';
-          if (box.content === undefined) box.content = '';
-          touched = true; emitAny = true;
+          if (!directOnly) {
+            const tail = finalizeSt(st);
+            if (tail) box.content = (box.content || '') + tail;
+            if (st.sawTool && ch.finish_reason === 'tool_calls') ch.finish_reason = 'stop';
+            if (box.content === undefined) box.content = '';
+            touched = true;
+          }
+          emitAny = true;
         }
         if (Object.keys(box).length > 0) emitAny = true;
       }
@@ -177,7 +183,7 @@ export function createTuringSseStream(rawStream) {
         const kept = [];
         let piece = '';
         for (const p of Array.isArray(content.parts) ? content.parts : []) {
-          if (p?.functionCall && isOwnTuringCall(p.functionCall.name)) {
+          if (!directOnly && p?.functionCall && isOwnTuringCall(p.functionCall.name)) {
             st.sawTool = true; touched = true;
             let txt = readPartialArgs(p.functionCall.partialArgs);
             const args = p.functionCall.args;
@@ -193,6 +199,11 @@ export function createTuringSseStream(rawStream) {
             st.plain += p.text; st.sent += p.text; st.transcript += p.text; emitAny = true;
           }
           kept.push(p);
+        }
+        if (directOnly) {
+          if (cand.finishReason != null || kept.length > 0) emitAny = true;
+          if (touched) content.parts = kept;
+          continue;
         }
         let emitted = piece;
         if (cand.finishReason != null) { emitted += finalizeSt(st); touched = true; emitAny = true; }
@@ -255,30 +266,81 @@ function buildCleanHeaders(srcHeaders) {
   h.delete('content-length'); h.delete('content-encoding');
   return h;
 }
+const isSseResp = (r, body) => Boolean(r?.body) && (
+  String(r.headers?.get?.('content-type') || '').toLowerCase().includes('text/event-stream')
+  || (body?.stream === true && !String(r.headers?.get?.('content-type') || '').toLowerCase().includes('application/json'))
+);
+const readHead = async (r) => { try { return (await r.clone().text()).slice(0, 2000); } catch { return ''; } };
+function detectThinking400Patch(head, caps) {
+  const patch = {};
+  const hasEffort = !caps.dropReasoningEffort && /reasoning_effort/i.test(head);
+  const hasInclude = !caps.dropIncludeReasoning && /include_reasoning/i.test(head);
+  if (hasEffort) patch.dropReasoningEffort = true;
+  if (hasInclude) patch.dropIncludeReasoning = true;
+  if (!hasEffort && !hasInclude && /custom_include_body|extra_body|unknown|unrecognized|additional\s+properties/i.test(head)) {
+    if (!caps.dropReasoningEffort) patch.dropReasoningEffort = true;
+    if (!caps.dropIncludeReasoning) patch.dropIncludeReasoning = true;
+  }
+  return Object.keys(patch).length > 0 ? patch : null;
+}
+async function wrapTuringResponse(resp, body, opts = {}) {
+  if (!resp || !resp.ok) return resp;
+  if (isSseResp(resp, body)) return new Response(createTuringSseStream(resp.body, opts), { status: resp.status, statusText: resp.statusText, headers: buildCleanHeaders(resp.headers) });
+  try {
+    const rawText = await resp.clone().text();
+    if (!rawText || !rawText.trim().startsWith('{')) return resp;
+    const { changed, payload } = unwrapTuringNonStreamingPayload(JSON.parse(rawText), opts);
+    return changed ? new Response(JSON.stringify(payload), { status: resp.status, statusText: resp.statusText, headers: buildCleanHeaders(resp.headers) }) : resp;
+  } catch { return resp; }
+}
 
-/** 执行图灵模式 fetch：fetch 层压思考 + 穿透外部图灵防撞 + 验证后降级 + 单次拒答/异常抢救 + 解包 */
-export async function executeTuringFetch({ origFetch, thisArg, input, init, bodyObj, matchedEntry = null, channelOpts = {} }) {
+function createTuringSender({ origFetch, thisArg, input, init, bodyObj, matchedEntry, channelOpts }) {
   const rawFetch = origFetch?.[EXTERNAL_TURING_FETCH_MARKER]?.original || origFetch;
+  const currentBody = { ...bodyObj };
+  const isVertex = channelOpts?.isVertex !== undefined ? Boolean(channelOpts.isVertex) : Boolean(matchedEntry?.flags?.is_turing_vertex);
+  const [effectiveOpts, policy] = [{ ...channelOpts, isVertex }, getTuringTransportPolicy({ isVertex })];
+  const [channelKey, snapHolder] = [resolveTuringChannelKey(currentBody, effectiveOpts), matchedEntry || {}];
+  snapshotTuringCustomIncludeBody(currentBody, snapHolder);
   const sendBody = (nextObj) => {
-    applyTuringThinkingControl(nextObj);
+    if (policy.suppressThinking) { restoreTuringCustomIncludeBody(nextObj, snapHolder); applyTuringThinkingControl(nextObj, getTuringChannelCaps(channelKey)); }
     return rawFetch.call(thisArg, input, { ...init, body: JSON.stringify(nextObj) });
   };
-  let currentBody = { ...bodyObj };
-  const channelKey = resolveTuringChannelKey(currentBody, channelOpts);
+  return { currentBody, channelKey, effectiveOpts, policy, sendBody };
+}
+
+/** 执行图灵无封装直连 fetch：轻压制 + 400 定点/模糊双剥缓存 + directOnly 推理剥离与残稿补全 */
+export async function executeTuringDirectFetch(ctx) {
+  const { currentBody, channelKey, policy, sendBody } = createTuringSender(ctx);
+  let resp = await sendBody(currentBody);
+  for (let t = 0; policy.suppressThinking && t < 2 && resp && (resp.status === 400 || resp.status === 422); t += 1) {
+    const curCaps = getTuringChannelCaps(channelKey);
+    if (curCaps.dropReasoningEffort && curCaps.dropIncludeReasoning) break;
+    const patch = detectThinking400Patch(await readHead(resp), curCaps) || { dropReasoningEffort: true, dropIncludeReasoning: true };
+    try { await resp.body?.cancel?.(); } catch { /* ignore */ }
+    updateTuringChannelCaps(patch, channelKey);
+    resp = await sendBody(currentBody);
+  }
+  return wrapTuringResponse(resp, currentBody, { directOnly: true });
+}
+
+/** 执行图灵封装模式 fetch：fetch 层压思考 + 穿透外部图灵防撞 + 400 自愈/降级 + 单次拒答抢救 + 解包 */
+export async function executeTuringFetch(ctx) {
+  const { matchedEntry = null } = ctx;
+  let { currentBody, channelKey, effectiveOpts, policy, sendBody } = createTuringSender(ctx);
   let localNoForce = false;
   let resp = await sendBody(currentBody);
 
-  const isSseResponse = (r) => {
-    if (!r?.body) return false;
-    const ct = String(r.headers?.get?.('content-type') || '').toLowerCase();
-    return ct.includes('text/event-stream') || (currentBody.stream === true && !ct.includes('application/json'));
-  };
-
+  for (let t = 0; policy.suppressThinking && t < 2 && resp && (resp.status === 400 || resp.status === 422); t += 1) {
+    const patch = detectThinking400Patch(await readHead(resp), getTuringChannelCaps(channelKey));
+    if (!patch) break;
+    try { await resp.body?.cancel?.(); } catch { /* ignore */ }
+    updateTuringChannelCaps(patch, channelKey);
+    resp = await sendBody(currentBody);
+  }
   if (resp && currentBody.tool_choice === 'required' && !isTuringForcedCallingUnsupported(channelKey)) {
     const ct = String(resp.headers?.get?.('content-type') || '').toLowerCase();
     if (!resp.ok || (ct.includes('json') && !ct.includes('event-stream'))) {
-      let head = '';
-      try { head = (await resp.clone().text()).slice(0, 2000); } catch { /* ignore */ }
+      const head = await readHead(resp);
       const explicitConflict = FORCED_MIME_CONFLICT_RX.test(head);
       const suspectConflict = resp.status === 400 || resp.status === 422 || (resp.status === 200 && /"error"\s*:/.test(head));
       if (explicitConflict || suspectConflict) {
@@ -287,16 +349,21 @@ export async function executeTuringFetch({ origFetch, thisArg, input, init, body
         if (explicitConflict) setTuringForcedCallingUnsupported(true, channelKey);
         currentBody = { ...currentBody, tool_choice: 'auto' }; delete currentBody.toolConfig;
         resp = await sendBody(currentBody);
-        if (!explicitConflict && resp?.ok) {
-          let retryFailed = false;
-          if (!isSseResponse(resp)) {
-            try { retryFailed = /"error"\s*:/.test((await resp.clone().text()).slice(0, 2000)); } catch { /* ignore */ }
-          }
-          if (!retryFailed) setTuringForcedCallingUnsupported(true, channelKey);
+        if (!explicitConflict && resp?.ok && !(!isSseResp(resp, currentBody) && /"error"\s*:/.test(await readHead(resp)))) {
+          setTuringForcedCallingUnsupported(true, channelKey);
         }
       }
     }
   }
+  if (policy.suppressThinking && resp && (resp.status === 400 || resp.status === 422)) {
+    const curCaps = getTuringChannelCaps(channelKey);
+    if (!curCaps.dropReasoningEffort || !curCaps.dropIncludeReasoning) {
+      try { await resp.body?.cancel?.(); } catch { /* ignore */ }
+      updateTuringChannelCaps({ dropReasoningEffort: true, dropIncludeReasoning: true }, channelKey);
+      resp = await sendBody(currentBody);
+    }
+  }
+  if (!policy.enableRefusalRescue) return wrapTuringResponse(resp, currentBody);
 
   let rescued = Boolean(matchedEntry && matchedEntry.turingRescued);
   const triggerRescue = async () => {
@@ -305,20 +372,16 @@ export async function executeTuringFetch({ origFetch, thisArg, input, init, body
     const rescueBody = { ...currentBody };
     if (Array.isArray(matchedEntry?.turingOriginalMessages)) {
       if (matchedEntry.turingOriginalPostProcessing !== undefined) rescueBody.custom_prompt_post_processing = matchedEntry.turingOriginalPostProcessing;
-      applyTuringToolPolicy(rescueBody, matchedEntry, { ...channelOpts, escalate: true, rebuildFromSnapshot: true, noForce: localNoForce || currentBody.tool_choice === 'auto' || isTuringForcedCallingUnsupported(channelKey) });
+      applyTuringToolPolicy(rescueBody, matchedEntry, { ...effectiveOpts, rebuildFromSnapshot: true, noForce: localNoForce || currentBody.tool_choice === 'auto' || isTuringForcedCallingUnsupported(channelKey) });
     } else if (Array.isArray(rescueBody.tools) && rescueBody.tools[0]?.function?.description) {
       rescueBody.tools = rescueBody.tools.map((t, idx) => (idx === 0 ? { ...t, function: { ...t.function, description: softenTuringText(t.function.description) } } : t));
     }
     currentBody = rescueBody;
     return sendBody(currentBody);
   };
-
-  if ((!resp || !resp.ok) && !rescued) {
-    try { await resp?.body?.cancel?.(); } catch { /* ignore */ }
-    resp = await triggerRescue();
-  }
+  if ((!resp || !resp.ok) && !rescued) { try { await resp?.body?.cancel?.(); } catch { /* ignore */ } resp = await triggerRescue(); }
   if (resp && resp.ok && !rescued) {
-    if (isSseResponse(resp)) {
+    if (isSseResp(resp, currentBody)) {
       const probed = await probeStreamForRefusal(resp);
       resp = probed.refused ? await triggerRescue() : probed.response;
     } else {
@@ -331,13 +394,5 @@ export async function executeTuringFetch({ origFetch, thisArg, input, init, body
       } catch { /* ignore */ }
     }
   }
-
-  if (!resp || !resp.ok) return resp;
-  if (isSseResponse(resp)) return new Response(createTuringSseStream(resp.body), { status: resp.status, statusText: resp.statusText, headers: buildCleanHeaders(resp.headers) });
-  try {
-    const rawText = await resp.clone().text();
-    if (!rawText || !rawText.trim().startsWith('{')) return resp;
-    const { changed, payload } = unwrapTuringNonStreamingPayload(JSON.parse(rawText));
-    return changed ? new Response(JSON.stringify(payload), { status: resp.status, statusText: resp.statusText, headers: buildCleanHeaders(resp.headers) }) : resp;
-  } catch { return resp; }
+  return wrapTuringResponse(resp, currentBody);
 }

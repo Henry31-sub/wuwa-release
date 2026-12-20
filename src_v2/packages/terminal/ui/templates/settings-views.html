@@ -209,10 +209,10 @@
       <div class="fx-set-group-hdr"><span>接口连接</span></div>
       <div class="fx-set-card">
         <div class="fx-set-srow">
-          <div class="s-head"><span class="s-lbl">预设方案</span><span class="ctl"><button type="button" class="fx-set-btn" id="fx-api-preset-saveas">另存为</button><button type="button" class="fx-set-btn danger fx-btn-ml" id="fx-api-preset-del">删除</button></span></div>
-          <select id="fx-api-preset" class="fx-set-input fx-mt-8"><option value="">— 未选预设 —</option></select>
+          <div class="s-head"><span class="s-lbl">连接方案</span><span class="ctl"><button type="button" class="fx-set-btn" id="fx-api-preset-saveas">另存为</button><button type="button" class="fx-set-btn danger fx-btn-ml" id="fx-api-preset-del" disabled>删除</button></span></div>
+          <select id="fx-api-preset" class="fx-set-input fx-mt-8"><option value="">— 未选方案 —</option></select>
         </div>
-        <div class="fx-set-row"><div class="lbl"><b>启用自定义 API</b><small>关闭则使用酒馆正文生成 API；开启后飞讯所有生成走此 API</small></div><div class="ctl"><label class="fx-toggle"><input type="checkbox" id="fx-api-enable"><span class="fx-slider"></span></label></div></div>
+        <div class="fx-set-row"><div class="lbl"><b>启用自定义 API</b><small>关闭则沿用酒馆当前 API；开启后终端所有生成均走此接口</small></div><div class="ctl"><label class="fx-toggle"><input type="checkbox" id="fx-api-enable"><span class="fx-slider"></span></label></div></div>
         <div class="fx-fold-shell" id="fx-api-fields">
           <div class="fx-fold-inner">
             <div class="fx-fold-content">
@@ -232,45 +232,75 @@
     </div>
 
     <div class="fx-set-sec">
-      <div class="fx-set-group-hdr"><span>生成预设</span></div>
+      <div class="fx-set-group-hdr"><span>生成预设</span><button type="button" class="fx-set-btn fx-btn-compact fx-preset-reset-btn" id="fx-preset-reset-rec" hidden>恢复推荐</button></div>
       <div class="fx-set-card">
-        <div class="fx-set-row"><div class="lbl"><b>使用内置预设</b><small>默认使用内置 Izumi 预设生成终端内容；关闭后改用当前酒馆主预设</small></div><div class="ctl"><label class="fx-toggle"><input type="checkbox" id="fx-use-builtin-preset" checked><span class="fx-slider"></span></label></div></div>
-        <div class="fx-set-cap" id="fx-builtin-preset-off-hint" hidden>当前已改用酒馆主预设，内置适配与破限设置暂不生效</div>
+        <div class="fx-set-row"><div class="lbl"><b>使用内置预设</b><small>默认使用内置预设生成终端内容；关闭后改用当前酒馆主预设</small></div><div class="ctl"><label class="fx-toggle"><input type="checkbox" id="fx-use-builtin-preset" checked><span class="fx-slider"></span></label></div></div>
+        <div class="fx-set-cap" id="fx-builtin-preset-off-hint" hidden>当前已改用酒馆主预设，内置预设与防路由混淆暂不生效</div>
         <div class="fx-set-sub-group" id="fx-builtin-preset-options" data-sub-label="内置预设选项">
           <div class="fx-set-sub-branch">
-            <div class="fx-set-row"><div class="lbl"><b>自动适配当前模型</b><small>按当前模型自动选择工具调用与思维链策略</small></div><div class="ctl"><label class="fx-toggle"><input type="checkbox" id="fx-api-think-auto" checked><span class="fx-slider"></span></label></div></div>
-            <div id="fx-api-think-auto-info" class="fx-set-cap">当前模型：未设置 → 浪潮 · Gemini 3.x/4.x 非预填充</div>
+            <div class="fx-set-row"><div class="lbl"><b>自动适配当前模型</b><small>根据当前模型自动切换内置预设与适配策略</small></div><div class="ctl"><label class="fx-toggle"><input type="checkbox" id="fx-api-think-auto" checked><span class="fx-slider"></span></label></div></div>
+            <div id="fx-api-think-auto-info" class="fx-set-cap">当前生效：Izumi · 浪潮 · 通用非预填充（自动）</div>
             <div class="fx-fold-shell" id="fx-api-think-manual">
               <div class="fx-fold-inner">
                 <div class="fx-fold-content is-compact">
-                  <div class="fx-set-srow fx-jb-tool-mode-row" id="fx-jb-tool-output-wrap">
-                    <div class="s-head"><span class="s-lbl" id="fx-jb-tool-mode-lbl">工具调用</span></div>
-                    <div class="fx-seg fx-jb-tool-mode-seg" id="fx-jb-tool-mode-seg" role="radiogroup" aria-labelledby="fx-jb-tool-mode-lbl">
-                      <input type="hidden" id="fx-jb-tool-mode" value="langchao">
-                      <button type="button" data-val="off" aria-pressed="false">关闭</button>
-                      <button type="button" class="on" data-val="langchao" aria-pressed="true">浪潮</button>
-                      <button type="button" data-val="meowssiah" aria-pressed="false" hidden>小猫之神</button>
+                  <div class="fx-set-srow fx-jb-tool-mode-row" id="fx-preset-engine-wrap">
+                    <div class="s-head"><span class="s-lbl" id="fx-preset-engine-lbl">内置预设</span></div>
+                    <div class="fx-seg fx-jb-tool-mode-seg" id="fx-preset-engine-seg" role="radiogroup" aria-labelledby="fx-preset-engine-lbl">
+                      <input type="hidden" id="fx-preset-engine" value="izumi">
+                      <button type="button" class="on" data-val="izumi" aria-pressed="true">Izumi</button>
                       <button type="button" data-val="turing" aria-pressed="false">图灵</button>
                     </div>
-                    <small class="fx-jb-tool-mode-hint" id="fx-jb-tool-mode-hint">常规文字输出，兼容大多数渠道</small>
                   </div>
-                  <div class="fx-think-select-wrap" id="fx-api-think-select-wrap">
-                    <span class="f-lbl">思维链模式</span>
-                    <select id="fx-api-think-select" class="fx-set-input">
-                      <option value="gemini">Gemini 2.5/3.0/3.1 预填充</option><option value="gflash">Gemini 3.x/4.x 非预填充</option>
-                      <option value="glm">GLM</option><option value="deepseek">DeepSeek</option>
-                    </select>
+                  <div class="fx-preset-engine-pane" id="fx-preset-izumi-pane">
+                    <div class="fx-set-srow fx-jb-tool-mode-row" id="fx-jb-tool-output-wrap">
+                      <div class="s-head"><span class="s-lbl" id="fx-jb-tool-mode-lbl">上下文封装</span></div>
+                      <div class="fx-seg fx-jb-tool-mode-seg" id="fx-jb-tool-mode-seg" role="radiogroup" aria-labelledby="fx-jb-tool-mode-lbl">
+                        <input type="hidden" id="fx-jb-tool-mode" value="langchao">
+                        <button type="button" data-val="off" aria-pressed="false">关闭</button>
+                        <button type="button" class="on" data-val="langchao" aria-pressed="true">浪潮</button>
+                        <button type="button" data-val="meowssiah" aria-pressed="false" hidden>小猫之神</button>
+                      </div>
+                      <small class="fx-jb-tool-mode-hint" id="fx-jb-tool-mode-hint">通过工具格式携带上下文，兼容大多数渠道</small>
+                    </div>
+                    <div class="fx-think-select-wrap" id="fx-api-think-select-wrap">
+                      <span class="f-lbl">思维链模式</span>
+                      <select id="fx-api-think-select" class="fx-set-input">
+                        <option value="gemini">Gemini 2.5/3.0/3.1 预填充</option><option value="gflash">通用非预填充（Gemini 3.x 等）</option>
+                        <option value="glm">GLM</option><option value="deepseek">DeepSeek</option>
+                      </select>
+                    </div>
+                    <small class="fx-jb-tool-mode-hint" id="fx-api-think-override-hint" hidden>小猫之神模式内置规划格式，无需单独选择思维链</small>
                   </div>
-                  <small class="fx-jb-tool-mode-hint" id="fx-api-think-override-hint" hidden>图灵模式内置规划格式，无需单独选择思维链</small>
+                  <div class="fx-preset-engine-pane" id="fx-preset-turing-pane" hidden>
+                    <div class="fx-set-row"><div class="lbl"><b>防截断封装</b><small>通过工具调用发送请求，减少截断与空回；不支持工具调用的渠道可关闭</small></div><div class="ctl"><label class="fx-toggle"><input type="checkbox" id="fx-turing-tool-wrap" checked><span class="fx-slider"></span></label></div></div>
+                    <small class="fx-jb-tool-mode-hint" id="fx-turing-think-note">图灵预设已内置思考流程，无需单独选择思维链</small>
+                  </div>
                 </div>
               </div>
             </div>
+            <div class="fx-turing-extra-options" id="fx-turing-extra-options" hidden>
+              <div class="fx-set-srow fx-jb-tool-mode-row" id="fx-turing-channel-row">
+                <div class="s-head"><span class="s-lbl" id="fx-turing-channel-lbl">图灵渠道</span></div>
+                <div class="fx-seg fx-jb-tool-mode-seg" id="fx-turing-channel-seg" role="radiogroup" aria-labelledby="fx-turing-channel-lbl">
+                  <button type="button" class="fx-jb-tool-mode-btn on is-active" data-turing-channel="auto" aria-pressed="true">自动</button>
+                  <button type="button" class="fx-jb-tool-mode-btn" data-turing-channel="normal" aria-pressed="false">普通渠道</button>
+                  <button type="button" class="fx-jb-tool-mode-btn" data-turing-channel="vertex" aria-pressed="false">V 渠道</button>
+                </div>
+                <div class="fx-jb-tool-mode-hint" id="fx-turing-channel-hint"></div>
+              </div>
+              <div class="fx-set-row" id="fx-turing-jb-row">
+                <div class="lbl"><b>加强破限</b><span class="fx-set-sub" id="fx-turing-jb-subtitle"></span></div>
+                <div class="ctl"><label class="fx-toggle"><input type="checkbox" id="fx-api-turing-jb-enhance"><span class="fx-slider"></span></label></div>
+              </div>
+              <div class="fx-jb-empty-hint" id="fx-turing-jb-empty-hint" hidden>当前渠道未配置额外破限条目，开启暂不会附加内容</div>
+            </div>
           </div>
           <div class="fx-set-sub-branch">
-            <div class="fx-set-row"><div class="lbl"><b>加强破限</b><small>防路由并降低严格审查渠道下的空回与拦截概率，直连无审查渠道可按需关闭</small></div><div class="ctl"><label class="fx-toggle"><input type="checkbox" id="fx-cfg-jbenhance" checked><span class="fx-slider"></span></label></div></div>
-            <div class="fx-set-sub-group" id="fx-jb-options" data-sub-label="加强破限选项">
-              <div class="fx-set-row"><div class="lbl"><b>随机扰动</b><small>在提示词中插入随机注释并微调空白排版</small></div><div class="ctl"><label class="fx-toggle"><input type="checkbox" id="fx-cfg-jb-random-perturb" checked><span class="fx-slider"></span></label></div></div>
+            <div class="fx-set-row"><div class="lbl"><b>防路由混淆</b><small>发送前做轻量混淆处理，减少严格渠道的拦截与空回；直连渠道可按需关闭</small></div><div class="ctl"><label class="fx-toggle"><input type="checkbox" id="fx-cfg-jbenhance" checked><span class="fx-slider"></span></label></div></div>
+            <div class="fx-set-sub-group" id="fx-jb-options" data-sub-label="防路由混淆选项">
+              <div class="fx-set-row"><div class="lbl"><b>随机扰动</b><small>插入随机注释并微调排版与采样参数</small></div><div class="ctl"><label class="fx-toggle"><input type="checkbox" id="fx-cfg-jb-random-perturb" checked><span class="fx-slider"></span></label></div></div>
               <div class="fx-set-row"><div class="lbl"><b>关键词替换</b><small>发送前拆分并转换以下词条，收到回复后自动还原</small><details class="fx-jb-wordlist" id="fx-jb-wordlist"></details></div><div class="ctl"><label class="fx-toggle"><input type="checkbox" id="fx-cfg-jb-keyword-replace" checked><span class="fx-slider"></span></label></div></div>
+              <div class="fx-jb-empty-hint" id="fx-jb-empty-hint" hidden>未开启任何处理项，当前不会修改发送内容</div>
             </div>
           </div>
         </div>

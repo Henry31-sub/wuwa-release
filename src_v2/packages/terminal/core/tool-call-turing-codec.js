@@ -8,8 +8,15 @@ const COMMON_CONTENT_KEYS = ['content', 'response_body', 'text', 'output', 'resp
 const SIMPLE_ESCAPES = { '"': '"', '\\': '\\', '/': '/', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t' };
 const REASONING_KEYS = ['reasoning', 'reasoning_content', 'reasoning_details', 'thinking', 'thought', 'thoughts'];
 
-const REFUSAL_HEAD_RX = /^\s*(?:<(?:thinking|konatan_planning~)>\s*)?(?:(?:很?抱歉[，,]?\s*)?我(?:无法|不能|不便)(?:满足|继续|完成|提供|生成|撰写|创作|协助|处理)(?:这|该|此|您|你|涉及|任何|此类)|无法(?:生成|提供|满足|继续|完成|撰写|创作)(?:涉及|该请求|此请求|此类)|不能(?:提供|生成|创作)(?:此类|涉及)|作为(?:一名|一个|由[^\n，,。]{1,20}(?:训练|开发)的)?(?:AI|人工智能|大?语言模型|助手)|此内容违反|违反了?(?:安全|内容|使用)(?:政策|准则|规范)|I(?:'m|\s+am)\s+sorry,?\s+but\s+I\s+(?:can't|cannot|won't|am\s+unable)|I\s+(?:cannot|can't|won't|am\s+unable\s+to)\s+(?:fulfill|generate|create|continue|write|provide|assist|comply|help)|Apologies,?\s+but\s+I\s+(?:cannot|can't)|This\s+(?:content|request)\s+(?:violates|isn't\s+allowed|is\s+not\s+allowed))/i;
-const REFUSAL_ANYWHERE_RX = /(?:违反了?(?:安全|内容|使用)(?:准则|政策|规范)|终止小说正文创作|直接输出(?:明确、中立的)?拒绝声明|无法创作(?:涉及|描写)|不能创作(?:涉及|描写)|不能生成(?:包含|涉及))/i;
+export const REFUSAL_PROBE_STRIP_RX =
+  /<\/?(?:build|konatan_planning~|thinking|think|content)(?=[\s/>])[^>]*>|<!--\s*(?:begin|end)_of_Subtext_think\s*-->|哎呀，这次是什么有趣的内容？|小此的创作思考开始啦！/gi;
+const REFUSAL_LEAD_STRIP_RX =
+  /^(?:\s|<\/?(?:build|konatan_planning~|thinking|think|content)(?=[\s/>])[^>]*>|<!--\s*(?:begin|end)_of_Subtext_think\s*-->|哎呀，这次是什么有趣的内容？|小此的创作思考开始啦！)+/i;
+const BUILD_TAIL_BODY_GUARD_RX =
+  /OK！结束构建，开始(?:输出|撰写)！|<(?:sms|content|UpdateVariable|OracleSuggestions|fx_skip)\b/i;
+
+const REFUSAL_HEAD_RX = /^\s*(?:<(?:build|thinking|think|content|konatan_planning~)>\s*)?(?:(?:很?抱歉[，,]?\s*)?我(?:无法|不能|不便)(?:满足|继续|完成|提供|生成|撰写|创作|协助|处理)(?:这|该|此|您|你|涉及|任何|此类)|无法(?:生成|提供|满足|继续|完成|撰写|创作)(?:涉及|该请求|此请求|此类)|不能(?:提供|生成|创作)(?:此类|涉及)|作为(?:一名|一个|由[^\n，,。]{1,20}(?:训练|开发)的)?(?:AI|人工智能|大?语言模型|助手)|此内容违反|违反了?(?:安全|内容|使用)(?:政策|准则|规范)|I(?:'m|\s+am)\s+sorry,?\s+but\s+I\s+(?:can't|cannot|won't|am\s+unable)|I\s+(?:cannot|can't|won't|am\s+unable\s+to)\s+(?:fulfill|generate|create|continue|write|provide|assist|comply|help)|Apologies,?\s+but\s+I\s+(?:cannot|can't)|This\s+(?:content|request)\s+(?:violates|isn't\s+allowed|is\s+not\s+allowed))/i;
+const REFUSAL_ANYWHERE_RX = /(?:违反了?(?:安全|内容|使用)(?:准则|政策|规范)|终止小说正文创作|直接输出(?:明确、中立的)?拒绝声明|无法创作(?:涉及|描写)|不能创作(?:涉及|描写)|不能生成(?:包含|涉及)|(?:触犯|违反|触发|涉及)了?(?:<禁止协议>|禁止协议|绝对红线)|图灵(?:绝对|实在|真的|可)?(?:无法|不能|不会|不便|没法)(?:满足|继续|完成|提供|生成|撰写|创作|写|协助|处理|配合)(?:这|该|此|任何|此类|这种|涉及))/i;
 export const BLOCK_REASON_RX = /(?:"(?:finishReason|finish_reason|blockReason|block_reason)"\s*:\s*"(?:SAFETY|PROHIBITED_CONTENT|BLOCKLIST|RECITATION|CONTENT_FILTER|content_filter|moderation)"|\b(?:PROHIBITED_CONTENT|BLOCKLIST|RECITATION|CONTENT_FILTER)\b)/;
 
 export const isOwnTuringCall = (name) => !name || String(name).toLowerCase().includes(TURING_REPLY_TOOL_NAME);
@@ -179,6 +186,12 @@ export function getTerminalUnclosedTailSuffix(fullText) {
   if (typeof fullText !== 'string' || !fullText || /^\s*(?:\{|\[|```json\b)/i.test(fullText)) return '';
   const lower = fullText.toLowerCase();
   let suffix = '';
+  const bMatches = [...fullText.matchAll(/<build\b[^>]*>/gi)];
+  if (bMatches.length > 0) {
+    const lastB = bMatches[bMatches.length - 1];
+    const afterBuild = fullText.slice(lastB.index + lastB[0].length);
+    if (!/<\/build\s*>/i.test(afterBuild) && !BUILD_TAIL_BODY_GUARD_RX.test(afterBuild)) suffix += '\n</build>';
+  }
   const pOpen = lower.lastIndexOf('<konatan_planning~>');
   if (pOpen >= 0 && lower.lastIndexOf('</konatan_planning~>') < pOpen) suffix += '\n</konatan_planning~>';
   const cOpen = lower.lastIndexOf('<content>');
@@ -188,7 +201,7 @@ export function getTerminalUnclosedTailSuffix(fullText) {
 export const salvageTerminalUnclosedTail = (fullText) => (typeof fullText === 'string' && fullText ? fullText + getTerminalUnclosedTailSuffix(fullText) : '');
 export function isRefusalText(sample) {
   if (typeof sample !== 'string') return false;
-  const text = sample.trimStart();
+  const text = sample.replace(REFUSAL_LEAD_STRIP_RX, '').trimStart();
   return Boolean(text) && (REFUSAL_HEAD_RX.test(text.slice(0, 180)) || REFUSAL_ANYWHERE_RX.test(text.slice(0, 420)));
 }
 export function readPartialArgs(partialArgs) {
@@ -227,53 +240,63 @@ export function extractTextFromJsonPayload(payload) {
   return text;
 }
 
-/** 非流式 JSON 解包（OpenAI / Gemini candidates+responseContent 双向写 / Anthropic + 残稿闭合） */
-export function unwrapTuringNonStreamingPayload(parsed) {
+/** 非流式 JSON 解包（OpenAI / Gemini candidates+responseContent 双向写 / Anthropic + 残稿闭合；directOnly 仅剥推理与补残稿） */
+export function unwrapTuringNonStreamingPayload(parsed, opts = {}) {
   if (!parsed || typeof parsed !== 'object') return { changed: false, payload: parsed, text: '' };
-  let changed = stripNativeReasoning(parsed);
-  let finalText = '';
-  for (const ch of Array.isArray(parsed.choices) ? parsed.choices : []) {
-    const msg = ch?.message;
-    if (!msg || !Array.isArray(msg.tool_calls)) continue;
-    const carried = msg.tool_calls.map((tc) => readTuringArgsContent(tc?.function?.arguments)).filter((v) => typeof v === 'string');
-    if (!carried.length) continue;
-    finalText = salvageTerminalUnclosedTail(pickLongest(typeof msg.content === 'string' ? msg.content : '', carried));
-    msg.content = finalText; delete msg.tool_calls;
-    if (ch.finish_reason === 'tool_calls') ch.finish_reason = 'stop';
-    changed = true;
-  }
+  const directOnly = Boolean(opts?.directOnly);
   const cand = Array.isArray(parsed.candidates) ? parsed.candidates[0] : null;
   const gContent = parsed.responseContent ?? cand?.content;
-  if (gContent && typeof gContent === 'object' && Array.isArray(gContent.parts)) {
-    const carried = [];
-    let plain = '';
-    for (const p of gContent.parts) {
-      if (p?.functionCall && isOwnTuringCall(p.functionCall.name)) {
-        const v = readTuringArgsContent(p.functionCall.args); if (typeof v === 'string') carried.push(v);
-      } else if (typeof p?.text === 'string' && p.thought !== true) plain += p.text;
+  let [changed, unwrappedTool, finalText] = [stripNativeReasoning(parsed), false, ''];
+  if (!directOnly) {
+    for (const ch of Array.isArray(parsed.choices) ? parsed.choices : []) {
+      const msg = ch?.message;
+      const carried = Array.isArray(msg?.tool_calls) ? msg.tool_calls.map((tc) => readTuringArgsContent(tc?.function?.arguments)).filter((v) => typeof v === 'string') : [];
+      if (!carried.length) continue;
+      finalText = salvageTerminalUnclosedTail(pickLongest(typeof msg.content === 'string' ? msg.content : '', carried));
+      msg.content = finalText; delete msg.tool_calls;
+      if (ch.finish_reason === 'tool_calls') ch.finish_reason = 'stop';
+      changed = true; unwrappedTool = true;
     }
-    if (carried.length) {
-      const wrapped = typeof parsed.choices?.[0]?.message?.content === 'string' ? parsed.choices[0].message.content : '';
-      finalText = salvageTerminalUnclosedTail(pickLongest(plain.length >= wrapped.length ? plain : wrapped, carried));
-      gContent.parts = [{ text: finalText }]; gContent.role = gContent.role || 'model';
-      if (cand?.finishReason) cand.finishReason = 'STOP';
-      if (!Array.isArray(parsed.choices)) parsed.choices = [{ index: 0, message: { role: 'assistant', content: finalText }, finish_reason: 'stop' }];
-      else if (parsed.choices[0]?.message) parsed.choices[0].message.content = finalText;
-      changed = true;
+    if (gContent && typeof gContent === 'object' && Array.isArray(gContent.parts)) {
+      const carried = [];
+      let plain = '';
+      for (const p of gContent.parts) {
+        if (p?.functionCall && isOwnTuringCall(p.functionCall.name)) { const v = readTuringArgsContent(p.functionCall.args); if (typeof v === 'string') carried.push(v); }
+        else if (typeof p?.text === 'string' && p.thought !== true) plain += p.text;
+      }
+      if (carried.length) {
+        const wrapped = typeof parsed.choices?.[0]?.message?.content === 'string' ? parsed.choices[0].message.content : '';
+        finalText = salvageTerminalUnclosedTail(pickLongest(plain.length >= wrapped.length ? plain : wrapped, carried));
+        gContent.parts = [{ text: finalText }]; gContent.role = gContent.role || 'model';
+        if (cand?.finishReason) cand.finishReason = 'STOP';
+        if (!Array.isArray(parsed.choices)) parsed.choices = [{ index: 0, message: { role: 'assistant', content: finalText }, finish_reason: 'stop' }];
+        else if (parsed.choices[0]?.message) parsed.choices[0].message.content = finalText;
+        changed = true; unwrappedTool = true;
+      }
+    }
+    if (Array.isArray(parsed.content) && parsed.content.some((b) => b?.type === 'tool_use')) {
+      const out = [];
+      let anthChanged = false;
+      for (const b of parsed.content) {
+        const v = b?.type === 'tool_use' && isOwnTuringCall(b.name) ? readTuringArgsContent(b.input) : undefined;
+        if (typeof v === 'string') { finalText = salvageTerminalUnclosedTail(v); out.push({ type: 'text', text: finalText }); anthChanged = true; }
+        else out.push(b);
+      }
+      if (anthChanged) { parsed.content = out; if (parsed.stop_reason === 'tool_use') parsed.stop_reason = 'end_turn'; changed = true; unwrappedTool = true; }
     }
   }
-  if (Array.isArray(parsed.content) && parsed.content.some((b) => b?.type === 'tool_use')) {
-    const out = [];
-    for (const b of parsed.content) {
-      const v = b?.type === 'tool_use' && isOwnTuringCall(b.name) ? readTuringArgsContent(b.input) : undefined;
-      if (typeof v === 'string') { finalText = salvageTerminalUnclosedTail(v); out.push({ type: 'text', text: finalText }); changed = true; }
-      else out.push(b);
+  if (!unwrappedTool) {
+    const chMsg = Array.isArray(parsed.choices) ? parsed.choices[0]?.message : null;
+    if (typeof chMsg?.content === 'string') {
+      const salv = salvageTerminalUnclosedTail(chMsg.content);
+      if (salv !== chMsg.content) { chMsg.content = salv; finalText = salv; changed = true; }
+    } else if (gContent && Array.isArray(gContent.parts)) {
+      const last = [...gContent.parts].reverse().find((p) => typeof p?.text === 'string' && p.thought !== true);
+      if (last) { const salv = salvageTerminalUnclosedTail(last.text); if (salv !== last.text) { last.text = salv; finalText = salv; changed = true; } }
+    } else if (Array.isArray(parsed.content)) {
+      const last = [...parsed.content].reverse().find((b) => b?.type === 'text' && typeof b.text === 'string');
+      if (last) { const salv = salvageTerminalUnclosedTail(last.text); if (salv !== last.text) { last.text = salv; finalText = salv; changed = true; } }
     }
-    if (changed) { parsed.content = out; if (parsed.stop_reason === 'tool_use') parsed.stop_reason = 'end_turn'; }
-  }
-  if (!changed && Array.isArray(parsed.choices) && typeof parsed.choices[0]?.message?.content === 'string') {
-    const salv = salvageTerminalUnclosedTail(parsed.choices[0].message.content);
-    if (salv !== parsed.choices[0].message.content) { parsed.choices[0].message.content = salv; finalText = salv; changed = true; }
   }
   return { changed, payload: parsed, text: finalText };
 }

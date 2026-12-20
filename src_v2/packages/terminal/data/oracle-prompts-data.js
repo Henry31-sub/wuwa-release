@@ -42,7 +42,7 @@ export const ORACLE_PERSONAS = [
     triggerKeywords: '',
     greeting:
       '点下方按钮检查剧情偏移或变量对错，也可以直接在输入框里聊最近剧情、让神鱼帮忙改变量或切章节。',
-    voice: '',
+    voice: '使用客观平实的中文直接回答，不使用幕后助手或角色扮演口吻。',
   },
   {
     id: 'custom',

@@ -154,6 +154,7 @@ export function createRadioAutoBgm(opts = {}) {
         injects: [],
         _wuwa_preset_meta: payload._wuwa_preset_meta,
         shouldStream: false,
+        lockStream: true,
         shouldSilence: true,
         customApi: buildCustomApiOption(),
         generateRawFn: typeof opts.generateRawFn === 'function' ? opts.generateRawFn : undefined,

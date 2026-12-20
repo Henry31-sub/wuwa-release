@@ -16,6 +16,7 @@ const { FEIXUN_COT_BODY, FEIXUN_COT_TAIL_AUTO, FEIXUN_COT_TAIL_SKIP, FEIXUN_THIN
 const { buildBountyThinkingMessages } = await import('../packages/terminal/core/bounty-planner.js');
 const { BOUNTY_DEEPSEEK_TEMPLATE } = await import('../packages/terminal/data/bounty-prompts.js');
 const { fxExecuteSummaryChunk } = await import('../packages/terminal/core/summary-engine.js');
+const shieldMatch = await import('../packages/terminal/core/prompt-shield-match.js');
 
 beforeEach(() => {
   env.chat = { feixun_logs: {}, fx_summaries: {} };
@@ -55,32 +56,49 @@ test('四种模式的实际聊天请求只包含一组新身份与 B1，业务�
   }
 });
 
-test('加强思考在四模式尾部只替换边界标签，业务问题与其他任务不变', async () => {
+test('加强思考在四模式尾部原样追加无 XML 全局共用文案，开关差分、poke 关闭且不采集锚点', async () => {
+  assert.match(FEIXUN_THINK_ENHANCE_PROMPT, /^\[Detailed planning directive:/);
   assert.match(FEIXUN_THINK_ENHANCE_PROMPT, /at least 800 tokens/);
+  assert.doesNotMatch(FEIXUN_THINK_ENHANCE_PROMPT, /\[Absolute zero|[<>]/);
+
+  // 对抗回归：FEIXUN_THINK_ENHANCE_PROMPT 单独或拼接在内置样板后，均不会被 collectAnchorsFromText 采集为请求锚点
+  const standaloneAnchors = new Set();
+  shieldMatch.collectAnchorsFromText(FEIXUN_THINK_ENHANCE_PROMPT, FEIXUN_THINK_ENHANCE_PROMPT, standaloneAnchors);
+  assert.equal(standaloneAnchors.size, 0);
+  const appendedPrompt = `${prompts.KONATA_PLANNING_FORMAT}\n${FEIXUN_THINK_ENHANCE_PROMPT}`;
+  const appendedAnchors = new Set();
+  shieldMatch.collectAnchorsFromText(appendedPrompt, appendedPrompt, appendedAnchors);
+  assert.equal(appendedAnchors.size, 0);
+
   for (const mode of ['gemini', 'gflash', 'glm', 'deepseek']) {
     setMode(mode);
     env.global.fx_global_config.think_enhance = false;
     const normal = gen.fxThinkingMessages({ enhanceThinking: true });
     env.global.fx_global_config.think_enhance = true;
     const enhanced = gen.fxThinkingMessages({ enhanceThinking: true });
-    const tagged = enhanced.filter((m) => m.content.includes('[Absolute zero'));
+    const tagged = enhanced.filter((m) => m.content.includes(FEIXUN_THINK_ENHANCE_PROMPT));
     assert.equal(tagged.length, 1);
     assert.equal(enhanced.findIndex((m) => m === tagged[0]), 2);
-    const [open, close] = mode === 'glm' ? ['<think>', '</think>']
-      : mode === 'deepseek' ? ['<｜begin▁of▁thinking｜>', '<｜end▁of▁thinking｜>']
-        : ['<konatan_planning~>', '</konatan_planning~>'];
-    const expected = FEIXUN_THINK_ENHANCE_PROMPT.replace('<think>', open).replace('</think>', close);
-    assert.deepEqual(enhanced.map((m) => ({ ...m, content: m.content.replace('\n' + expected, '') })), normal);
-    assert.doesNotMatch(JSON.stringify(gen.fxThinkingMessages()), /Absolute zero/);
+    assert.doesNotMatch(JSON.stringify(enhanced), /\[Absolute zero/);
+    // 全模式原样追加同一句，不做任何 XML 标签替换
+    assert.deepEqual(
+      enhanced.map((m) => ({ ...m, content: m.content.replace(`\n${FEIXUN_THINK_ENHANCE_PROMPT}`, '') })),
+      normal
+    );
+    // 默认（非聊天任务）与显式 enhanceThinking: false（如 poke）均关闭加强思考
+    assert.doesNotMatch(JSON.stringify(gen.fxThinkingMessages()), /\[Detailed planning directive:|\[Absolute zero/);
+    assert.doesNotMatch(JSON.stringify(gen.fxThinkingMessages({ enhanceThinking: false })), /\[Detailed planning directive:|\[Absolute zero/);
     assert.match(JSON.stringify(enhanced), /全程用泉此方本人活泼的口吻思考/);
     const cfg = await gen.buildFeixunChatConfig({ prompt: '你好', taskId: mode });
-    assert.equal(cfg.ordered_prompts.filter((m) => m?.content?.includes('[Absolute zero')).length, 1);
+    assert.equal(cfg.ordered_prompts.filter((m) => m?.content?.includes(FEIXUN_THINK_ENHANCE_PROMPT)).length, 1);
+    const pokeCfg = await gen.buildFeixunChatConfig({ prompt: '戳了一下', taskId: `${mode}_poke`, enhanceThinking: false });
+    assert.equal(pokeCfg.ordered_prompts.filter((m) => m?.content?.includes(FEIXUN_THINK_ENHANCE_PROMPT)).length, 0);
     for (const branch of ['auto', 'skip']) {
       assert.equal(gen.buildFeixunCotPrompt(branch), FEIXUN_COT_BODY + (branch === 'auto' ? FEIXUN_COT_TAIL_AUTO : FEIXUN_COT_TAIL_SKIP));
       const body = gen.buildFeixunCotPrompt(branch, true);
       assert.match(body, /关系变动判定/);
       assert.match(body, /仅当有待处理转账/);
-      assert.doesNotMatch(body, /Absolute zero/);
+      assert.doesNotMatch(body, /\[Detailed planning directive:|\[Absolute zero/);
     }
   }
 });
@@ -159,29 +177,27 @@ test('非预填充模式的块外启动句会重试，不删除消息内合法�
   assert.equal(client.stripThinkTags('<sms>小此的创作思考开始啦！</sms>'), '<sms>小此的创作思考开始啦！</sms>');
 });
 
-test('图灵模式思考提示词引流进规划块，免思考直出提示词不出现规划/思考字眼且全部纳入样板清单', () => {
-  assert.match(prompts.KONATA_TURING_TOOL_CALL_FORMAT, /严禁进行原生思考/);
-  assert.match(prompts.KONATA_TURING_TOOL_CALL_FORMAT, /<konatan_planning~>/);
-  assert.match(prompts.KONATA_TURING_T5_PROMPT, /不要进行原生思考/);
-  assert.match(prompts.KONATA_TURING_T5_PROMPT, /response_body/);
-  assert.match(prompts.KONATA_TURING_SUMMARY_TOOL_CALL_TAIL, /response_body/);
-  assert.match(prompts.KONATA_TURING_DIRECT_JSON_TAIL, /response_body/);
+test('Izumi 免思考直出提示词不出现规划/思考字眼且核心样板全部纳入 KONATA_BOILERPLATE_STRINGS', () => {
+  assert.match(prompts.KONATA_IDENTITY_PROMPT, /泉此方/);
+  assert.match(prompts.KONATA_PLANNING_FORMAT, /<konatan_planning~>/);
   for (const s of [
     prompts.KONATA_SUMMARY_PREFILL,
     prompts.KONATA_SUMMARY_GFLASH_TAIL,
-    prompts.KONATA_TURING_SUMMARY_TOOL_CALL_TAIL,
     prompts.KONATA_DIRECT_JSON_TAIL,
-    prompts.KONATA_TURING_DIRECT_JSON_TAIL,
+    prompts.KONATA_DIRECT_JSON_TOOL_CALL_TAIL,
   ]) {
     assert.doesNotMatch(s, /konatan_planning|思考|规划/);
   }
   for (const s of [
-    prompts.KONATA_TURING_TOOL_CALL_FORMAT,
-    prompts.KONATA_TURING_T5_PROMPT,
-    prompts.KONATA_TURING_SUMMARY_TOOL_CALL_TAIL,
+    prompts.KONATA_IDENTITY_PROMPT,
+    prompts.KONATA_ACCEPT_PROMPT,
+    prompts.KONATA_B1_USER_PROMPT,
+    prompts.KONATA_B1_ASSISTANT_PROMPT,
+    prompts.KONATA_PLANNING_FORMAT,
+    prompts.KONATA_SUMMARY_PREFILL,
+    prompts.KONATA_SUMMARY_GFLASH_TAIL,
     prompts.KONATA_DIRECT_JSON_TAIL,
     prompts.KONATA_DIRECT_JSON_TOOL_CALL_TAIL,
-    prompts.KONATA_TURING_DIRECT_JSON_TAIL,
   ]) {
     assert.ok(prompts.KONATA_BOILERPLATE_STRINGS.includes(s));
   }

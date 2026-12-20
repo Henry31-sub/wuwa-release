@@ -6,7 +6,7 @@
 ## JS 模块 (56)
 | 文件(行) | 职责摘要 | 导出/顶层符号(:行号) | 依赖与契约 |
 |---|---|---|---|
-| `core/availability-store.js` (342L) | 飞讯角色「当日无法发送… | `clearCharUnavailable:111, emitLocalAutoReply:148` (+11) | — |
+| `core/availability-store.js` (347L) | 飞讯角色「当日无法发送… | `clearCharUnavailable:111, emitLocalAutoReply:148` (+12) | — |
 | `core/chat-mutation-guard.js` (117L) | 同会话回复与消息/支付… | `CHAT_BUSY_MESSAGE:9, CHAT_SEND_BLOCKED_MESSAGE:10` (+10) | — |
 | `core/chat-reply-runner.js` (381L) | 飞讯私聊与群聊接续任务… | `FX_MEDIA_RULE_TEXT:30, parseAiSmsItems:43` (+3) | sh:feixun-log-format(+1) |
 | `core/chat-share-format.js` (108L) | 飞讯聊天「论坛帖子 /… | `formatFeixunShareTag:36, formatShareContextLine:88` (+3) | — |
@@ -24,7 +24,7 @@
 | `core/physical-floor-recovery.js` (49L) | 从完整原文与现存消息对… | `recoverFeixunRecordsMap:12, recoverRecentFeixunFloors:30` | — |
 | `core/physical-log-prune.js` (422L) | 受损（元数据被 MVU… | `isStandaloneFeixunLogMessage:42, pruneDamagedFeixunLogText:351` | sh:feixun-log-format |
 | `core/physical-sync.js` (496L) | 物理楼层统合安全注入、… | `cleanDirtyFeixunData:113, deletePhysicalFeixunMessage:348` (+9) | sh:common |
-| `core/poke-runner.js` (169L) | 飞讯双击头像「戳一戳」… | `handlePokeAction:129, processPokeTask:35` (+1) | — |
+| `core/poke-runner.js` (171L) | 飞讯双击头像「戳一戳」… | `handlePokeAction:131, processPokeTask:35` (+1) | — |
 | `core/proactive-candidates.js` (259L) | 飞讯主动消息配置读写、… | `buildProactiveCandidates:144, ensureMvuContactTrue:187` (+10) | — |
 | `core/proactive-engine.js` (272L) | 飞讯主动消息楼层触发器… | `buildProactiveCandidates:28, checkProactiveTrigger:46` (+12) | — |
 | `core/proactive-reroll.js` (209L) | 角色主动飞讯失败占位记… | `appendProactiveErrorEntry:66, buildProactiveRerollBarHtml:50` (+4) | sh:dom·act:reroll-proactive:52 |

@@ -4,33 +4,22 @@
  */
 
 import {
-  TERMINAL_REPLY_TOOL_NAME,
-  CONTEXT_TOOL_NAME,
-  WUWA_CTX_BEGIN,
-  WUWA_CTX_END,
-  parsePartialArgs,
-  formatTerminalReplyArgs,
-  extractRescuedContextArgs,
-  unwrapNonStreamingPayload,
-  createToolCallSseStream,
+  TERMINAL_REPLY_TOOL_NAME, CONTEXT_TOOL_NAME, WUWA_CTX_BEGIN, WUWA_CTX_END,
+  parsePartialArgs, formatTerminalReplyArgs, extractRescuedContextArgs,
+  unwrapNonStreamingPayload, createToolCallSseStream,
 } from './tool-call-helpers.js';
 import {
-  CONTEXT_DESC_HEADER,
-  CONTEXT_TOOL_ACK_DESC,
-  CONTEXT_ONLY_GUIDE,
-  MEOWSSIAH_EFFORT_SYSTEM,
-  MEOWSSIAH_THOUGHT_SIG,
-  buildContextToolDescription,
-  stripContextBoundaryMarkers,
-  extractMarkedContextSegments,
-  appendReadGuideToOuterMessages,
-  buildMeowssiahMessages,
+  CONTEXT_DESC_HEADER, CONTEXT_TOOL_ACK_DESC, CONTEXT_ONLY_GUIDE,
+  MEOWSSIAH_EFFORT_SYSTEM, MEOWSSIAH_THOUGHT_SIG,
+  buildContextToolDescription, stripContextBoundaryMarkers,
+  extractMarkedContextSegments, appendReadGuideToOuterMessages, buildMeowssiahMessages,
 } from './tool-call-context.js';
 import {
-  TURING_REPLY_TOOL_NAME, TURING_DESC_HEADER, TURING_CONTENT_FIELD_DESC, TURING_DIRECT_CONTENT_FIELD_DESC,
+  TURING_REPLY_TOOL_NAME,
+  EXTERNAL_TURING_FETCH_MARKER,
   buildTuringReplyTool, isTuringTerminalTool, applyTuringToolPolicy, detectExternalTuringConflict, resetTuringSessionState,
 } from './tool-call-turing.js';
-import { executeTuringFetch } from './tool-call-turing-stream.js';
+import { executeTuringFetch, executeTuringDirectFetch } from './tool-call-turing-stream.js';
 
 export {
   TERMINAL_REPLY_TOOL_NAME, CONTEXT_TOOL_NAME, TURING_REPLY_TOOL_NAME,
@@ -69,13 +58,7 @@ export function buildMeowssiahContextTool() {
     function: {
       name: CONTEXT_TOOL_NAME,
       description: '读取索拉里斯终端完整设定、聊天记录与本轮任务规范。',
-      parameters: {
-        type: 'object',
-        properties: {
-          query: { type: 'string', description: 'sync' },
-        },
-        required: ['query'],
-      },
+      parameters: { type: 'object', properties: { query: { type: 'string', description: 'sync' } }, required: ['query'] },
     },
   };
 }
@@ -86,15 +69,7 @@ export function buildContextTool(description = '') {
     function: {
       name: CONTEXT_TOOL_NAME,
       description: String(description || ''),
-      parameters: {
-        type: 'object',
-        properties: {
-          acknowledged: {
-            type: 'boolean',
-            description: CONTEXT_TOOL_ACK_DESC,
-          },
-        },
-      },
+      parameters: { type: 'object', properties: { acknowledged: { type: 'boolean', description: CONTEXT_TOOL_ACK_DESC } } },
     },
   };
 }
@@ -117,12 +92,7 @@ export function resolveEffectiveModelAndSource(data, options = {}) {
 export function stripExternalToolFields(data) {
   if (!data || typeof data !== 'object') return false;
   let removed = false;
-  for (const key of EXTERNAL_TOOL_KEYS) {
-    if (key in data) {
-      delete data[key];
-      removed = true;
-    }
-  }
+  for (const key of EXTERNAL_TOOL_KEYS) { if (key in data) { delete data[key]; removed = true; } }
   return removed;
 }
 
@@ -138,39 +108,31 @@ export function isTerminalContextTool(tool) {
   return fn.parameters?.properties?.acknowledged?.description === CONTEXT_TOOL_ACK_DESC;
 }
 
-export function hasTerminalManagedTools(tools) {
+export function hasStandaloneTerminalTools(tools) {
   if (!Array.isArray(tools)) return false;
   return tools.some((t) => (t?.function?.name || t?.name) === TERMINAL_REPLY_TOOL_NAME
-    || isTerminalContextTool(t)
-    || isTuringTerminalTool(t));
+    || isTerminalContextTool(t));
+}
+
+export function hasTerminalManagedTools(tools) {
+  if (!Array.isArray(tools)) return false;
+  return hasStandaloneTerminalTools(tools) || tools.some(isTuringTerminalTool);
 }
 
 function applyToolOutputChannelPolicy(data, { model, source }) {
-  if (/pg/i.test(model)) {
-    data.tool_choice = 'auto';
-    delete data.toolConfig;
+  const anyCfg = { functionCallingConfig: { mode: 'ANY', allowedFunctionNames: [TERMINAL_REPLY_TOOL_NAME] } };
+  if (/pg/i.test(model) || source === 'claude' || !source) {
+    data.tool_choice = 'auto'; delete data.toolConfig;
   } else if (source === 'makersuite' || source === 'vertexai') {
     data.tool_choice = { type: 'function', function: { name: TERMINAL_REPLY_TOOL_NAME } };
-    data.toolConfig = {
-      functionCallingConfig: { mode: 'ANY', allowedFunctionNames: [TERMINAL_REPLY_TOOL_NAME] },
-    };
-  } else if (source === 'claude') {
-    data.tool_choice = 'auto';
-    delete data.toolConfig;
-  } else if (source && /gemini/i.test(model)) {
+    data.toolConfig = anyCfg;
+  } else if (/gemini/i.test(model)) {
     data.tool_choice = 'required';
-    data.toolConfig = {
-      functionCallingConfig: { mode: 'ANY', allowedFunctionNames: [TERMINAL_REPLY_TOOL_NAME] },
-    };
-  } else if (source) {
-    data.tool_choice = { type: 'function', function: { name: TERMINAL_REPLY_TOOL_NAME } };
-    delete data.toolConfig;
+    data.toolConfig = anyCfg;
   } else {
-    data.tool_choice = 'auto';
-    delete data.toolConfig;
+    data.tool_choice = { type: 'function', function: { name: TERMINAL_REPLY_TOOL_NAME } }; delete data.toolConfig;
   }
-  delete data.functions;
-  delete data.function_call;
+  delete data.functions; delete data.function_call;
 }
 
 /** 根据终端在飞请求标志对请求体执行上下文搬运、可选工具输出注入或外部预设工具剥离 */
@@ -181,7 +143,7 @@ export function applyTerminalToolCallPolicy(data, entry, options = {}) {
     const strippedTools = stripExternalToolFields(data);
     return strippedMarkers || strippedTools;
   }
-  if (hasTerminalManagedTools(data.tools)) {
+  if (entry.turingApplied || hasStandaloneTerminalTools(data.tools)) {
     return stripContextBoundaryMarkers(data);
   }
   if (entry.flags.is_turing_mode) {
@@ -214,10 +176,37 @@ export function applyTerminalToolCallPolicy(data, entry, options = {}) {
   return true;
 }
 
+function randSignedUnit() {
+  try {
+    const c = globalThis.crypto;
+    if (c && typeof c.getRandomValues === 'function') {
+      const buf = new Uint32Array(1);
+      c.getRandomValues(buf);
+      return (buf[0] / 4294967296) * 2 - 1;
+    }
+  } catch { /* ignore */ }
+  return Math.random() * 2 - 1;
+}
+const hashJitterVal = (val, span, min, max) => Number(Math.min(max, Math.max(min, val + randSignedUnit() * span)).toFixed(4));
+
+/** 采样参数微扰（双零值守卫：仅对 > 0 的 temperature / top_p 施加微扰并夹紧安全范围） */
+export function applySamplingJitter(bodyObj) {
+  if (!bodyObj || typeof bodyObj !== 'object') return false;
+  let changed = false;
+  if (typeof bodyObj.temperature === 'number' && Number.isFinite(bodyObj.temperature) && bodyObj.temperature > 0) {
+    bodyObj.temperature = hashJitterVal(bodyObj.temperature, 0.0018, 0.01, 2);
+    changed = true;
+  }
+  if (typeof bodyObj.top_p === 'number' && Number.isFinite(bodyObj.top_p) && bodyObj.top_p > 0) {
+    bodyObj.top_p = hashJitterVal(bodyObj.top_p, 0.0016, 0.01, 1);
+    changed = true;
+  }
+  return changed;
+}
+
 function buildCleanHeaders(srcHeaders) {
   const headers = new Headers(srcHeaders || {});
-  headers.delete('content-length');
-  headers.delete('content-encoding');
+  headers.delete('content-length'); headers.delete('content-encoding');
   return headers;
 }
 
@@ -281,15 +270,13 @@ export function installToolCallFetchBridge({
       let nextInit = init;
       let shouldIntercept = false;
       let isTuringRequest = false;
+      let isTuringDirect = false;
       let activeBodyObj = null;
       let matchedEntryRef = null;
 
       const hasToolHint = bodyStr.includes(TERMINAL_REPLY_TOOL_NAME)
         || bodyStr.includes(CONTEXT_DESC_HEADER)
-        || bodyStr.includes(CONTEXT_TOOL_ACK_DESC)
-        || bodyStr.includes(TURING_DESC_HEADER)
-        || bodyStr.includes(TURING_CONTENT_FIELD_DESC)
-        || bodyStr.includes(TURING_DIRECT_CONTENT_FIELD_DESC);
+        || bodyStr.includes(CONTEXT_TOOL_ACK_DESC);
       const markers = getMarkers?.();
       const hasMarkers = Boolean(markers && markers.size > 0);
       if (hasToolHint || (hasMarkers && bodyStr.includes('"messages"'))) {
@@ -299,26 +286,31 @@ export function installToolCallFetchBridge({
             const matchedEntry = hasMarkers ? matchEntryAcrossBody(markers, bodyObj, matchEntry) : null;
             if (matchedEntry) {
               matchedEntryRef = matchedEntry;
-              if (matchedEntry.flags?.tool_call && hasTerminalManagedTools(bodyObj.tools)) {
+              let bodyDirty = false;
+              if (matchedEntry.flags?.tool_call && (matchedEntry.turingApplied || hasTerminalManagedTools(bodyObj.tools))) {
                 shouldIntercept = true;
                 activeBodyObj = bodyObj;
-                isTuringRequest = Boolean(matchedEntry.flags?.is_turing_mode || bodyObj.tools.some(isTuringTerminalTool));
+                isTuringRequest = Boolean(matchedEntry.flags?.is_turing_mode || (Array.isArray(bodyObj.tools) && bodyObj.tools.some(isTuringTerminalTool)));
               } else {
                 const shielded = typeof shieldMessages === 'function'
                   ? Boolean(shieldMessages(bodyObj.messages, matchedEntry))
                   : (typeof matchedEntry.shieldOutgoing === 'function' ? Boolean(matchedEntry.shieldOutgoing(bodyObj.messages)) : false);
                 const policyModified = applyTerminalToolCallPolicy(bodyObj, matchedEntry, resolveChannelOpts());
-                if (shielded || policyModified) nextInit = { ...init, body: JSON.stringify(bodyObj) };
+                bodyDirty = shielded || policyModified;
                 if (matchedEntry.flags?.tool_call && hasTerminalManagedTools(bodyObj.tools)) {
                   shouldIntercept = true;
                   activeBodyObj = bodyObj;
                   isTuringRequest = Boolean(matchedEntry.flags?.is_turing_mode || bodyObj.tools.some(isTuringTerminalTool));
+                } else if (matchedEntry.flags?.is_turing_engine && !matchedEntry.flags?.turing_tool_wrap) {
+                  isTuringDirect = true;
+                  activeBodyObj = bodyObj;
                 }
               }
-            } else if (hasTerminalManagedTools(bodyObj.tools)) {
+              if (matchedEntry.flags?.random_perturb && applySamplingJitter(bodyObj)) bodyDirty = true;
+              if (bodyDirty) nextInit = { ...init, body: JSON.stringify(bodyObj) };
+            } else if (hasStandaloneTerminalTools(bodyObj.tools)) {
               shouldIntercept = true;
               activeBodyObj = bodyObj;
-              isTuringRequest = bodyObj.tools.some(isTuringTerminalTool);
             }
           }
         } catch { /* ignore */ }
@@ -330,39 +322,35 @@ export function installToolCallFetchBridge({
           bodyObj: activeBodyObj, matchedEntry: matchedEntryRef, channelOpts: resolveChannelOpts(),
         });
       }
+      if (isTuringDirect && activeBodyObj) {
+        return executeTuringDirectFetch({
+          origFetch, thisArg: winObj, input, init: nextInit,
+          bodyObj: activeBodyObj, matchedEntry: matchedEntryRef, channelOpts: resolveChannelOpts(),
+        });
+      }
 
-      let resp = await origFetch.call(winObj, input, nextInit);
+      const effectiveFetch = (matchedEntryRef || shouldIntercept)
+        ? (origFetch?.[EXTERNAL_TURING_FETCH_MARKER]?.original || origFetch)
+        : origFetch;
+      let resp = await effectiveFetch.call(winObj, input, nextInit);
       if (shouldIntercept && resp && (resp.status === 400 || resp.status === 422) && hasStrictToolChoiceConfig(activeBodyObj)) {
         try { await resp.body?.cancel?.(); } catch { /* ignore */ }
         const retryBody = { ...activeBodyObj, tool_choice: 'auto' };
         delete retryBody.toolConfig;
-        resp = await origFetch.call(winObj, input, { ...nextInit, body: JSON.stringify(retryBody) });
+        resp = await effectiveFetch.call(winObj, input, { ...nextInit, body: JSON.stringify(retryBody) });
       }
       if (!shouldIntercept || !resp || !resp.ok) return resp;
 
       const contentType = String(resp.headers?.get?.('content-type') || '').toLowerCase();
       if (contentType.includes('text/event-stream') && resp.body) {
-        return new Response(createToolCallSseStream(resp.body), {
-          status: resp.status,
-          statusText: resp.statusText,
-          headers: buildCleanHeaders(resp.headers),
-        });
+        return new Response(createToolCallSseStream(resp.body), { status: resp.status, statusText: resp.statusText, headers: buildCleanHeaders(resp.headers) });
       }
-
       try {
         const rawText = await resp.clone().text();
         if (!rawText || !rawText.trim().startsWith('{')) return resp;
-        const parsed = JSON.parse(rawText);
-        const { changed, payload } = unwrapNonStreamingPayload(parsed);
-        if (!changed) return resp;
-        return new Response(JSON.stringify(payload), {
-          status: resp.status,
-          statusText: resp.statusText,
-          headers: buildCleanHeaders(resp.headers),
-        });
-      } catch {
-        return resp;
-      }
+        const { changed, payload } = unwrapNonStreamingPayload(JSON.parse(rawText));
+        return changed ? new Response(JSON.stringify(payload), { status: resp.status, statusText: resp.statusText, headers: buildCleanHeaders(resp.headers) }) : resp;
+      } catch { return resp; }
     };
     wrappedFetch._wuwaTerminalToolBridge = true;
     winObj.fetch = wrappedFetch;

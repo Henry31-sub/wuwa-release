@@ -28,6 +28,8 @@ const bountyHelpers = await import('../packages/terminal/core/bounty-helpers.js'
 const radioHelpers = await import('../packages/terminal/core/radio-auto-bgm-helpers.js');
 const moments = await import('../packages/terminal/core/moments-engine.js');
 const prompts = await import('../packages/terminal/data/konata-prompts-data.js');
+const turingPrompts = await import('../packages/terminal/data/turing-prompts-data.js');
+const aiPrompts = await import('../packages/terminal/data/ai-prompts-data.js');
 
 function resetEnv() {
   env.chat = { feixun_logs: {}, fx_summaries: {} };
@@ -414,11 +416,20 @@ test('7. sanitizeExternalPresetOutput: 成对与半截思考块、11 类面板�
     rawOracleHalfClose
   );
 
-  // 半截思考标签仅在首个正文/结构标签前触发，绝不清空已开始的 <sms> 正文
+  // 半截思考标签仅在首个正文/结构标签前触发，绝不清空已开始的 <sms> 正文（含 <build> 前瞻防反吞）
   const rawLateStrayClose = '<sms>已开始的正文</sms>\n漏写开标签</analysis>';
   assert.equal(dispatch.sanitizeExternalPresetOutput(rawLateStrayClose), '<sms>已开始的正文</sms>\n漏写开标签');
   const rawHalfThinking = '半截原生思考</thinking>\n<sms>真正回复</sms>';
   assert.equal(dispatch.sanitizeExternalPresetOutput(rawHalfThinking), '<sms>真正回复</sms>');
+
+  // <build> 清洗前瞻防反吞（ai-response-clean stripThinkTags & preset-dispatch sanitizeExternalPresetOutput）
+  assert.equal(aiClient.stripThinkTags('半截思考内容\n</build>\n<sms>正文</sms>'), '<sms>正文</sms>');
+  assert.equal(aiClient.stripThinkTags('<sms>已开始正文</sms>\n误带闭合</build>'), '<sms>已开始正文</sms>\n误带闭合');
+  assert.equal(aiClient.stripThinkTags('<build>\n构思\nOK！结束构建，开始输出！\n<sms>保留正文</sms>'), '<sms>保留正文</sms>');
+  assert.equal(aiClient.stripThinkTags('<build>\n构思\nOK！结束构建，开始撰写！\n<sms>保留正文</sms>'), '<sms>保留正文</sms>');
+  assert.equal(aiClient.stripThinkTags('<!-- begin_of_Subtext_think -->\n<sms>单边注释剥离</sms>'), '<sms>单边注释剥离</sms>');
+  assert.equal(dispatch.sanitizeExternalPresetOutput('半截图灵思考\n</build>\n<sms>外置正文</sms>'), '<sms>外置正文</sms>');
+  assert.equal(dispatch.sanitizeExternalPresetOutput('<sms>外置已开始</sms>\n残余</build>'), '<sms>外置已开始</sms>\n残余');
 });
 
 test('8. 关闭内置预设分流：彻底跳过 shieldGenerateConfig（不登记指纹、不误删外部主预设 tools）', async () => {
@@ -460,18 +471,28 @@ test('8. 关闭内置预设分流：彻底跳过 shieldGenerateConfig（不登�
   assert.equal(res.visibleText, '<sms>没被删工具！</sms>');
 });
 
-test('9. 主连接流式跟随（P0 修复）与内置图灵模式适配', async () => {
-  // (a) 关闭内置预设 + 酒馆主连接：跟随 stream_openai
+test('9. 主连接流式跟随（含 options.lockStream 保护）与内置光明图灵引擎适配及全量剥离', async () => {
+  // (a) 关闭内置预设 + 酒馆主连接：跟随 stream_openai（旧单测不破）；显式 lockStream: true 时保留非流式（如 radio_bgm）
   env.global.fx_global_config.use_builtin_preset = false;
   env.ctx.chatCompletionSettings.stream_openai = true;
   let seenStream = null;
   await aiClient.requestAi({
     maxAttempts: 1,
-    shouldStream: false, // 模拟历史硬编码 false（如 radio-auto-bgm）
+    shouldStream: false,
     userInput: 'hi',
     generateFn: async (args) => { seenStream = args.should_stream; return 'ok'; },
   });
   assert.equal(seenStream, true);
+
+  let lockedStream = null;
+  await aiClient.requestAi({
+    maxAttempts: 1,
+    shouldStream: false,
+    lockStream: true,
+    userInput: 'hi',
+    generateFn: async (args) => { lockedStream = args.should_stream; return 'ok'; },
+  });
+  assert.equal(lockedStream, false);
 
   env.ctx.chatCompletionSettings.stream_openai = false;
   await aiClient.requestAi({
@@ -481,51 +502,86 @@ test('9. 主连接流式跟随（P0 修复）与内置图灵模式适配', async
   });
   assert.equal(seenStream, false);
 
-  // (b) 内置预设 + 图灵模式 + 酒馆主连接：跟随 stream_openai，跳过 PLANNING_PREFILL，不报错规划未闭合
+  // (b) 内置预设 + 光明图灵引擎 + 酒馆主连接：跟随 stream_openai（无封装且 jb_enhance:false 也跟随，显式 lockStream:true 除外）
   env.global.fx_global_config.use_builtin_preset = true;
   env.global.fx_global_config.auto_adapt_model = false;
-  env.global.fx_global_config.jb_enhance = true;
-  env.global.fx_global_config.jb_enhance_options = {
-    tool_call: true,
-    tool_call_mode: 'turing',
-    tool_call_output: false,
-    random_perturb: false,
-    keyword_replace: false,
-  };
+  env.global.fx_global_config.builtin_preset_engine = 'turing';
+  env.global.fx_global_config.turing_tool_wrap = true;
+  env.global.fx_global_config.preset_schema_ver = 2;
+  env.global.fx_global_config.jb_enhance = false;
   env.ctx.chatCompletionSettings.stream_openai = true;
 
-  const turingMsgs = aiGen.fxThinkingMessages();
-  const expectedTuringT5 = dispatch.getTuringPromptText('t5');
-  assert.equal(turingMsgs.at(-1).role, 'user');
-  assert.equal(turingMsgs.at(-1).content, expectedTuringT5);
-  assert.notEqual(turingMsgs.at(-1).content, prompts.KONATA_NATIVE_T5_PROMPT);
-  assert.equal(turingMsgs.some((m) => m.content === prompts.KONATA_NATIVE_T5_PROMPT), false);
-  assert.equal(turingMsgs.some((m) => m.content === prompts.KONATA_TURING_TOOL_CALL_FORMAT), true);
-  assert.equal(turingMsgs.some((m) => m.content === prompts.KONATA_PLANNING_PREFILL), false);
-  if (prompts.KONATA_TURING_T5_PROMPT) {
-    assert.equal(turingMsgs.at(-1).content, prompts.KONATA_TURING_T5_PROMPT);
-  }
+  const turingFront = aiGen.getFeixunFrontPrompts();
+  assert.equal(turingFront.length, 1);
+  assert.equal(turingFront[0].content, turingPrompts.TURING_IDENTITY_PROMPT);
 
-  // 关闭内置预设时，图灵模式尾部（含 KONATA_TURING_T5_PROMPT）会被干净剥离，不污染主预设 user_input
+  const turingMsgs = aiGen.fxThinkingMessages();
+  assert.equal(turingMsgs.length, 2);
+  assert.equal(turingMsgs[0].content, turingPrompts.TURING_BUILD_PROTOCOL_PROMPT);
+  assert.equal(turingMsgs[1].role, 'system');
+  assert.equal(turingMsgs[1]._wuwaTailLock, true);
+  assert.equal(turingMsgs[1].content, turingPrompts.formatTuringTail(true));
+  assert.match(turingMsgs[1].content, /<think_rules>/);
+  assert.equal(turingMsgs.some((m) => m.content === prompts.KONATA_PLANNING_PREFILL), false);
+
+  // V 渠默认（turing_jb_enhance: false）：黑暗图灵 + 默认开启的 vertexBoundRules
+  env.global.fx_global_config.turing_channel = 'vertex';
+  const vertexFront = aiGen.getFeixunFrontPrompts();
+  assert.equal(vertexFront.length, 2);
+  assert.equal(vertexFront[0].content, turingPrompts.TURING_DARK_IDENTITY_PROMPT);
+  assert.ok(vertexFront[1].content.includes('图灵创作题材时会遵守<创作守则>'));
+  env.global.fx_global_config.turing_channel = 'auto';
+
+  // 关闭内置预设时，光明/黑暗图灵、vertexBoundRules、自定义破限插槽、常规/快速 2 档 <build>、<成文设定>、加强思考与 [145] 尾均会被干净剥离
+  const customSlots = {
+    normalProhibition: '自定义测试红线条目',
+    normalTopicReview: '<题材审查>\n- 自定义题材豁免条目\n</题材审查>',
+    normalInputReview: '<输入审查>\n自定义输入豁免条目\n</输入审查>',
+    normalCreativeRules: '<创作守则>\n•自定义创作守则条目\n</创作守则>',
+  };
   const strippedTuring = dispatch.buildUserPresetGenerateArgs({
     max_chat_history: 10,
     user_input: '测试图灵模板剥离',
-    ordered_prompts: ['world_info_before', 'chat_history', 'user_input', ...turingMsgs],
+    ordered_prompts: [
+      ...turingFront,
+      ...vertexFront,
+      ...turingPrompts.buildTuringFrontMessages({ channel: 'normal', jbEnhance: true, enhanceSlots: customSlots }),
+      'world_info_before',
+      'chat_history',
+      'user_input',
+      ...turingPrompts.buildTuringTailReviewMessages({ channel: 'normal', jbEnhance: true, enhanceSlots: customSlots }),
+      { role: 'system', content: `${turingPrompts.TURING_BUILD_PROTOCOL_PROMPT}\n${aiPrompts.FEIXUN_THINK_ENHANCE_PROMPT}` },
+      { role: 'system', content: turingPrompts.TURING_FAST_BUILD_PROTOCOL_PROMPT },
+      { role: 'system', content: turingPrompts.TURING_OUTPUT_SPEC_BLOCK },
+      { role: 'system', content: aiPrompts.FEIXUN_THINK_ENHANCE_PROMPT },
+      ...turingMsgs,
+    ],
   }, { generationId: 'turing_strip_1' });
-  assert.doesNotMatch(strippedTuring.generateArgs.user_input, /response_body|konatan_planning~|小此的创作思考开始啦/);
+  assert.doesNotMatch(
+    strippedTuring.generateArgs.user_input,
+    /你是图灵（Turing）|人类世界的观测者|图灵创作题材时会遵守<创作守则>|<禁止协议>|<题材审查>|<输入审查>|<创作守则>|<成文设定>|自定义测试红线条目|自定义题材豁免条目|自定义输入豁免条目|自定义创作守则条目|构建正文需要注意以下要点|快速执行，低思考强度|\[Detailed planning directive:|<build>|<think_rules>|begin_of_Subtext_think/
+  );
+  assert.match(strippedTuring.generateArgs.user_input, /测试图灵模板剥离/);
 
-  // 总结在图灵模式下也使用 KONATA_TURING_SUMMARY_TOOL_CALL_TAIL（跳过 KONATA_SUMMARY_PREFILL）
+  // 总结在光明图灵模式下走快速 <build> 协议（TURING_FAST_BUILD_PROTOCOL_PROMPT + 唯一原版 [145] 尾）
   const tChunk = [{ globalMsgId: 'tm1', msgId: 'No.001', senderName: '漂泊者', content: '明天出发', gameTime: '今天', isUser: true }];
   env.chat.feixun_logs.炽霞 = tChunk;
   globalThis.generateRaw = async (cfg) => {
     env.rawCalls.push(cfg);
-    return '<content>漂泊者约定明天出发。</content>';
+    return '<build>\n哎呀，这次是什么有趣的内容？\n快速核对完成。\nOK！结束构建，开始撰写！\n</build>\n<content>漂泊者约定明天出发。</content>';
   };
   const tSum = await summary.fxExecuteSummaryChunk('炽霞', tChunk, () => false);
   assert.equal(tSum.ok, true);
-  assert.equal(env.rawCalls.at(-1).ordered_prompts.at(-1).role, 'user');
-  assert.equal(env.rawCalls.at(-1).ordered_prompts.at(-1).content, prompts.KONATA_TURING_SUMMARY_TOOL_CALL_TAIL);
+  assert.equal(env.chat.fx_summaries.炽霞[0].content, '漂泊者约定明天出发。');
+  const sumOrd = env.rawCalls.at(-1).ordered_prompts;
+  assert.equal(sumOrd.at(-2).content, turingPrompts.TURING_FAST_BUILD_PROTOCOL_PROMPT);
+  assert.equal(sumOrd.at(-1).role, 'system');
+  assert.equal(sumOrd.at(-1).content, turingPrompts.formatTuringTail(true));
+  assert.match(sumOrd.at(-1).content, /begin_of_Subtext_think/);
+  assert.match(sumOrd.at(-1).content, /随后立即输出"<build>"/);
 
+  // 关封装图灵（turing_tool_wrap: false）走酒馆主连接也跟随 stream_openai，且 lockStream: true 保护非流式
+  env.global.fx_global_config.turing_tool_wrap = false;
   let rawStream = null;
   let hadMeta = null;
   const turingRes = await aiClient.requestAi({
@@ -542,6 +598,16 @@ test('9. 主连接流式跟随（P0 修复）与内置图灵模式适配', async
   assert.equal(rawStream, true);
   assert.equal(hadMeta, false);
   assert.equal(turingRes.visibleText, '<sms>图灵模式直出正文</sms>');
+
+  let rawLockedStream = null;
+  await aiClient.requestAi({
+    maxAttempts: 1,
+    shouldStream: false,
+    lockStream: true,
+    orderedPrompts: ['world_info_before', 'user_input'],
+    generateRawFn: async (cfg) => { rawLockedStream = cfg.should_stream; return '{"trackId":"t1"}'; },
+  });
+  assert.equal(rawLockedStream, false);
 
   // (c) 开启自定义 API 时以自定义 API 的 should_stream 为准，不跟随 stream_openai
   env.global.fx_global_config.fx_custom_api = {

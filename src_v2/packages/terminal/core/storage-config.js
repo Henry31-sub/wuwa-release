@@ -17,8 +17,11 @@ import {
 } from './host-env.js';
 import { sharedQueue, withStoreLock } from './state.js';
 import {
+  DEFAULT_BUILTIN_PRESET_ENGINE,
   DEFAULT_JB_ENHANCE_OPTIONS,
-  normalizeJbEnhanceOptions,
+  DEFAULT_TURING_TOOL_WRAP,
+  PRESET_SCHEMA_VER,
+  migratePresetSchemaInPlace,
   resolveAutoAdaptModel,
 } from './prompt-shield-config.js';
 import {
@@ -193,6 +196,11 @@ export function createDefaultGlobalConfig() {
     auto_fix_time: false,
     use_builtin_preset: true,
     auto_adapt_model: true,
+    builtin_preset_engine: DEFAULT_BUILTIN_PRESET_ENGINE,
+    turing_tool_wrap: DEFAULT_TURING_TOOL_WRAP,
+    turing_channel: 'auto',
+    turing_jb_enhance: false,
+    preset_schema_ver: PRESET_SCHEMA_VER,
     think_enhance: true,
     jb_enhance: true,
     jb_enhance_options: { ...DEFAULT_JB_ENHANCE_OPTIONS },
@@ -269,7 +277,7 @@ export function normalizeFxGlobalConfig(config) {
   config.use_builtin_preset = config.use_builtin_preset !== false;
   config.auto_adapt_model = resolveAutoAdaptModel(config);
   if (config.fx_custom_api) config.fx_custom_api.thinking_mode_auto = config.auto_adapt_model;
-  config.jb_enhance_options = normalizeJbEnhanceOptions(config.jb_enhance_options);
+  migratePresetSchemaInPlace(config);
   if (typeof config.proactive !== 'object' || config.proactive === null) config.proactive = {};
   if (typeof config.moments !== 'object' || config.moments === null) {
     config.moments = createDefaultGlobalConfig().moments;

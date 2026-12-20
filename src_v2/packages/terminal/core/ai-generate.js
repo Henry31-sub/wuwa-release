@@ -5,14 +5,11 @@
 
 import {
   buildFeixunFormatLock, FEIXUN_COT_BODY, FEIXUN_COT_REL_STEP,
-  FEIXUN_COT_TAIL_SKIP, FEIXUN_COT_TAIL_AUTO, FEIXUN_THINK_ENHANCE_PROMPT,
-  FEIXUN_OUTPUT_DEEPSEEK_TEMPLATE, FEIXUN_OUTPUT_DEEPSEEK_REASONING, FEIXUN_RULE_PROMPT,
+  FEIXUN_COT_TAIL_SKIP, FEIXUN_COT_TAIL_AUTO, FEIXUN_RULE_PROMPT,
 } from '../data/ai-prompts-data.js';
-import * as KP from '../data/konata-prompts-data.js';
-import { buildShieldCommentBlock, getEffectiveJbShieldFlags, isJbSubFeatureEnabled } from './prompt-shield.js';
-import { detectModelAdaptProfile, resolveAutoAdaptModel } from './prompt-shield-config.js';
-import { getTuringPromptText, isBuiltinPresetEnabled, isTuringToolMode, resolveMainConnectionStream } from './preset-dispatch.js';
-import { getHostWin, notify, apiGetChatMessages, apiGetLastMessageId } from './host-env.js';
+import { getEffectiveJbShieldFlags } from './prompt-shield.js';
+import { isBuiltinPresetEnabled, resolveMainConnectionStream } from './preset-dispatch.js';
+import { notify, apiGetChatMessages, apiGetLastMessageId } from './host-env.js';
 import { fxDecodeKey, getFxGlobalConfig, getFxSummaries } from './storage-config.js';
 import { loadProEntriesBatch } from './services/worldbook-ejs.js';
 import { invokeGenerateRaw, requestAi, stripThinkTags } from './services/ai-client.js';
@@ -22,163 +19,19 @@ import {
 import { formatRedPacketContextLine, isRedPacketClaimNotice } from './redpacket-reaction.js';
 import { resolveChatShareMeta, formatShareContextLine } from './chat-share-format.js';
 
+import { getFeixunFrontPrompts, fxThinkingMessages } from './preset-prompts.js';
+
 export { buildFeixunUserIdentityBlock, stripThinkTags };
-
-export function fxCurrentTavernModel() {
-  try {
-    const st = globalThis.SillyTavern || getHostWin()?.SillyTavern;
-    const ctx = st && typeof st.getContext === 'function' ? st.getContext() : null;
-    if (!ctx) return '';
-    const oai = ctx.chatCompletionSettings || {};
-    if (typeof ctx.getChatCompletionModel === 'function') {
-      try {
-        let m = ctx.getChatCompletionModel(oai);
-        if (!m && oai.chat_completion_source) {
-          try { m = ctx.getChatCompletionModel(oai.chat_completion_source); } catch { /* ignore */ }
-        }
-        if (m) return m;
-      } catch { /* ignore */ }
-    }
-    const srcMap = {
-      openai: oai.openai_model, openrouter: oai.openrouter_model,
-      makersuite: oai.makersuite_model, google: oai.makersuite_model,
-      mistralai: oai.mistralai_model, deepseek: oai.deepseek_model, custom: oai.custom_model_id,
-    };
-    let m2 = srcMap[oai.chat_completion_source] || oai.custom_model_id || '';
-    if (!m2 && ctx.mainApi === 'textgenerationwebui') {
-      const tg = ctx.textCompletionSettings || {};
-      m2 = tg.model_name || tg.custom_model_id || '';
-    }
-    return m2 || '';
-  } catch { return ''; }
-}
-
-export function fxAutoDetectModelSource() {
-  const c = getFxGlobalConfig().fx_custom_api;
-  if (c && c.enabled && c.apiurl) return { model: c.model || '', via: '自定义API' };
-  return { model: fxCurrentTavernModel(), via: '酒馆当前API' };
-}
-
-export function fxDetectThinkingMode(modelName) {
-  return detectModelAdaptProfile(modelName).thinkingMode;
-}
-
-export function fxThinkingMode() {
-  try {
-    const cfg = getFxGlobalConfig();
-    if (resolveAutoAdaptModel(cfg)) return fxDetectThinkingMode(fxAutoDetectModelSource().model);
-    const m = (cfg?.fx_custom_api && cfg.fx_custom_api.thinking_mode) || 'gemini';
-    return m === 'glm' || m === 'deepseek' || m === 'gflash' ? m : 'gemini';
-  } catch {
-    return 'gemini';
-  }
-}
+export {
+  fxCurrentTavernModel, fxAutoDetectModelSource, fxDetectThinkingMode, fxThinkingMode,
+  fxTailNoise, fxThinkingMessages, fxDirectOutputMessages, getFeixunFrontPrompts, buildKonataB1Messages,
+} from './preset-prompts.js';
 
 export function buildFeixunCotPrompt(mode, enableRel = false) {
   const body = enableRel
     ? FEIXUN_COT_BODY.replace('【问题10】综合调节:', `${FEIXUN_COT_REL_STEP}\n【问题10】综合调节:`)
     : FEIXUN_COT_BODY;
   return mode === 'skip' ? body + FEIXUN_COT_TAIL_SKIP : body + FEIXUN_COT_TAIL_AUTO;
-}
-
-export function fxTailNoise() {
-  return isBuiltinPresetEnabled() && isJbSubFeatureEnabled('random_perturb') ? buildShieldCommentBlock(3, 6, false) : '';
-}
-
-export function fxThinkingMessages({ deepseekTemplate = FEIXUN_OUTPUT_DEEPSEEK_TEMPLATE, enhanceThinking = false } = {}) {
-  const mode = fxThinkingMode();
-  const b1 = buildKonataB1Messages();
-  const flags = getEffectiveJbShieldFlags();
-  const toolCallOutputOn = Boolean(flags.tool_call_output);
-  const turingModeOn = !toolCallOutputOn && isTuringToolMode(flags);
-  let enhanced = enhanceThinking;
-  try { enhanced = enhanced && getFxGlobalConfig().think_enhance !== false; } catch { /* use default */ }
-  const withLength = (text) => {
-    if (!enhanced) return text;
-    if (toolCallOutputOn) {
-      return `${text}\n${FEIXUN_THINK_ENHANCE_PROMPT.replace('in <think> and </think>', 'in the `thinking` tool parameter')}`;
-    }
-    const [open, close] = turingModeOn ? ['<konatan_planning~>', '</konatan_planning~>']
-      : mode === 'glm' ? ['<think>', '</think>']
-        : mode === 'deepseek' ? ['<｜begin▁of▁thinking｜>', '<｜end▁of▁thinking｜>']
-          : ['<konatan_planning~>', '</konatan_planning~>'];
-    return `${text}\n${FEIXUN_THINK_ENHANCE_PROMPT.replace('<think>', open).replace('</think>', close)}`;
-  };
-  if (toolCallOutputOn) {
-    return [
-      ...b1,
-      { role: 'system', content: withLength(KP.KONATA_TOOL_CALL_FORMAT) },
-      { role: 'user', content: KP.KONATA_TOOL_CALL_T5_PROMPT },
-    ];
-  }
-  if (turingModeOn) {
-    return [
-      ...b1,
-      { role: 'system', content: withLength(getTuringPromptText('chat')) },
-      { role: 'user', content: getTuringPromptText('t5') },
-    ];
-  }
-  if (mode === 'glm') {
-    return [
-      ...b1,
-      { role: 'system', content: withLength(KP.KONATA_GLM_FORMAT) },
-      { role: 'user', content: KP.KONATA_NATIVE_T5_PROMPT },
-    ];
-  }
-  if (mode === 'deepseek') {
-    return [
-      ...b1,
-      { role: 'user', content: withLength(deepseekTemplate) },
-      { role: 'user', content: FEIXUN_OUTPUT_DEEPSEEK_REASONING },
-      { role: 'user', content: KP.KONATA_NATIVE_T5_PROMPT },
-    ];
-  }
-  const messages = [
-    ...b1,
-    { role: 'system', content: withLength(KP.KONATA_PLANNING_FORMAT) },
-    { role: 'user', content: mode === 'gflash' ? KP.KONATA_GFLASH_T5_PROMPT : KP.KONATA_T5_PROMPT },
-  ];
-  if (mode === 'gemini') {
-    messages.push({ role: 'assistant', content: KP.KONATA_PLANNING_PREFILL });
-  }
-  return messages;
-}
-
-export function fxDirectOutputMessages({ kind = 'json' } = {}) {
-  const b1 = buildKonataB1Messages();
-  const flags = getEffectiveJbShieldFlags();
-  const toolCallOutputOn = Boolean(flags.tool_call_output);
-  const turingModeOn = !toolCallOutputOn && isTuringToolMode(flags);
-  if (kind === 'summary') {
-    const tail = toolCallOutputOn
-      ? { role: 'user', content: KP.KONATA_SUMMARY_TOOL_CALL_TAIL }
-      : turingModeOn
-        ? { role: 'user', content: getTuringPromptText('summary') }
-        : fxThinkingMode() === 'gemini'
-          ? { role: 'assistant', content: KP.KONATA_SUMMARY_PREFILL }
-          : { role: 'user', content: KP.KONATA_SUMMARY_GFLASH_TAIL };
-    return [...b1, tail];
-  }
-  const tail = toolCallOutputOn
-    ? { role: 'user', content: KP.KONATA_DIRECT_JSON_TOOL_CALL_TAIL }
-    : turingModeOn
-      ? { role: 'user', content: getTuringPromptText('direct_json') }
-      : { role: 'user', content: KP.KONATA_DIRECT_JSON_TAIL };
-  return [...b1, tail];
-}
-
-export function getFeixunFrontPrompts() {
-  return [
-    { role: 'system', content: KP.KONATA_IDENTITY_PROMPT },
-    { role: 'assistant', content: KP.KONATA_ACCEPT_PROMPT },
-  ];
-}
-
-export function buildKonataB1Messages() {
-  return [
-    { role: 'user', content: KP.KONATA_B1_USER_PROMPT },
-    { role: 'assistant', content: KP.KONATA_B1_ASSISTANT_PROMPT },
-  ];
 }
 
 export function buildFeixunScanInject() {
@@ -255,6 +108,7 @@ export async function buildFeixunChatConfig({
   emojiBlockText = '',
   enableRel = false,
   maxChatHistory = 20,
+  enhanceThinking = true,
 } = {}) {
   const proEntryText = await getFeixunProEntry(charKey);
   return {
@@ -282,7 +136,7 @@ export async function buildFeixunChatConfig({
       ...(emojiBlockText ? [{ role: 'system', content: emojiBlockText }] : []),
       { role: 'system', content: buildFeixunCotPrompt(cotMode, enableRel) },
       'user_input',
-      ...fxThinkingMessages({ enhanceThinking: true }),
+      ...fxThinkingMessages({ enhanceThinking }),
     ],
   };
 }

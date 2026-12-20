@@ -33,17 +33,9 @@ export const KONATA_TOOL_CALL_T5_PROMPT = "不要进行原生思考，请立即�
 
 export const KONATA_SUMMARY_TOOL_CALL_TAIL = "请直接调用 wuwa_terminal_reply，thinking 留空或一句话略过，在 content 中只输出 <content>摘要正文</content>。";
 
-export const KONATA_TURING_TOOL_CALL_FORMAT = "<planning_output>\n本轮已启用 `response_body` 工具交付，严禁进行原生思考，请立即调用 `response_body` 工具，并将本轮完整输出全部放入 `content` 参数中（不要在工具外重复正文）：\n- 必须在 `content` 字段最开头先使用 <konatan_planning~>\n小此的创作思考开始啦！\n（按前文 <cot> 的适用问题，全程用泉此方本人活泼的口吻逐项完成全部检查与规划）\n</konatan_planning~> 输出完整规划思考；\n- 关闭规划块后，紧接输出本轮任务规定的最终正文、回复或 JSON 结果，完整保留所需标签，不含多余解释或作者旁白。\n</planning_output>";
-
-export const KONATA_TURING_T5_PROMPT = "不要进行原生思考，请立即调用 `response_body` 工具，在 `content` 开头以 <konatan_planning~>\n小此的创作思考开始啦！ 完成泉此方的全部规划分析，随后直接交付本轮最终输出。";
-
-export const KONATA_TURING_SUMMARY_TOOL_CALL_TAIL = "请直接调用 response_body，在 content 中只输出 <content>摘要正文</content>。";
-
 export const KONATA_DIRECT_JSON_TAIL = "直接输出符合要求的单个 JSON 对象，不要附加其他文字。";
 
 export const KONATA_DIRECT_JSON_TOOL_CALL_TAIL = "请直接调用 wuwa_terminal_reply，thinking 留空或一句话略过，在 content 中只输出符合要求的单个 JSON 对象。";
-
-export const KONATA_TURING_DIRECT_JSON_TAIL = "请直接调用 response_body，在 content 中只输出符合要求的单个 JSON 对象。";
 
 export const KONATA_BOILERPLATE_STRINGS = Object.freeze([
   KONATA_IDENTITY_PROMPT,
@@ -61,10 +53,6 @@ export const KONATA_BOILERPLATE_STRINGS = Object.freeze([
   KONATA_TOOL_CALL_FORMAT,
   KONATA_TOOL_CALL_T5_PROMPT,
   KONATA_SUMMARY_TOOL_CALL_TAIL,
-  KONATA_TURING_TOOL_CALL_FORMAT,
-  KONATA_TURING_T5_PROMPT,
-  KONATA_TURING_SUMMARY_TOOL_CALL_TAIL,
   KONATA_DIRECT_JSON_TAIL,
   KONATA_DIRECT_JSON_TOOL_CALL_TAIL,
-  KONATA_TURING_DIRECT_JSON_TAIL,
 ]);

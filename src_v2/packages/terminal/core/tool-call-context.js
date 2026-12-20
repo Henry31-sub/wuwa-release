@@ -49,8 +49,8 @@ export const isContextPromptItem = (item) => (
 );
 
 export function stripContextMeta(item) {
-  if (!item || typeof item !== 'object' || !('_wuwaContext' in item)) return item;
-  const { _wuwaContext: _drop, ...rest } = item;
+  if (!item || typeof item !== 'object' || (!('_wuwaContext' in item) && !('_wuwaTailLock' in item))) return item;
+  const { _wuwaContext: _dropCtx, _wuwaTailLock: _dropTail, ...rest } = item;
   return rest;
 }
 
@@ -127,7 +127,7 @@ const extractTextOnly = (content) => (
 export function isAssistantPrefillMsg(msg) {
   if (msg?.role !== 'assistant') return false;
   const txt = extractTextOnly(msg.content);
-  return /<konatan_planning~>/i.test(txt) || /<\/content>\s*$/i.test(txt) || /<content>\s*$/i.test(txt);
+  return /<konatan_planning~>/i.test(txt) || /<build>/i.test(txt) || /<\/content>\s*$/i.test(txt) || /<content>\s*$/i.test(txt);
 }
 
 export function stripTrailingAssistantPrefill(messages) {
