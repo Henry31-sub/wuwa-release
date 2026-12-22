@@ -8,13 +8,15 @@ WorldInfoWriter/
 tavern_sync/
 Character/
 scratch/
-FeixunAssets/
-表情包/
-0001-.patch
+dev_card/exports/
+local_refs/
+新导入_不要同步git_参考角色卡/
 
 # 私有脚本与敏感配置
 .zcode/
+AGENTS.md
 AI_PUSH_GUIDE.md
+changelog.md
 *r2-config*.json
 *cf-config*.json
 
@@ -23,7 +25,9 @@ Abby/
 Avatars/
 Bozai/
 CharacterEmojis/
+DynamicAvatars/
 FactionLogos/
+Fonts/
 GuguHetun/
 JourneyArt/
 OpeningLogos/

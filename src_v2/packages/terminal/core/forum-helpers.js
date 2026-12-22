@@ -3,7 +3,8 @@
  * @description 索拉论坛纯辅助函数：配置校验、存档自愈、AI 帖文条目构造与世界书设定/表情提示词装配
  */
 
-import { FORUM_CHANNEL_MAP } from '../data/forum-config.js';
+import { FORUM_CHANNELS, FORUM_CHANNEL_MAP } from '../data/forum-config.js';
+import { updateWorldbookCharRegionCache } from './forum-world-keywords.js';
 import { getFxEmojiMap } from './emoji-system.js';
 import { fxNormalizeEmojiName } from './image-cache.js';
 import { getDisplayName } from './time-quote.js';
@@ -27,11 +28,11 @@ export const DEFAULT_PERSONA = Object.freeze({
 });
 
 export function emptyHotWords() {
-  return { huanglong: [], rinascita: [], lahai: [], blackshores: [] };
+  return Object.fromEntries(FORUM_CHANNELS.map((c) => [c.id, []]));
 }
 
 export function emptyUnreadByForum() {
-  return { huanglong: 0, rinascita: 0, lahai: 0, blackshores: 0 };
+  return Object.fromEntries(FORUM_CHANNELS.map((c) => [c.id, 0]));
 }
 
 export function emptyForumStore() {
@@ -77,6 +78,14 @@ export function healForumStore(raw) {
       mutated = true;
     }
     seenPostIds.add(post.id);
+    if (post.forum === 'newfed' && post.accountType === 'official') {
+      const badge = String(post.officialBadge || '').trim().slice(0, 8) || '官方媒体';
+      if (post.officialBadge !== badge) { post.officialBadge = badge; mutated = true; }
+      if (post.authorRoleKey) { post.authorRoleKey = ''; mutated = true; }
+    } else {
+      if (post.accountType) { post.accountType = ''; mutated = true; }
+      if (post.officialBadge) { post.officialBadge = ''; mutated = true; }
+    }
     const seenFloorIds = new Set();
     const replies = [];
     let floorNum = 2;
@@ -215,12 +224,18 @@ export function buildAiForumFeedEntries(parsedPosts, baseTime, floorId) {
       };
     });
 
+    const isOfficial = item.forum === 'newfed' && item.accountType === 'official';
+    const accountType = isOfficial ? 'official' : '';
+    const officialBadge = isOfficial ? (String(item.officialBadge || '').trim().slice(0, 8) || '官方媒体') : '';
+
     return {
       id: createPrefixedId('frm'),
       forum: item.forum,
       title: item.title,
       author: item.author,
-      authorRoleKey: item.roleKey || '',
+      authorRoleKey: isOfficial ? '' : (item.roleKey || ''),
+      accountType,
+      officialBadge,
       isPlayer: false,
       ip: item.ip,
       time: postTime,
@@ -244,24 +259,39 @@ export function buildAiForumFeedEntries(parsedPosts, baseTime, floorId) {
 /**
  * 单次扫库同时加载「索拉里斯各地论坛」设定块与选中参考角色 [Pro] 设定块
  */
-export async function loadForumLoreAndProContext(targetForumIds = [], mergedChars = []) {
+export async function loadForumLoreAndProContext(targetForumIds = [], mergedChars = [], preloadedEntries = null) {
   let forumLoreBlock = '';
   let batchProBlock = '';
+  let hasCorinthLore = false;
   try {
-    const { entries } = await loadBoundWorldbookEntries();
+    const entries = Array.isArray(preloadedEntries)
+      ? preloadedEntries
+      : (await loadBoundWorldbookEntries())?.entries || [];
+    updateWorldbookCharRegionCache(entries);
     const wantLahai = targetForumIds.includes('lahai');
+    const wantNewfed = targetForumIds.includes('newfed');
     const matched = entries.filter((e) => {
       const name = String(e?.comment || e?.name || '');
       if (!e?.content) return false;
-      return name.includes('索拉里斯各地论坛') || (wantLahai && name.includes('星炬论坛与校园怪谈'));
+      if (name.includes('索拉里斯各地论坛')) return true;
+      if (wantLahai && name.includes('星炬论坛与校园怪谈')) return true;
+      if (wantNewfed && e?.enabled !== false && e?.disable !== true) {
+        return name.includes('柯林奇联合广播公司') || (name.includes('论坛') && name.includes('🗽'));
+      }
+      return false;
     });
     if (matched.length > 0) {
       const hasEjs = matched.some((e) => String(e.content || '').includes('<%'));
       const ejsCtx = hasEjs ? await prepareEjsContext() : null;
       const blocks = [];
       for (const entry of matched) {
-        const rendered = await renderEjsText(entry.content, { ejsCtx });
-        if (String(rendered || '').trim()) blocks.push(String(rendered).trim());
+        const rendered = String((await renderEjsText(entry.content, { ejsCtx })) || '').trim();
+        if (rendered) {
+          blocks.push(rendered.length > 2400 ? `${rendered.slice(0, 2400)}…` : rendered);
+          if (String(entry?.comment || entry?.name || '').includes('柯林奇联合广播公司')) {
+            hasCorinthLore = true;
+          }
+        }
       }
       forumLoreBlock = blocks.join('\n\n');
     }
@@ -280,7 +310,7 @@ export async function loadForumLoreAndProContext(targetForumIds = [], mergedChar
       console.warn('[终端] 批量读取论坛 [Pro] 词条失败，已跳过:', e);
     }
   }
-  return { forumLoreBlock, batchProBlock };
+  return { forumLoreBlock, batchProBlock, hasCorinthLore };
 }
 
 /** 仅向模型暴露「咕咕河豚」表情清单，与论坛前端纯净选择器保持一致 */

@@ -36,6 +36,8 @@ export async function addPlayerForumPost({
     title: cleanTitle,
     author: String(author || '').trim().slice(0, 20) || '匿名共鸣者',
     authorRoleKey: '',
+    accountType: '',
+    officialBadge: '',
     isPlayer: true,
     ip: normalizeForumIp(forum, ip),
     time: getCurrentGameTime(),
@@ -176,6 +178,15 @@ export async function applyAiForumFeed(plan, parsed, { markUnread = false } = {}
     const baseTime = plan.worldCtx?.time || getCurrentGameTime();
     const floorId = plan.worldCtx?.floorId ?? Math.max(0, apiGetLastMessageId());
     const built = buildAiForumFeedEntries(parsed?.posts, baseTime, floorId);
+    built.newEntries.forEach((p) => {
+      if (p.forum === 'newfed' && p.accountType === 'official') {
+        p.authorRoleKey = '';
+        p.officialBadge = String(p.officialBadge || '').trim().slice(0, 8) || '官方媒体';
+      } else {
+        p.accountType = '';
+        p.officialBadge = '';
+      }
+    });
     firstPost = built.firstPost;
     if (built.newEntries.length > 0) {
       s.posts = [...built.newEntries, ...s.posts].slice(0, 60);

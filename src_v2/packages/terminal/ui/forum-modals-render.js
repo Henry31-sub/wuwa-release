@@ -4,7 +4,7 @@
  */
 
 import { escHtml } from '../../../shared/utils/dom.js';
-import { FORUM_CHANNELS, FORUM_CHANNEL_MAP, FORUM_REFRESH_OPTIONS } from '../data/forum-config.js';
+import { FORUM_CHANNELS, FORUM_CHANNEL_MAP, FORUM_REFRESH_OPTIONS, FORUM_UNLOCK_MIN_FRIENDS } from '../data/forum-config.js';
 import { fxResolveEmojiRenderSrc } from '../core/emoji-system.js';
 import { fxWashEmojiTags } from '../core/time-quote.js';
 import { getForumConfig, getForumNotifications } from '../core/forum-store.js';
@@ -26,7 +26,7 @@ export function countForumReplies(post) {
   return (post?.replies || []).reduce((acc, r) => acc + 1 + (r.subs ? r.subs.length : 0), 0);
 }
 
-/** 简化版刷新弹窗：随机刷新 + 四个主论坛 2×2 网格 */
+/** 简化版刷新弹窗：随机刷新 + 各地区论坛网格 */
 export function buildForumRefreshSheetHtml(unlockStatus = {}, pendingSeeds = []) {
   const unlockedCount = Object.values(unlockStatus).filter((x) => x?.unlocked).length;
   const visibleSeeds = (pendingSeeds || []).filter((s) => s && s.topic && (!s.forum || unlockStatus[s.forum]?.unlocked));
@@ -43,7 +43,7 @@ export function buildForumRefreshSheetHtml(unlockStatus = {}, pendingSeeds = [])
 
   const chipsHtml = FORUM_REFRESH_OPTIONS.map((opt) => {
     const ch = FORUM_CHANNEL_MAP[opt.forum];
-    const st = unlockStatus[opt.forum] || { unlocked: false, count: 0, minRequired: 3 };
+    const st = unlockStatus[opt.forum] || { unlocked: false, count: 0, minRequired: ch?.minFriends || FORUM_UNLOCK_MIN_FRIENDS };
     const rightTxt = st.unlocked ? opt.region : `${st.count}/${st.minRequired}`;
     return (
       `<button type="button" class="fx-frm-reg-chip" data-frm-action="pick-refresh" data-forum="${escHtml(opt.forum)}" data-ip=""${st.unlocked ? '' : ' disabled'}>` +
@@ -65,7 +65,7 @@ export function buildForumRefreshSheetHtml(unlockStatus = {}, pendingSeeds = [])
 
 export function buildForumComposeForumsHtml(activeComposeForum, unlockStatus = {}) {
   return FORUM_CHANNELS.map((ch) => {
-    const st = unlockStatus[ch.id] || { unlocked: false, count: 0, minRequired: 3 };
+    const st = unlockStatus[ch.id] || { unlocked: false, count: 0, minRequired: ch.minFriends || FORUM_UNLOCK_MIN_FRIENDS };
     const activeCls = st.unlocked && ch.id === activeComposeForum ? ' is-active' : '';
     const lockCls = st.unlocked ? '' : ' is-locked';
     return (

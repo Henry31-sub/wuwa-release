@@ -4,8 +4,11 @@
  */
 
 import { escHtml, DisposableStore, asElement } from '../../../shared/utils/dom.js';
+import { WUWA_EVENTS, listenHostEvent } from '../../../shared/contracts/events.js';
 import { FORUM_CHANNELS, FORUM_CHANNEL_MAP } from '../data/forum-config.js';
 import { getHostDoc, getHostWin } from '../core/host-env.js';
+import { loadBoundWorldbookEntries } from '../core/services/worldbook-ejs.js';
+import { updateWorldbookCharRegionCache } from '../core/forum-world-keywords.js';
 import { uiState, uiHooks } from '../core/state.js';
 import { fxResolveEmojiRenderSrc } from '../core/emoji-system.js';
 import { syncForumToWorldbook } from '../core/worldbook-sync.js';
@@ -55,8 +58,25 @@ export function mountForumTemplate(p$, doc) {
   p$('#fx-view-set-forum').attr('data-theme', p$('#fx-main-panel').attr('data-theme') || 'light');
 }
 
-let backBtnTriggered = false;
-let backBtnResetTid = null;
+let [backBtnTriggered, backBtnResetTid, lastWbCharRegionSig] = [false, null, ''];
+
+export async function prewarmForumWorldbookCharRegions(onChanged = null) {
+  try {
+    const loaded = await loadBoundWorldbookEntries();
+    const entries = Array.isArray(loaded) ? loaded : loaded?.entries || [];
+    if (!entries.length || uiState?.disposed) return;
+    const map = updateWorldbookCharRegionCache(entries);
+    const sig = Object.entries(map || {}).map(([k, v]) => `${k}:${v}`).sort().join('|');
+    if (sig !== lastWbCharRegionSig) { lastWbCharRegionSig = sig; onChanged?.(); }
+  } catch { /* ignore */ }
+}
+export function bindForumWorldbookSync(store, onChanged) {
+  listenHostEvent(store, WUWA_EVENTS.WORLDBOOK_SYNCED, () => {
+    lastWbCharRegionSig = '';
+    prewarmForumWorldbookCharRegions(onChanged);
+  });
+  store?.add?.(() => { lastWbCharRegionSig = ''; });
+}
 
 function clearBackBtnFlag() {
   if (backBtnResetTid) { clearTimeout(backBtnResetTid); backBtnResetTid = null; }
@@ -156,7 +176,13 @@ export function renderForumStageView(p$, unlockStatus, store, forumState, syncCh
     if (infoEl) { infoEl.style.animation = 'none'; void infoEl.offsetWidth; infoEl.style.animation = ''; }
   }
   const allPillHtml = `<button type="button" class="fx-frm-dock-pill fx-frm-dock-all${isHero ? '' : ' is-active'}" data-frm-action="select-forum" data-forum="all"><span>全部</span></button>`;
-  hydrateForumMediaImages(p$('#fx-frm-hero-dock').html(allPillHtml + buildForumDockHtml(forumState.activeForum, unlockStatus))[0]);
+  const dockEl = p$('#fx-frm-hero-dock').html(allPillHtml + buildForumDockHtml(forumState.activeForum, unlockStatus))[0];
+  hydrateForumMediaImages(dockEl);
+  const pill = isHero ? dockEl?.querySelector?.('.fx-frm-dock-pill.is-active') : null;
+  if (pill?.getBoundingClientRect && dockEl?.getBoundingClientRect && (dockEl.scrollWidth || 0) > (dockEl.clientWidth || 0) + 1) {
+    const left = Math.max(0, dockEl.scrollLeft + (pill.getBoundingClientRect().left - dockEl.getBoundingClientRect().left) - (dockEl.clientWidth - pill.getBoundingClientRect().width) / 2);
+    if (dockEl.scrollTo) dockEl.scrollTo({ left, behavior: 'smooth' }); else dockEl.scrollLeft = left;
+  }
   syncChrome();
 }
 
@@ -185,6 +211,10 @@ export function bindForumSearchBar(doc, store, { onSearch }) {
   const barEl = doc.getElementById('fx-frm-search-bar');
   const inputEl = doc.getElementById('fx-frm-search-input');
   const clearEl = doc.getElementById('fx-frm-search-clear');
+  const gridEl = doc.getElementById('fx-frm-grid');
+  const dockEl = doc.getElementById('fx-frm-hero-dock');
+  if (gridEl) bindHorizontalDragScroll(gridEl, { disposables: store });
+  if (dockEl) bindHorizontalDragScroll(dockEl, { disposables: store });
   if (!btnEl || !barEl || !inputEl) return;
   const syncClear = () => { if (clearEl?.style) clearEl.style.display = inputEl.value ? 'inline' : 'none'; };
   const fire = (q) => { resetForumPageLimit(); onSearch?.(String(q || '')); syncForumSelectedCard(); };

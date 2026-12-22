@@ -28,6 +28,8 @@ dev_card/card/正则/\[美化\]飞讯记录小手机.txt
 dev_card/exports/*.png
 dev_card/sync/watch.pid
 dev_card/sync/*.log
+dev_card/sync/*.err
+dev_card/sync/*.out
 
 # Local temporary and workspace-only folders
 scratch/

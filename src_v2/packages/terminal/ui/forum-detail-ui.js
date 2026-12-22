@@ -3,12 +3,12 @@
  * @description 索拉论坛帖子详情侧滑层控制器（基于 dialog / toast，管理楼层渲染、回复目标与续盖）
  */
 
-import { FORUM_CHANNEL_MAP } from '../data/forum-config.js';
+import { FORUM_CHANNEL_MAP, FORUM_UNLOCK_MIN_FRIENDS } from '../data/forum-config.js';
 import { getHostDoc, getJQ } from '../core/host-env.js';
 import { syncMomentsToWorldbookIfNeeded } from '../core/worldbook-sync.js';
 import { getForumConfig, getForumStore } from '../core/forum-store.js';
 import { addPlayerForumReply, toggleForumLike, deleteForumReply } from '../core/forum-mutations.js';
-import { isForumUnlocked } from '../core/forum-planner.js';
+import { isForumUnlocked, getForumUnlockStatus } from '../core/forum-planner.js';
 import { requestForumPostReplies } from '../core/forum-engine.js';
 import { confirmDialog } from './kit/dialog.js';
 import { showToast } from './kit/toast.js';
@@ -219,7 +219,9 @@ export async function submitDetailReply({ onToast } = {}) {
   if (!post) return;
   if (!isForumUnlocked(post.forum)) {
     const ch = FORUM_CHANNEL_MAP[post.forum];
-    showToast(ch ? `${ch.name}当前未开放，需结识至少 3 位${ch.region}好友` : '该论坛当前未开放', { type: 'info' });
+    const st = getForumUnlockStatus()[post.forum];
+    const minReq = st?.minRequired || ch?.minFriends || FORUM_UNLOCK_MIN_FRIENDS;
+    showToast(ch ? `${ch.name}当前未开放，需结识至少 ${minReq} 位${ch.region}好友（${st?.count || 0}/${minReq}）` : '该论坛当前未开放', { type: 'info' });
     return;
   }
   const $inp = p$('#fx-frm-reply-input');

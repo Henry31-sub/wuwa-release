@@ -1,6 +1,6 @@
 /**
  * @file forum-planner.js
- * @description 索拉论坛地区好友 ≥3 解锁门禁、随机参考角色与真实世界书关键词抽样、Ticket 防重刷与正文摘要构造
+ * @description 索拉论坛五区好友解锁门禁、随机参考角色与世界书关键词抽样、Ticket 防重刷与正文摘要构造
  */
 
 import { FEIXUN_DB } from '../data/feixun-db.js';
@@ -13,9 +13,12 @@ import {
   FORUM_UNLOCK_MIN_FRIENDS,
   FORUM_CHANNELS,
   FORUM_CHANNEL_MAP,
-  FORUM_WORLD_KEYWORD_POOLS,
   resolveForumIdFromHint,
 } from '../data/forum-config.js';
+import {
+  sampleDynamicForumKeywords,
+  getCachedWorldbookCharRegion,
+} from './forum-world-keywords.js';
 import { apiGetLastMessageId } from './host-env.js';
 import {
   getCurrentGameTime,
@@ -28,7 +31,7 @@ import { getUnlockedMomentFriends } from './moments-planner.js';
 import { getForumConfig, getForumStore } from './forum-store.js';
 import { getOrderedForumPosts } from './feed-time-pager.js';
 import { readMvuSnapshot } from './services/mvu-bridge.js';
-import { clampInt, fnv1aHex, shuffleArray } from './services/text-id-kit.js';
+import { clampInt, fnv1aHex } from './services/text-id-kit.js';
 
 /** 独立低概率：若当前世界存在 NPC 漂泊者，以约 18% 概率混入本次参考角色池（避免每刷必现） */
 const ROVER_CAMEO_PROB = 0.18;
@@ -37,16 +40,21 @@ export function getUnlockedContactSet() {
   return new Set(getUnlockedMomentFriends({ genderFilter: 'all' }));
 }
 
-/** 判断角色是否归属于指定大区（任意一个归属标签命中该大区即算，排除「全地区」特殊标签） */
-export function charMatchesForumRegion(charKey, regionName, plotWeight = null) {
+/** 判断角色是否归属于指定大区（任意归属标签命中即算，排除「全地区」，并支持世界书动态角色地区兜底） */
+export function charMatchesForumRegion(charKey, regionOrChannel, plotWeight = null) {
+  const regionName = typeof regionOrChannel === 'string' ? regionOrChannel : regionOrChannel?.region || '';
   if (!charKey || !regionName) return false;
-  const tags = getCharRegions(charKey, plotWeight);
+  let tags = getCharRegions(charKey, plotWeight);
+  if (tags.length === 0) {
+    const cached = getCachedWorldbookCharRegion(charKey);
+    if (cached) tags = [cached];
+  }
   if (tags.length === 0 || tags.includes(ALL_REGIONS_TAG)) return false;
   return tags.some((tag) => tag === regionName || getRegionParent(tag) === regionName);
 }
 
 /**
- * 计算四大论坛当前解锁状态（以联系人已解锁列表为准，含强制解锁与自定义角色；任一归属标签命中即计入）
+ * 计算各论坛当前解锁状态（以联系人已解锁列表为准，含强制解锁与自定义角色）
  */
 export function getForumUnlockStatus() {
   const unlockedContacts = getUnlockedMomentFriends({ genderFilter: 'all' });
@@ -54,14 +62,15 @@ export function getForumUnlockStatus() {
   const status = {};
   for (const ch of FORUM_CHANNELS) {
     const friends = unlockedContacts.filter((k) => charMatchesForumRegion(k, ch.region, pw));
+    const minRequired = Number(ch.minFriends) > 0 ? Math.round(Number(ch.minFriends)) : FORUM_UNLOCK_MIN_FRIENDS;
     status[ch.id] = {
       forumId: ch.id,
       name: ch.name,
       region: ch.region,
       friends,
       count: friends.length,
-      minRequired: FORUM_UNLOCK_MIN_FRIENDS,
-      unlocked: friends.length >= FORUM_UNLOCK_MIN_FRIENDS,
+      minRequired,
+      unlocked: friends.length >= minRequired,
     };
   }
   return status;
@@ -142,31 +151,17 @@ export function sampleForumRefChars(targetForumIds, count = 3, statusMap = null)
 }
 
 /**
- * 从目标论坛（及可选子属地）对应的主世界书真实关键词池中随机抽取 4~6 个关键词
+ * 从主世界书动态词池（及静态兜底）抽取目标论坛关键词与伴随扫描词
  */
-export function sampleForumWorldKeywords(targetForumIds, ipFilter = '', count = 5) {
-  const fids = Array.isArray(targetForumIds) ? targetForumIds : [];
-  if (fids.length === 0) return [];
-  const collected = [];
-  if (fids.length === 1) {
-    const poolObj = FORUM_WORLD_KEYWORD_POOLS[fids[0]] || {};
-    const subPool = ipFilter && Array.isArray(poolObj[ipFilter]) ? poolObj[ipFilter] : null;
-    const basePool = Array.isArray(poolObj.all) ? poolObj.all : [];
-    if (subPool && subPool.length > 0) {
-      collected.push(...shuffleArray(subPool).slice(0, Math.max(3, count - 1)));
-      const extra = shuffleArray(basePool.filter((k) => !collected.includes(k))).slice(0, Math.max(1, count - collected.length));
-      collected.push(...extra);
-    } else {
-      collected.push(...shuffleArray(basePool).slice(0, count));
-    }
-  } else {
-    const perForum = Math.max(2, Math.ceil(count / fids.length));
-    fids.forEach((fid) => {
-      const basePool = FORUM_WORLD_KEYWORD_POOLS[fid]?.all || [];
-      collected.push(...shuffleArray(basePool).slice(0, perForum));
-    });
-  }
-  return shuffleArray(Array.from(new Set(collected))).slice(0, clampInt(count, 3, 7, 5));
+export function sampleForumWorldKeywordsWithScan(targetForumIds, ipFilter = '', count = 5, entries = null) {
+  return sampleDynamicForumKeywords(entries, targetForumIds, ipFilter, count);
+}
+
+/**
+ * 兼容旧接口：仅返回抽取到的关键词字符串数组
+ */
+export function sampleForumWorldKeywords(targetForumIds, ipFilter = '', count = 5, entries = null) {
+  return sampleDynamicForumKeywords(entries, targetForumIds, ipFilter, count).keywords;
 }
 
 export function getForumWorldContext() {
@@ -301,10 +296,11 @@ export function buildForumMainlineDigest() {
       const photoNote = p.imageId
         ? p.imageCaption ? `玩家配图：${p.imageCaption}` : '玩家本机配图'
         : p.scene || '';
+      const officialTag = p.accountType === 'official' ? `[${p.officialBadge || '官方媒体'}]` : '';
       const obj = {
         论坛: chName,
         时间: p.time || '',
-        楼主: p.isPlayer ? `${p.author}(玩家马甲)` : p.author,
+        楼主: p.isPlayer ? `${p.author}(玩家马甲)` : `${p.author}${officialTag}`,
         属地: p.ip || '',
         标题: p.title || '',
         正文: fxWashEmojiTags(p.text || '').slice(0, 140),

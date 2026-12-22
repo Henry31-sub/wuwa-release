@@ -218,12 +218,16 @@ export function parseForumAiResponse(cleanedText, plan, opts = {}) {
 
     const ip = normalizeForumIp(fid, item.ip || plan.ipFilter);
     const rawMinAgo = Number(item.minutesAgo ?? item.minutes_ago);
+    const accountType = fid === 'newfed' && cleanStr(item.accountType, 16) === 'official' ? 'official' : '';
+    const officialBadge = accountType === 'official' ? (cleanStr(item.officialBadge, 8) || '官方媒体') : '';
     posts.push({
       forum: fid,
       minutesAgo: Number.isFinite(rawMinAgo) && rawMinAgo >= 0 ? Math.min(2880, Math.round(rawMinAgo)) : null,
       title,
       author,
-      roleKey: normalizeRoleKey(item.roleKey, validCharSet),
+      accountType,
+      officialBadge,
+      roleKey: accountType === 'official' ? '' : normalizeRoleKey(item.roleKey, validCharSet),
       ip,
       text,
       place: cleanStr(item.place, 60),

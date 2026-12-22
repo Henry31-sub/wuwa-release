@@ -310,6 +310,7 @@ export function bindHorizontalDragScroll(barEl, optsOrDisposables = null) {
   }, { passive: false });
   store.listen(el, 'pointerdown', (ev) => {
     if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+    if (el.scrollWidth <= el.clientWidth + 1) return;
     cancelDragRaf();
     isDown = true; hasDragged = false; startX = ev.clientX; startScroll = el.scrollLeft;
   });

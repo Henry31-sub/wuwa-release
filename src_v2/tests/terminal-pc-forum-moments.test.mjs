@@ -146,7 +146,7 @@ test('CSS wide desktop guard isolates Phone, Companion, and Free-Float while def
     assert.match(css, /@media\s*\(min-width:\s*720px\)/, `${name} must guard PC 2-pane behind >=720px`);
   }
   assert.match(frmCss, /#fx-forum-search-btn,\s*#fx-frm-hero,\s*#fx-frm-fab-stack\s*\{\s*display:\s*none\s*!important;\s*\}/);
-  assert.match(frmCss, /#fx-frm-stage\.is-hero\s+#fx-frm-grid\s*\{\s*display:\s*grid\s*!important;\s*\}/);
+  assert.match(frmCss, /#fx-frm-stage\.is-hero\s+#fx-frm-grid\s*\{\s*display:\s*flex\s*!important;\s*\}/);
   assert.match(frmCss, /\.fx-frm-pc-actions\s*\{\s*display:\s*flex;/);
   const pcMomJs = readUi('pc-moments-desktop.js');
   assert.match(pcMomJs, /class="fx-mom-pc-compose"[\s\S]*?<svg[^>]*>[\s\S]*?<circle cx="12" cy="13" r="3\.3"/);
@@ -204,16 +204,16 @@ test('Forum detail controller keeps list/FAB accessible, highlights active card,
     assert.match(detailScroll.innerHTML, /width="64"\s+height="64"/);
     assert.equal(detailScroll.innerHTML.replace(/<[^>]+>/g, '').trim(), '');
 
-    // 统一板块药丸栏：activeForum='all' 时 #fx-frm-hero-dock 仍完整渲染「全部」(.is-active) + 4 个板块，零重复药丸
+    // 统一板块药丸栏：activeForum='all' 时 #fx-frm-hero-dock 仍完整渲染「全部」(.is-active) + 5 个板块，零重复药丸
     const dockEl = makeEl('fx-frm-hero-dock');
     const stageHost = makeFakeHost({
       'fx-view-forum': makeEl('fx-view-forum'), 'fx-frm-stage': makeEl('fx-frm-stage'),
       'fx-frm-grid': makeEl('fx-frm-grid'), 'fx-frm-hero-dock': dockEl,
     });
-    const unlockAll = { huanglong: { unlocked: true }, blackshores: { unlocked: true }, rinascita: { unlocked: true }, lahai_roi: { unlocked: true } };
+    const unlockAll = { huanglong: { unlocked: true }, blackshores: { unlocked: true }, rinascita: { unlocked: true }, lahai: { unlocked: true }, newfed: { unlocked: true } };
     renderForumStageView(stageHost.$, unlockAll, { unreadByForum: {} }, { activeForum: 'all' }, () => {});
     assert.match(dockEl.innerHTML, /fx-frm-dock-all is-active"[^>]*data-forum="all"[^>]*><span>全部<\/span>/);
-    assert.equal((dockEl.innerHTML.match(/data-frm-action="select-forum"/g) || []).length, 5, 'must render 全部 + 4 boards');
+    assert.equal((dockEl.innerHTML.match(/data-frm-action="select-forum"/g) || []).length, 6, 'must render 全部 + 5 boards');
     for (const rel of ['forum-render.js', 'moments-render.js', 'bounty-tab-ui.js']) {
       assert.equal(readUi(rel).includes('右下角'), false, `${rel} must use device-neutral empty copy`);
     }

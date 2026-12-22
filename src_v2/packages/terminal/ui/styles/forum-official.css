@@ -1,0 +1,92 @@
+/* ===== 索拉论坛官方媒体新闻帖克制视觉（兼容 Day / Dark / PC 双栏 / 毛玻璃透明） ===== */
+
+.fx-frm-card.is-official,
+.fx-frm-detail-op.is-official {
+  background-color: var(--frm-surface);
+  background-image: linear-gradient(180deg, rgba(184, 115, 42, 0.065) 0%, transparent 56px);
+  box-shadow: inset 0 2px 0 rgba(184, 115, 42, 0.72), var(--frm-card-shadow);
+}
+#fx-main-panel[data-theme="dark"] .fx-frm-card.is-official,
+#fx-main-panel[data-theme="dark"] .fx-frm-detail-op.is-official {
+  background-image: linear-gradient(180deg, rgba(224, 160, 88, 0.08) 0%, transparent 56px);
+  box-shadow: inset 0 2px 0 rgba(224, 160, 88, 0.72), var(--frm-card-shadow);
+}
+#fx-main-panel.fx-is-translucent .fx-frm-card.is-official,
+#fx-main-panel.fx-is-translucent .fx-frm-detail-op.is-official {
+  background-image: linear-gradient(180deg, rgba(184, 115, 42, 0.09) 0%, transparent 52px);
+}
+#fx-main-panel.fx-is-translucent[data-theme="dark"] .fx-frm-card.is-official,
+#fx-main-panel.fx-is-translucent[data-theme="dark"] .fx-frm-detail-op.is-official {
+  background-image: linear-gradient(180deg, rgba(224, 160, 88, 0.11) 0%, transparent 52px);
+}
+
+.fx-frm-card.is-official .fx-frm-author,
+.fx-frm-detail-op.is-official .fx-frm-author {
+  color: color-mix(in srgb, var(--fx-text) 86%, #8f5012);
+  font-weight: 700;
+}
+#fx-main-panel[data-theme="dark"] .fx-frm-card.is-official .fx-frm-author,
+#fx-main-panel[data-theme="dark"] .fx-frm-detail-op.is-official .fx-frm-author {
+  color: color-mix(in srgb, var(--fx-text) 90%, #e0a058);
+}
+
+.fx-frm-detail-op.is-official .fx-frm-detail-title {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(184, 115, 42, 0.16);
+  letter-spacing: 0.012em;
+}
+#fx-main-panel[data-theme="dark"] .fx-frm-detail-op.is-official .fx-frm-detail-title {
+  border-top-color: rgba(224, 160, 88, 0.18);
+}
+
+.fx-frm-anon-av.is-official {
+  border-radius: 9px;
+  background: linear-gradient(145deg, #3b332d 0%, #5c3d22 100%);
+  color: #f3c98b;
+  box-shadow: inset 0 0 0 1px rgba(224, 160, 88, 0.34);
+}
+.fx-frm-anon-av.is-official svg {
+  width: calc(15px * var(--fx-icon-scale, 1));
+  height: calc(15px * var(--fx-icon-scale, 1));
+  display: block;
+}
+#fx-main-panel[data-theme="dark"] .fx-frm-anon-av.is-official {
+  background: linear-gradient(145deg, #4b3826 0%, #2b2623 100%);
+  color: #f5cd93;
+  box-shadow: inset 0 0 0 1px rgba(224, 160, 88, 0.42);
+}
+
+.fx-frm-official-tag {
+  display: inline-flex; align-items: center; flex-shrink: 0;
+  padding: 1px 6px; border-radius: 4px;
+  font-size: calc(10px * var(--fx-font-scale, 1)); font-weight: 700; line-height: 1.35; letter-spacing: 0.01em;
+  background: rgba(168, 101, 32, 0.12); color: #945414; border: 1px solid rgba(168, 101, 32, 0.22);
+}
+#fx-main-panel[data-theme="dark"] .fx-frm-official-tag {
+  background: rgba(224, 160, 88, 0.16); color: #ebb779; border-color: rgba(224, 160, 88, 0.28);
+}
+#fx-main-panel.fx-is-translucent .fx-frm-official-tag { background: rgba(168, 101, 32, 0.18); }
+#fx-main-panel.fx-is-translucent[data-theme="dark"] .fx-frm-official-tag { background: rgba(224, 160, 88, 0.22); }
+
+/* PC 宽屏左栏平面列表：仅保留顶部 2px 铜线，绝不占用左侧 3px 选中边线 */
+@media (min-width: 720px) {
+  #fx-main-panel.fx-pc-wide #fx-frm-feed .fx-frm-card.is-official {
+    background-image: linear-gradient(180deg, rgba(184, 115, 42, 0.055) 0%, transparent 48px);
+    box-shadow: inset 0 2px 0 rgba(184, 115, 42, 0.56);
+  }
+  #fx-main-panel.fx-pc-wide[data-theme="dark"] #fx-frm-feed .fx-frm-card.is-official {
+    background-image: linear-gradient(180deg, rgba(224, 160, 88, 0.075) 0%, transparent 48px);
+    box-shadow: inset 0 2px 0 rgba(224, 160, 88, 0.58);
+  }
+  #fx-main-panel.fx-pc-wide #fx-frm-feed .fx-frm-card.is-official.is-selected {
+    background-color: rgba(10, 132, 255, 0.09);
+    background-image: none;
+    box-shadow: inset 3px 0 0 #0a84ff, inset 0 2px 0 rgba(184, 115, 42, 0.56);
+  }
+  #fx-main-panel.fx-pc-wide[data-theme="dark"] #fx-frm-feed .fx-frm-card.is-official.is-selected {
+    background-color: rgba(10, 132, 255, 0.16);
+    background-image: none;
+    box-shadow: inset 3px 0 0 #0a84ff, inset 0 2px 0 rgba(224, 160, 88, 0.58);
+  }
+}

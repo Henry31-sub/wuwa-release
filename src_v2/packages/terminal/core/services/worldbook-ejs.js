@@ -3,7 +3,9 @@
  * @description 终端统一世界书读取、短时 TTL 缓存、EJS 渲染与单次扫描批量 [Pro] 词条检索服务
  */
 
+import { WUWA_EVENTS, listenHostEvent } from '../../../../shared/contracts/events.js';
 import { apiGetVariables, getHostWin, resolveApiFn } from '../host-env.js';
+import { invalidateForumKeywordCache } from '../forum-world-keywords.js';
 import { readMvuSnapshot } from './mvu-bridge.js';
 import { registerRuntimeResettable } from './store-kit.js';
 
@@ -18,6 +20,7 @@ let wbCache = {
 };
 let wbCacheGen = 0;
 let unregWbReset = null;
+let unlistenWbSynced = null;
 const inflightLoads = new Map();
 let inflightBoundNames = null;
 
@@ -40,29 +43,52 @@ function collectEntryKeywords(entry) {
     .filter(Boolean);
 }
 
-function ensureWbResetRegistered() {
-  if (!unregWbReset) {
-    unregWbReset = registerRuntimeResettable(
-      'terminal:worldbook-ejs',
-      () => invalidateWorldbookCache(),
-      { scope: 'both' }
-    );
-  }
-}
-
-/**
- * 主动使世界书短时缓存失效
- */
-export function invalidateWorldbookCache() {
+function clearWorldbookCacheOnly() {
   wbCacheGen++;
   wbCache = { th: null, bookKey: '', bookNames: [], entries: [], expiresAt: 0 };
   inflightLoads.clear();
   inflightBoundNames = null;
+  invalidateForumKeywordCache();
+}
+
+function detachWorldbookListeners() {
   if (unregWbReset) {
     const unreg = unregWbReset;
     unregWbReset = null;
     unreg();
   }
+  if (unlistenWbSynced) {
+    const off = unlistenWbSynced;
+    unlistenWbSynced = null;
+    off();
+  }
+}
+
+function ensureWbResetRegistered() {
+  if (!unregWbReset) {
+    unregWbReset = registerRuntimeResettable(
+      'terminal:worldbook-ejs',
+      (reason) => {
+        clearWorldbookCacheOnly();
+        if (reason === 'teardown') detachWorldbookListeners();
+      },
+      { scope: 'both' }
+    );
+  }
+  if (!unlistenWbSynced) {
+    unlistenWbSynced = listenHostEvent(null, WUWA_EVENTS.WORLDBOOK_SYNCED, () => {
+      clearWorldbookCacheOnly();
+    });
+  }
+}
+
+/**
+ * 主动使世界书短时缓存失效（默认保留 WORLDBOOK_SYNCED 监听；传 `{ detach: true }` 时一并解绑）
+ * @param {{ detach?: boolean }} [opts]
+ */
+export function invalidateWorldbookCache(opts = {}) {
+  clearWorldbookCacheOnly();
+  if (opts?.detach) detachWorldbookListeners();
 }
 
 async function fetchBoundWorldbookNames() {

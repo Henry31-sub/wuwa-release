@@ -28,6 +28,7 @@ const REGION_ID_PREFIX_MAP = {
   rinascita: 'LG',
   lahai: 'XJ',
   blackshores: 'BS',
+  newfed: 'NF',
   roaming: 'SL',
 };
 
@@ -69,6 +70,7 @@ export function buildBountyUserPrompt({ ctx, count, sampledKeywords, poolInfo, g
     '【独立任务 - 生成《鸣潮》地区公告板委托】',
     `当前游戏时间：${gameTime}`,
     `目标地点：${ctx.exactLocation}（所属区域：${ctx.regionName}）`,
+    ctx.scopeHint ? `地域边界（硬性约束）：${ctx.scopeHint}` : '',
     sampledKeywords.length > 0 ? `本次地区风物与异境参考关键词（可选取材）：${sampledKeywords.join('、')}` : '',
     `请生成 ${count} 条差异化当地委托 + 1~2 条贴合风土的简短当地告示（可自然包含 1 条心之集域错位、小型索诺拉或跨区异境单）。`,
     '',
@@ -179,10 +181,18 @@ export function normalizeGeneratedBounties(rawBounties, { count, ctx, poolInfo, 
 /**
  * 追加地区委托世界书主动扫描关键词注入块
  */
-export function appendBountyScanTokens(baseInjects, ctx, sampledKeywords, refChars) {
+export function appendBountyScanTokens(baseInjects, ctx, sampledKeywords, refChars, companionScanTokens = []) {
   const injects = Array.isArray(baseInjects) ? baseInjects.slice() : [];
+  const excludeSet = new Set(Array.isArray(ctx?.excludeKeywords) ? ctx.excludeKeywords : []);
+  const locSegs = String(ctx?.exactLocation || '').split(/[-·・\s/]+/).map((s) => s.trim()).filter(Boolean);
+  const baseRegionTokens = [ctx?.regionName, ...locSegs].filter((t) => t && !excludeSet.has(t));
   const scanTokens = Array.from(
-    new Set([ctx?.regionName, ctx?.exactLocation, ...(sampledKeywords || []), ...(refChars || [])].filter(Boolean))
+    new Set([
+      ...baseRegionTokens,
+      ...(sampledKeywords || []),
+      ...(companionScanTokens || []),
+      ...(refChars || []),
+    ].filter(Boolean))
   );
   if (scanTokens.length > 0) {
     injects.push({

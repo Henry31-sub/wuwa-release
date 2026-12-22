@@ -248,7 +248,7 @@ export function renderBountyView() {
     return;
   }
 
-  const atmoKey = ['huanglong', 'rinascita', 'lahai', 'blackshores'].includes(ctx.regionId) ? ctx.regionId : 'all';
+  const atmoKey = ['huanglong', 'rinascita', 'lahai', 'blackshores', 'newfed'].includes(ctx.regionId) ? ctx.regionId : 'all';
   $v.attr('data-region', atmoKey);
   $v.find('[data-bty-atmo]').removeClass('is-active');
   $v.find(`[data-bty-atmo="${atmoKey}"]`).addClass('is-active');

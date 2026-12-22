@@ -45,28 +45,28 @@
 
 | 子域 | 索引文档 | 文件数 | 总行数 | 职责范围 |
 |---|---|---:|---:|---|
-| `feixun-chat` | [./index/feixun-chat.md](./index/feixun-chat.md) | 56 | 14301L | 私聊/群聊消息收发、联系人解锁、表情包、主动消息、外观与角色标签 |
+| `feixun-chat` | [./index/feixun-chat.md](./index/feixun-chat.md) | 56 | 14332L | 私聊/群聊消息收发、联系人解锁、表情包、主动消息、外观与角色标签 |
 | `radio` | [./index/radio.md](./index/radio.md) | 29 | 9115L | 电台曲库、音频播放引擎、自动 BGM、歌词同步、灵动岛与播放页 |
-| `forum` | [./index/forum.md](./index/forum.md) | 18 | 5078L | 论坛帖子引擎、列表/详情/发帖/猜测弹窗与论坛设置 |
+| `forum` | [./index/forum.md](./index/forum.md) | 19 | 5630L | 论坛帖子引擎、列表/详情/发帖/猜测弹窗与论坛设置 |
 | `moments` | [./index/moments.md](./index/moments.md) | 15 | 4657L | 朋友圈动态生成、媒体附件、评论互动与设置页 |
-| `bounty-oracle` | [./index/bounty-oracle.md](./index/bounty-oracle.md) | 20 | 5575L | 地区悬赏委托引擎与故事神谕支线推演/世界书安全写入 |
+| `bounty-oracle` | [./index/bounty-oracle.md](./index/bounty-oracle.md) | 20 | 5661L | 地区悬赏委托引擎与故事神谕支线推演/世界书安全写入 |
 | `cg-gallery` | [./index/cg-gallery.md](./index/cg-gallery.md) | 8 | 2181L | CG 解锁记录、图库预缓存、楼层图卡交互与全屏看图 |
 | `wallet-mainline` | [./index/wallet-mainline.md](./index/wallet-mainline.md) | 45 | 12222L | 贝币账本、转账、红包引擎、支付页、正文飞讯联动、小程序与正文美化 |
 | `me-settings` | [./index/me-settings.md](./index/me-settings.md) | 18 | 3847L | 「我」标签页、全局设置弹窗、图标管理、聊天总结与存储配置 |
-| `shell-kit-infra` | [./index/shell-kit-infra.md](./index/shell-kit-infra.md) | 104 | 24952L | 入口装配、Services、AI/任务队列、UI Kit、Shell 路由与 uiHooks 映射 |
-| `styles-map` | [./index/styles-map.md](./index/styles-map.md) | 44 | 12596L | 全量 27 份 CSS 样式表的密度警告、区块行号与类前缀速查 |
+| `shell-kit-infra` | [./index/shell-kit-infra.md](./index/shell-kit-infra.md) | 104 | 24980L | 入口装配、Services、AI/任务队列、UI Kit、Shell 路由与 uiHooks 映射 |
+| `styles-map` | [./index/styles-map.md](./index/styles-map.md) | 45 | 12719L | 全量 27 份 CSS 样式表的密度警告、区块行号与类前缀速查 |
 
 ### 高 Token 禁全读黑名单（请用行号切片或 `--find`）
 - `data/ai-prompts-data.js` (312L, 22.8 KB) `[DATA]`
 - `data/cg-embedded-map.js` (81L, 5.6 KB) `[DATA]`
 - `data/feixun-db.js` (170L, 14.1 KB) `[DATA]`
 - `data/radio-curated-catalog.js` (482L, 120.3 KB) `[DATA]`
-- `ui/styles/bounty.css` (250L, 17.7 KB) `[DENSE]`
+- `ui/styles/bounty.css` (251L, 18.0 KB) `[DENSE]`
 - `ui/styles/cg-gallery.css` (202L, 21.2 KB) `[DENSE]`
 - `ui/styles/desktop-chat.css` (400L, 41.0 KB) `[DENSE]`
 - `ui/styles/dialogue-avatar-modal.css` (270L, 17.4 KB) `[DENSE]`
-- `ui/styles/forum-detail.css` (370L, 32.9 KB) `[DENSE]`
-- `ui/styles/forum.css` (329L, 23.0 KB) `[DENSE]`
+- `ui/styles/forum-detail.css` (371L, 33.0 KB) `[DENSE]`
+- `ui/styles/forum.css` (347L, 24.8 KB) `[DENSE]`
 - `ui/styles/ios-control-center.css` (249L, 17.2 KB) `[DENSE]`
 - `ui/styles/ios-home.css` (395L, 32.4 KB) `[DENSE]`
 - `ui/styles/kit-shared.css` (394L, 28.4 KB) `[DENSE]`
@@ -100,6 +100,7 @@
 - `src_v2/tests/terminal-advice-physical.test.mjs` (105L)
 - `src_v2/tests/terminal-ai-task.test.mjs` (487L)
 - `src_v2/tests/terminal-app-home.test.mjs` (396L)
+- `src_v2/tests/terminal-bounty-buffalo.test.mjs` (222L)
 - `src_v2/tests/terminal-chat-motion.test.mjs` (174L)
 - `src_v2/tests/terminal-chat-mutation.test.mjs` (657L)
 - `src_v2/tests/terminal-chat-wallpapers.test.mjs` (145L)
@@ -109,6 +110,7 @@
 - `src_v2/tests/terminal-delete-floor-sync.test.mjs` (905L)
 - `src_v2/tests/terminal-font-settings.test.mjs` (91L)
 - `src_v2/tests/terminal-fonts.test.mjs` (124L)
+- `src_v2/tests/terminal-forum-newfed-wb.test.mjs` (357L)
 - `src_v2/tests/terminal-ios-home-swap.test.mjs` (464L)
 - `src_v2/tests/terminal-ios-home.test.mjs` (1514L)（聚合测试段：`iOS 桌面在手机与桌面（居中/伴随）均启用，…:37`, `拖入已满的底栏时末位回主屏，移入应用库、放回、…:77`, `忽略损坏的桌面位置，允许空主屏，不接受重复和未…:92`, `FLIP 偏移计算精确过滤微抖动并保留真实位移:100`, `浅色和深色共 34 个图标一一对应，含显式 1…:105`, `开发测试卡内嵌 iOS 图标映射与 __WUW…:125` (+8)）
 - `src_v2/tests/terminal-ios-pages.test.mjs` (303L)
@@ -140,7 +142,7 @@
 - `src_v2/tests/terminal-r6-chat-ux.test.mjs` (497L)
 - `src_v2/tests/terminal-r8-cc-opacity-ball.test.mjs` (1439L)（聚合测试段：`6. Round 8 Polish 回归：移动…:590`, `5. 共享字号缩放令牌、门户传播与全文件严守行…:638`, `8. 控制中心「独立 API」「自动控灯」长按…:966`, `9. 控制中心呼出隔离背景交互 + 点击顶部通…:1055`）
 - `src_v2/tests/terminal-r8-chat-sidebar.test.mjs` (612L)
-- `src_v2/tests/terminal-r8-font-scale.test.mjs` (332L)
+- `src_v2/tests/terminal-r8-font-scale.test.mjs` (334L)
 - `src_v2/tests/terminal-r9-ux-anim.test.mjs` (749L)
 - `src_v2/tests/terminal-radio-lyrics.test.mjs` (578L)
 - `src_v2/tests/terminal-radio-palette.test.mjs` (227L)

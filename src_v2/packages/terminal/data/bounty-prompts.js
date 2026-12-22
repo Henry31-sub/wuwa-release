@@ -1,6 +1,6 @@
 /**
  * @file bounty-prompts.js
- * @description 地区委托板 10 区配置、世界书关键词采样池、叙事原型分轨、破限与 8 步问句思维链
+ * @description 地区委托板 11 区配置、世界书关键词采样池、叙事原型分轨、破限与 8 步问句思维链
  */
 
 import { FORUM_WORLD_KEYWORD_POOLS } from './forum-config.js';
@@ -21,6 +21,7 @@ export const BOUNTY_REGION_OPTIONS = [
     atmoKey: 'huanglong',
     regionName: '瑝珑',
     exactPrefix: '瑝珑',
+    dynamicForumId: 'huanglong',
     charMatchTags: ['今州', '玄方地界', '明庭', '梦州', '越州', '重州', '华胥研究院'],
     keywords: FORUM_WORLD_KEYWORD_POOLS.huanglong.all,
   },
@@ -30,6 +31,8 @@ export const BOUNTY_REGION_OPTIONS = [
     atmoKey: 'huanglong',
     regionName: '瑝珑',
     exactPrefix: '瑝珑-今州',
+    dynamicForumId: 'huanglong',
+    preferTerms: ['今州', '乘霄', '虹镇', '华胥', '无光之森', '怨鸟泽', '天工部', '虎口', '归墟'],
     charMatchTags: ['今州', '明庭', '华胥研究院', '越州', '重州'],
     keywords: [
       ...FORUM_WORLD_KEYWORD_POOLS.huanglong['今州'],
@@ -47,6 +50,8 @@ export const BOUNTY_REGION_OPTIONS = [
     atmoKey: 'huanglong',
     regionName: '瑝珑',
     exactPrefix: '瑝珑-玄方地界',
+    dynamicForumId: 'huanglong',
+    preferTerms: ['玄方', '梦州', '玄方城', '玄方地界'],
     charMatchTags: ['玄方地界', '梦州'],
     keywords: FORUM_WORLD_KEYWORD_POOLS.huanglong['玄方地界'],
   },
@@ -56,6 +61,7 @@ export const BOUNTY_REGION_OPTIONS = [
     atmoKey: 'rinascita',
     regionName: '黎那汐塔',
     exactPrefix: '黎那汐塔',
+    dynamicForumId: 'rinascita',
     charMatchTags: ['拉古那', '七丘'],
     keywords: FORUM_WORLD_KEYWORD_POOLS.rinascita.all,
   },
@@ -65,6 +71,8 @@ export const BOUNTY_REGION_OPTIONS = [
     atmoKey: 'rinascita',
     regionName: '黎那汐塔',
     exactPrefix: '黎那汐塔-拉古那',
+    dynamicForumId: 'rinascita',
+    preferTerms: ['拉古那', '黎乔利', '莉莉兰德', '阿维纽林', '莫塔里', '翡萨烈', '隐海修会', '氤柔水境'],
     charMatchTags: ['拉古那'],
     keywords: [
       ...FORUM_WORLD_KEYWORD_POOLS.rinascita['拉古那'],
@@ -79,6 +87,8 @@ export const BOUNTY_REGION_OPTIONS = [
     atmoKey: 'rinascita',
     regionName: '黎那汐塔',
     exactPrefix: '黎那汐塔-七丘',
+    dynamicForumId: 'rinascita',
+    preferTerms: ['七丘', '桑古伊斯', '卡庇托', '呓语镇', '四方殿'],
     charMatchTags: ['七丘'],
     keywords: FORUM_WORLD_KEYWORD_POOLS.rinascita['七丘'],
   },
@@ -88,6 +98,8 @@ export const BOUNTY_REGION_OPTIONS = [
     atmoKey: 'lahai',
     regionName: '拉海洛',
     exactPrefix: '拉海洛',
+    dynamicForumId: 'lahai',
+    preferTerms: ['拉海洛', '星炬学院', '罗伊冰原', '浮光林', '坠剑湖', '冰原运输港', '深空联合'],
     charMatchTags: ['拉海洛'],
     keywords: FORUM_WORLD_KEYWORD_POOLS.lahai.all,
   },
@@ -97,6 +109,8 @@ export const BOUNTY_REGION_OPTIONS = [
     atmoKey: 'blackshores',
     regionName: '黑海岸',
     exactPrefix: '黑海岸',
+    dynamicForumId: 'blackshores',
+    preferTerms: ['黑海岸', '泰缇斯', '花房', '沉雾岩', '新枝地', '金枝地', '调律大厅'],
     charMatchTags: ['黑海岸'],
     keywords: [
       '黑海岸',
@@ -120,6 +134,27 @@ export const BOUNTY_REGION_OPTIONS = [
     ],
   },
   {
+    id: 'buffalo',
+    label: '新联邦 · 布法罗山脉',
+    atmoKey: 'newfed',
+    regionName: '新联邦',
+    exactPrefix: '新联邦-布法罗山脉',
+    dynamicForumId: 'newfed',
+    includeGlobalNewfed: true,
+    scopeHint: '仅限布法罗山脉范围（水牛岩、无法地带、旧伊甸与沉落海、大盐瑚泉、荒弃平原、穹泉山底、沙中海渊），严禁将委托地点设在首都普罗维亚本部或阿尔戈港',
+    preferTerms: ['布法罗', '水牛岩', '无法地带', '旧伊甸', '沉落海', '大盐瑚泉', '荒弃平原', '幽灵猎犬', '淘金客', '灰岭', '哈默韦', '柯林奇'],
+    excludeTitleRx: /^(?:🗺🗽新联邦|📅🗽新联邦历史|👥🗽新联邦三大寡头|📚🗽岁主|📚🗽鸣式)|普罗维亚|阿尔戈港|穹顶城/,
+    excludeKeywords: ['新联邦', '普罗维亚', '普罗维亚啫喱派', '穹顶城', '阿尔戈港', '联邦政府', '联邦城', '普罗米厄', '洛施密特'],
+    charMatchTags: ['布法罗山脉', '水牛岩', '旧伊甸', '无法地带', '大盐瑚泉', '荒弃平原', '沉落海', '新联邦'],
+    keywords: [
+      '水牛岩', '旧伊甸', '沉落海', '无法地带', '荒弃平原', '大盐瑚泉',
+      '穹泉山底', '沙中海渊', '铁鲸落', '康耐特大桥', '翎鹰聚落', '普罗米厄峰',
+      '水牛酒吧', '极饿餐厅', '浮士德拍卖', '幽灵猎犬', '淘金客', '捕梦者',
+      '灰岭能源', '哈默韦医疗中心', '柯林奇联合广播公司', '共鸣限擎',
+      '米拉波', '雷迪欧', '蜃影', '暴雨季',
+    ],
+  },
+  {
     id: 'other',
     label: '其他',
     atmoKey: 'all',
@@ -140,7 +175,6 @@ export const BOUNTY_REGION_OPTIONS = [
       '频率污染',
       '先行公约',
       '呜呜物流',
-      '新联邦',
       '残星会',
       '黑石走私',
       '异常频率',

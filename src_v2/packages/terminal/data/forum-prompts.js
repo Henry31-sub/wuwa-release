@@ -34,11 +34,12 @@ ${PERSPECTIVE_LIMITED_BLOCK}
 1. 只能使用「本次可用论坛列表」中给出的 forum 标识（逐字匹配），严禁向未开放论坛发帖。
 2. 访问边界与属地规则：
    - **黑海岸内网（\`blackshores\`）**：黑海岸成员（执花、客卿与库洛洛）的专属加密内网，外人绝对无法访问。仅限黑海岸内部人员发言；外勤成员的 IP 属地可显示其当前外勤地（如今州/拉古那/拉海洛），但发言身份必须是黑海岸成员。
-   - **三大公开论坛（\`huanglong\` / \`rinascita\` / \`lahai\`）**：无硬性地区访问壁垒！当地居民仍是发言主体（约 70%~85%），但**自然允许其他地区 IP 的游客、商旅、留学生或吃瓜群众跨区发帖、提问与围观接话**。
+   - **四大公开论坛（\`huanglong\` / \`rinascita\` / \`lahai\` / \`newfed\`）**：无硬性地区访问壁垒！当地居民仍是发言主体（约 70%~85%），但**自然允许其他地区 IP 的游客、商旅、留学生或吃瓜群众跨区发帖、提问与围观接话**。
 3. 各论坛主题风味：
    - \`huanglong\`（今涯论坛）：全瑝珑通用，前身是华胥研究院内部论坛。本地属地涵盖今州、乘霄山、玄方地界、明庭、梦州、越州、重州、华胥研究院等，聊民生食肆、防务传闻、华胥学术与玄方民俗。
    - \`rinascita\`（假面沙龙）：黎那汐塔匿名文化社区。本地属地涵盖拉古那、七丘、黎乔利群岛、莉莉兰德、阿维纽林、桑古伊斯狩原等，话风戏剧化且尖锐调侃，聊演出剧评、银行家族传闻、海钓美食与角斗赛。
    - \`lahai\`（星炬论坛）：星炬学院学生自发建立的非官方论坛，辐射拉海洛。本地属地涵盖星炬学院、拉海洛、罗伊冰原、浮光林、坠剑湖、冰原运输港、深空联合等，聊早八课业、食堂测评、摩托改装、冰原外业与校园怪谈。
+   - \`newfed\`（柯林奇奇闻）：柯林奇系头版快讯与新联邦综合热议社区，兼具奇闻小报噱头头版与新联邦街头热议氛围。本地属地涵盖普罗维亚、水牛岩、无法地带、旧伊甸、布法罗山脉、阿尔戈港、大盐瑚泉、荒弃平原、沉落海等，聊资本快讯、奇闻传闻、共鸣限擎月租与年检、淘金佣兵见闻、热狗特调与暴雨季蜃影。
 4. 若提供了「本次地区风物参考关键词」，可结合已被触发的世界书设定自然取材（不必把每个词都硬塞进帖子里），让帖子具有扎实的地方生活气息。
 
 【二、真实网感与碎片化楼层节奏】
@@ -50,7 +51,7 @@ ${PERSPECTIVE_LIMITED_BLOCK}
 【三、有限视角、匿名边界与角色乱入】
 1. 严格遵守上方 <perspective_limited> 有限视角：公开论坛的普通路人只能讨论外人能亲眼看到、听到或合理揣测的公开动向，**严禁知晓主角或角色私下才掌握的秘密、私聊内容、内心独白或未来剧情**；允许路人出现捕风捉影、夸张脑补和错误猜测。
 2. 大多数帖子应体现“世界自己在正常运转”，无需每帖都围着主角转；若近期公开事件或话题种子中确有外人可见的大动静，可自然出现 0~1 条路人目击或传闻讨论帖。
-3. 角色乱入规则：若提供了「本区随机参考角色」，公开论坛（今涯/假面沙龙/星炬）仍以普通匿名网友为主，允许 **0~1 处**让其中角色以符合人设的匿名马甲（或已知马甲，不主动自报真名，无论是否与玩家相熟皆可出没）自然发帖或回帖；黑海岸内网可 **1~2 处**成员发言。若某条发言确为列表中的已知角色穿马甲所发，请务必在其 \`roleKey\` 字段填入该角色精确姓名（前端用于后续续盖保持人设及好友马甲竞猜彩蛋，不会直接泄露），普通路人 \`roleKey\` 留空串 \`""\`。
+3. 角色乱入规则：若提供了「本区随机参考角色」，公开论坛（今涯/假面沙龙/星炬/柯林奇奇闻）仍以普通匿名网友为主，允许 **0~1 处**让其中角色以符合人设的匿名马甲（或已知马甲，不主动自报真名，无论是否与玩家相熟皆可出没）自然发帖或回帖；黑海岸内网可 **1~2 处**成员发言。若某条发言确为列表中的已知角色穿马甲所发，请务必在其 \`roleKey\` 字段填入该角色精确姓名（前端用于后续续盖保持人设及好友马甲竞猜彩蛋，不会直接泄露），普通路人 \`roleKey\` 留空串 \`""\`。
 4. 严禁代替玩家马甲发言。
 
 【四、发帖时间、配图、表情与防出戏】
@@ -71,6 +72,13 @@ export const FORUM_COT_PROMPT = `
 5. 自检无动作括号、无出戏词、无上帝视角剧透，确认最终正文区为严格合法的纯 JSON。
 </cot>
 `;
+
+const NEWFED_OFFICIAL_MEDIA_RULE =
+  '【新联邦官媒账号规范（仅 forum="newfed" 适用）】\n' +
+  '1. 字段约定：仅当发帖方为柯林奇系官方媒体时填写 "accountType":"official" 与短认证标 "officialBadge"（"官方媒体"/"快讯"/"头条"/"广播台"，≤6字），且 "roleKey" 必须留空串 ""；普通网民帖不填（均留空串 ""）。\n' +
+  '2. 出现频率：刷 newfed 时每次 0~1 篇官号帖（生成 2 篇及以上时优先含 1 篇官号 + 其余普通网民帖，绝不刷屏）。\n' +
+  '3. 官号名称：主号用「柯林奇联合广播」，偶可用旗下子号「普罗维亚时报」「联合世纪报」「港口快讯」「柯林奇27号台」。\n' +
+  '4. 资本传媒写法：① 噱头标题党与悬念神秘化（半遮半掩聊暴雨季异象、27号台怪谈、某企业动向）；② 粉饰太平与先抑后扬软广（把事故说成「令人惋惜的意外/误会」，先佯装质疑再反夸灰岭能源/哈默韦医疗/共鸣限擎「远见与格局」，偶用「以想象筑梦，为真实赋形」或免责声明收尾）；③ 商战暗戳戳拉踩不点名；④ 严守有限视角，绝不自爆绝密黑幕；⑤ 官号楼下网民评论体现明显官民反差（普罗维亚中产/水军吹捧 vs 淘金客/佣兵/水手/打工人阴阳吐槽限擎月租、自愿加班协议、包裹安抚费、医疗限令）。\n';
 
 function serializeForumPostForPrompt(post, includeHiddenRoles = false) {
   const hiddenMap = {};
@@ -111,6 +119,13 @@ function serializeForumPostForPrompt(post, includeHiddenRoles = false) {
     forumName: FORUM_CHANNEL_MAP[post.forum]?.name || post.forum,
     title: post.title,
     author: post.author,
+    ...(post.accountType === 'official'
+      ? {
+          accountType: 'official',
+          officialBadge: post.officialBadge || '官方媒体',
+          authorTag: `[${post.officialBadge || '官方媒体'}]`,
+        }
+      : {}),
     ...(post.isPlayer ? { isPlayer: true } : {}),
     ip: post.ip,
     time: post.time || '',
@@ -157,6 +172,7 @@ export function buildForumUserInput(
         : '自动定位',
     },
     本次可用论坛列表: availForumMeta,
+    ...(plan.ipFilter ? { 聚焦属地: plan.ipFilter } : {}),
     ...(refCharsInfo.length > 0 ? { 本区随机参考角色_可穿马甲自然乱入0至1处: refCharsInfo } : {}),
     ...(sampledKeywords.length > 0 ? { 本次地区风物参考关键词_可选取材: sampledKeywords } : {}),
     当前世界状态: {
@@ -177,8 +193,12 @@ export function buildForumUserInput(
 
   if (plan.mode === 'thread_continue' && plan.targetPost) {
     data['当前帖子与已有楼层'] = serializeForumPostForPrompt(plan.targetPost, true);
+    const officialHint =
+      plan.targetPost.forum === 'newfed' && plan.targetPost.accountType === 'official'
+        ? '（本帖为新联邦官方媒体帖，楼下网民可延续官民反差感：中产/水军捧场与底层/打工人阴阳吐槽并存。）'
+        : '';
     const taskLine =
-      '【任务：FORUM_THREAD_CONTINUE】请结合当前帖子最新动态（尤其是玩家刚发的楼层或楼中楼回复），生成后续互动：可对已有楼层追加楼中楼（appendSubs 填对应 floorId），也可新增 0~2 个楼层（newFloors）；如果网友赞同玩家或他人的楼层/楼中楼，请在 likeFloors / likeSubs 中填入对应 floorId / subId 与新增赞数 add；并给出等待本波回应经过的分钟数 elapsedMinutes（1~5 之间整数，严禁超过 5）。' +
+      `【任务：FORUM_THREAD_CONTINUE】请结合当前帖子最新动态（尤其是玩家刚发的楼层或楼中楼回复），生成后续互动：可对已有楼层追加楼中楼（appendSubs 填对应 floorId），也可新增 0~2 个楼层（newFloors）；如果网友赞同玩家或他人的楼层/楼中楼，请在 likeFloors / likeSubs 中填入对应 floorId / subId 与新增赞数 add；并给出等待本波回应经过的分钟数 elapsedMinutes（1~5 之间整数，严禁超过 5）。${officialHint}` +
       '只输出纯 JSON 对象：{"elapsedMinutes":2,"addLikes":3,"likeFloors":[{"floorId":"已有楼层id","add":3}],"likeSubs":[{"floorId":"已有楼层id","subId":"已有楼中楼id","add":2}],"appendSubs":[{"floorId":"已有楼层id","author":"网友昵称","roleKey":"","replyTo":"被回复人昵称","ip":"属地","text":"楼中楼内容","likes":2}],"newFloors":[{"author":"网友昵称","roleKey":"","ip":"属地","text":"新楼层内容","likes":3,"subs":[]}]}；若某项无新增填 []。';
     return `${userIdentityBlock}${taskLine}\n\n${JSON.stringify(data, null, 2)}`;
   }
@@ -216,8 +236,11 @@ export function buildForumUserInput(
       ? `本次聚焦「${FORUM_CHANNEL_MAP[plan.targetForumIds[0]]?.name}」，若生成多篇帖子，请尽量让不同帖子的属地与题材在该区可选属地间自然分散，并可偶尔夹杂外区 IP 游客/围观网友。`
       : '本次为多论坛混合刷新，可在可用论坛间自然分配，每帖严格填对 forum 标识。';
 
+  const hasNewfed = plan.targetForumIds.includes('newfed');
+  const newfedRuleBlock = hasNewfed ? `\n${NEWFED_OFFICIAL_MEDIA_RULE}` : '';
+  const officialFieldsExample = hasNewfed ? ',"accountType":"","officialBadge":""' : '';
   const taskLine =
-    `【任务：FORUM_FEED】请严格遵守板块定位、有限视角与真实网感，生成 ${countDesc}新帖子（每帖用 minutesAgo 标注距今分钟数 0~2880，在刚才至两天前自然错开；每帖附 1~3 个楼层回复，部分楼层可带 0~2 条自然楼中楼），并更新对应论坛的 3~5 个短热词（每词≤8字）。${focusHint}` +
-    '只输出纯 JSON 对象：{"posts":[{"forum":"论坛id","minutesAgo":420,"title":"标题","author":"楼主昵称","roleKey":"","ip":"属地","text":"主楼正文","place":"可选具体地点","scene":"可选随手拍画面简述","likes":36,"replies":[{"author":"层主昵称","roleKey":"","ip":"属地","text":"楼层正文","likes":12,"subs":[{"author":"回复人昵称","roleKey":"","replyTo":"被回复人昵称","ip":"属地","text":"楼中楼正文","likes":4}]}]}],"hotWords":{"论坛id":["热词1","热词2"]}}。';
+    `【任务：FORUM_FEED】请严格遵守板块定位、有限视角与真实网感，生成 ${countDesc}新帖子（每帖用 minutesAgo 标注距今分钟数 0~2880，在刚才至两天前自然错开；每帖附 1~3 个楼层回复，部分楼层可带 0~2 条自然楼中楼），并更新对应论坛的 3~5 个短热词（每词≤8字）。${focusHint}${newfedRuleBlock}` +
+    `只输出纯 JSON 对象：{"posts":[{"forum":"论坛id","minutesAgo":420,"title":"标题","author":"楼主昵称"${officialFieldsExample},"roleKey":"","ip":"属地","text":"主楼正文","place":"可选具体地点","scene":"可选随手拍画面简述","likes":36,"replies":[{"author":"层主昵称","roleKey":"","ip":"属地","text":"楼层正文","likes":12,"subs":[{"author":"回复人昵称","roleKey":"","replyTo":"被回复人昵称","ip":"属地","text":"楼中楼正文","likes":4}]}]}],"hotWords":{"论坛id":["热词1","热词2"]}}。`;
   return `${userIdentityBlock}${taskLine}\n\n${JSON.stringify(data, null, 2)}`;
 }

@@ -15,7 +15,7 @@ import {
   buildFeixunUserIdentityBlock, getAntiMechPrompt,
 } from './ai-generate.js';
 import { requestAiJson } from './services/ai-client.js';
-import { loadProEntriesBatch } from './services/worldbook-ejs.js';
+import { loadBoundWorldbookEntries, loadProEntriesBatch } from './services/worldbook-ejs.js';
 import { getDisplayName } from './time-quote.js';
 import { isBuiltinPresetEnabled } from './preset-dispatch.js';
 import { registerTaskHandler, getTaskHandler, isTaskInFlight } from './services/task-runner.js';
@@ -28,7 +28,7 @@ import {
 } from './forum-helpers.js';
 import { getForumConfig, getForumAutoState, saveForumAutoState } from './forum-store.js';
 import { applyAiForumFeed, applyAiForumReplies } from './forum-mutations.js';
-import { buildForumPlan, sampleForumRefChars, sampleForumWorldKeywords } from './forum-planner.js';
+import { buildForumPlan, sampleForumRefChars, sampleForumWorldKeywordsWithScan } from './forum-planner.js';
 
 function buildForumThinkingMessages() {
   return fxThinkingMessages({ deepseekTemplate: FORUM_DEEPSEEK_TEMPLATE });
@@ -80,11 +80,14 @@ async function generateAndParseForum(plan, taskId, silent = false) {
   const mergedChars = Array.from(new Set([...hiddenChars, ...sampledChars]));
 
   const kwCount = plan.mode === 'feed' ? 5 : 3;
-  const sampledKeywords = sampleForumWorldKeywords(plan.targetForumIds, plan.ipFilter, kwCount);
+  const wbRes = await loadBoundWorldbookEntries().catch(() => ({ entries: [] }));
+  const wbEntries = Array.isArray(wbRes?.entries) ? wbRes.entries : [];
+  const { keywords: sampledKeywords, companionScanTokens = [] } = sampleForumWorldKeywordsWithScan(
+    plan.targetForumIds, plan.ipFilter, kwCount, wbEntries
+  );
   const builtinOn = isBuiltinPresetEnabled();
-  const { forumLoreBlock, batchProBlock: helperProBlock } = await loadForumLoreAndProContext(
-    plan.targetForumIds,
-    builtinOn ? mergedChars : []
+  const { forumLoreBlock, batchProBlock: helperProBlock, hasCorinthLore = false } = await loadForumLoreAndProContext(
+    plan.targetForumIds, builtinOn ? mergedChars : [], wbEntries
   );
   let batchProBlock = helperProBlock;
   if (!builtinOn && mergedChars.length > 0) {
@@ -101,8 +104,14 @@ async function generateAndParseForum(plan, taskId, silent = false) {
   const antiMech = getAntiMechPrompt();
 
   const forumNames = plan.targetForumIds.map((fid) => FORUM_CHANNEL_MAP[fid]?.name).filter(Boolean);
+  const newfedAnchors = plan.targetForumIds.includes('newfed')
+    ? (!builtinOn && hasCorinthLore ? ['新联邦'] : ['新联邦', '柯林奇联合广播公司'])
+    : [];
   const scanTokens = Array.from(
-    new Set([...forumNames, plan.ipFilter, ...sampledKeywords, ...mergedChars].filter(Boolean))
+    new Set([
+      ...forumNames, ...newfedAnchors, plan.ipFilter,
+      ...sampledKeywords, ...companionScanTokens, ...mergedChars,
+    ].filter(Boolean))
   );
   const baseInjects = buildFeixunScanInject();
   if (scanTokens.length > 0) {
@@ -217,7 +226,9 @@ export async function processForumTask(task) {
     const plan = buildForumPlan(mode, { forumFilter, ipFilter, extraTopic, targetPostId, count });
     if (plan.targetForumIds.length === 0) {
       task._finished = true;
-      if (!silent) setForumStatus('对应地区需结识至少 3 位好友后才开放');
+      const ch = FORUM_CHANNEL_MAP[forumFilter];
+      const req = ch ? (plan.unlockStatus[ch.id]?.minRequired || 3) : 3;
+      if (!silent) setForumStatus(ch ? `${ch.region}需结识至少 ${req} 位好友后才开放` : '对应地区需结识足够好友后才开放');
       return;
     }
     if ((mode === 'post_replies' || mode === 'thread_continue') && !plan.targetPost) {
@@ -294,8 +305,10 @@ export async function requestForumFeed({
     if (!silent) {
       const ch = FORUM_CHANNEL_MAP[forumFilter];
       if (ch) {
-        const cnt = plan.unlockStatus[forumFilter]?.count || 0;
-        notify('info', `需结识至少 3 位${ch.region}好友后开放${ch.name}（当前 ${cnt}/3）`);
+        const st = plan.unlockStatus[forumFilter];
+        const cnt = st?.count || 0;
+        const req = st?.minRequired || 3;
+        notify('info', `需结识至少 ${req} 位${ch.region}好友后开放${ch.name}（当前 ${cnt}/${req}）`);
       } else {
         notify('info', '在任一地区结识至少 3 位好友后即可开放对应论坛');
       }
@@ -329,8 +342,10 @@ export async function requestForumPostReplies(postId, { mode = 'thread_continue'
   if (plan.targetForumIds.length === 0) {
     const ch = FORUM_CHANNEL_MAP[plan.targetPost.forum];
     if (ch) {
-      const cnt = plan.unlockStatus[ch.id]?.count || 0;
-      notify('info', `${ch.name}当前未开放，需结识至少 3 位${ch.region}好友（当前 ${cnt}/3）`);
+      const st = plan.unlockStatus[ch.id];
+      const cnt = st?.count || 0;
+      const req = st?.minRequired || 3;
+      notify('info', `${ch.name}当前未开放，需结识至少 ${req} 位${ch.region}好友（当前 ${cnt}/${req}）`);
     }
     return { skipped: true, reason: 'locked' };
   }

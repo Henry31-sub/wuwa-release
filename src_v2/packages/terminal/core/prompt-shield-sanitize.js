@@ -69,7 +69,7 @@ const PROTECTED_SPAN_PATTERNS = [
   /\[自动回复\]/g,
   /\[(?:表情|(?:照片|图片)(?:[·•][^:\]\r\n]+)?|位置|定位|转账|红包|引用|飞讯转账|飞讯退款)\s*(?:[:：][^\]\r\n]*)?\]/g,
   /"(?:[^"\\]|\\.)*"\s*:/g,
-  /\b(?:huanglong|rinascita|lahai|blackshores|inventory|asset|accept|refund|replace|add|remove|move|trackIds|floorId|subId|roleKey|issuerKey|minutesAgo|elapsedMinutes|addLikes|likeFloors|likeSubs|appendSubs|newFloors|bonusItems|outline|stages|truth|replyTo|fav|trust|intimacy|unlockAtVer|returnMain|_storyState)\b/g,
+  /\b(?:huanglong|rinascita|lahai|blackshores|newfed|accountType|official|officialBadge|inventory|asset|accept|refund|replace|add|remove|move|trackIds|floorId|subId|roleKey|issuerKey|minutesAgo|elapsedMinutes|addLikes|likeFloors|likeSubs|appendSubs|newFloors|bonusItems|outline|stages|truth|replyTo|fav|trust|intimacy|unlockAtVer|returnMain|_storyState)\b/g,
   /_贝币账本|_对主角的态度/g,
   /(?:^|(?<=[\s"'`(\[（【「『:：,，、;；。]))\/(?:指令|角色|剧情|玩家|世界|_storyState|_贝币账本|_对主角的态度)(?:\/[^\s"'`,，、;；。)）\]】」』<>]+)*/gm,
   /\bNo\.\d+(?:~No\.\d+)?\b/g,

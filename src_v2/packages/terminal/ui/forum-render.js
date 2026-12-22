@@ -1,10 +1,10 @@
 /**
  * @file forum-render.js
- * @description 索拉论坛列表、锁态 4 格入口、renderChipBar 热议栏、乱入问号/揭晓胶囊与两级楼中楼渲染
+ * @description 索拉论坛列表、锁态多区入口、renderChipBar 热议栏、乱入问号/揭晓胶囊与两级楼中楼渲染
  */
 
 import { escHtml } from '../../../shared/utils/dom.js';
-import { FORUM_CHANNELS, FORUM_CHANNEL_MAP } from '../data/forum-config.js';
+import { FORUM_CHANNELS, FORUM_CHANNEL_MAP, FORUM_UNLOCK_MIN_FRIENDS } from '../data/forum-config.js';
 import { getCurrentGameTime, fxParseGameTime } from '../core/time-quote.js';
 import { formatRelativeMomentTime } from '../core/moments-planner.js';
 import { loadMomentMediaUrl } from '../core/moments-media.js';
@@ -32,7 +32,21 @@ export {
 
 const ICON_REPLY = '<i class="fa-regular fa-comment" aria-hidden="true"></i>';
 const ICON_LOCK = '<i class="fa-solid fa-lock" aria-hidden="true"></i>';
+const ICON_BROADCAST =
+  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<circle cx="12" cy="11" r="1.8" fill="currentColor" stroke="none"/>' +
+    '<path d="M9.4 13.6a3.7 3.7 0 0 1 0-5.2M14.6 8.4a3.7 3.7 0 0 1 0 5.2"/>' +
+    '<path d="M6.4 16.4a7.8 7.8 0 0 1 0-10.8M17.6 5.6a7.8 7.8 0 0 1 0 10.8"/>' +
+    '<path d="M12 12.8V21M9 21h6"/>' +
+  '</svg>';
 const iconHeart = (filled) => `<i class="${filled ? 'fa-solid' : 'fa-regular'} fa-heart" aria-hidden="true"></i>`;
+
+function buildOfficialAvatarHtml(author) {
+  return `<span class="fx-frm-av-wrap"><span class="fx-frm-anon-av is-official" title="${escHtml(author || '官方媒体')}">${ICON_BROADCAST}</span></span>`;
+}
+function buildOfficialTagHtml(post) {
+  return `<span class="fx-frm-official-tag">${escHtml(post?.officialBadge || '官方媒体')}</span>`;
+}
 
 export function hydrateForumMediaImages(containerEl) {
   if (!containerEl) return;
@@ -62,7 +76,7 @@ export function buildSubReplyThreads(floorReply) {
 
 export function buildForumGridHtml(unlockStatus = {}, unreadByForum = {}, activeForum = 'all') {
   return FORUM_CHANNELS.map((ch) => {
-    const st = unlockStatus[ch.id] || { unlocked: false, count: 0, minRequired: 3 };
+    const st = unlockStatus[ch.id] || { unlocked: false, count: 0, minRequired: ch.minFriends || FORUM_UNLOCK_MIN_FRIENDS };
     const unread = st.unlocked ? Number(unreadByForum[ch.id]) || 0 : 0;
     const subText = st.unlocked ? ch.region : `${st.count}/${st.minRequired}`;
     const badgeHtml = !st.unlocked
@@ -138,16 +152,20 @@ export function buildForumFeedHtml(posts, activeForum, opts = {}) {
       syncOn, isSynced: syncOn && syncedSet.has(p.id), excluded: Boolean(p.excludeFromMainline),
       actionAttrName: 'data-frm-action', idAttrName: 'data-id', actionTargetId: p.id, itemLabel: '这篇帖子',
     });
-    const { avatarHtml, revealChipHtml } = buildForumMaskParts({
-      postId: p.id, author: p.author, authorRoleKey: p.authorRoleKey, clueText: p.title,
-      isSub: false, unlockedSet: uSet, revealedMasks: st.revealedMasks, guessCooldowns: st.guessCooldowns, todayKey,
-    });
+    const isOfficial = p.accountType === 'official';
+    const { avatarHtml, revealChipHtml } = isOfficial
+      ? { avatarHtml: buildOfficialAvatarHtml(p.author), revealChipHtml: '' }
+      : buildForumMaskParts({
+        postId: p.id, author: p.author, authorRoleKey: p.authorRoleKey, clueText: p.title,
+        isSub: false, unlockedSet: uSet, revealedMasks: st.revealedMasks, guessCooldowns: st.guessCooldowns, todayKey,
+      });
+    const officialTagHtml = isOfficial ? buildOfficialTagHtml(p) : '';
     const replyCnt = countForumReplies(p);
     const hotBadge = replyCnt >= 6 || (p.likes || 0) >= 80 ? '<span class="fx-frm-hot-tag">热</span>' : '';
 
     return (
-      `<article class="fx-frm-card" data-frm-action="open-post" data-id="${escHtml(p.id)}"${delayStyle}>` +
-        `<div class="fx-frm-post-head">${avatarHtml}<div class="fx-frm-post-meta"><div class="fx-frm-name-row"><span class="fx-frm-author">${escHtml(p.author)}</span>${p.isPlayer ? '<span class="fx-frm-me-tag">我</span>' : ''}${revealChipHtml}</div><div class="fx-frm-sub" title="${escHtml(p.time || '')}">${escHtml(relTime)} · 属地：${escHtml(p.ip)}</div></div>${sourcePill}</div>` +
+      `<article class="fx-frm-card${isOfficial ? ' is-official' : ''}" data-frm-action="open-post" data-id="${escHtml(p.id)}"${delayStyle}>` +
+        `<div class="fx-frm-post-head">${avatarHtml}<div class="fx-frm-post-meta"><div class="fx-frm-name-row"><span class="fx-frm-author">${escHtml(p.author)}</span>${officialTagHtml}${p.isPlayer ? '<span class="fx-frm-me-tag">我</span>' : ''}${revealChipHtml}</div><div class="fx-frm-sub" title="${escHtml(p.time || '')}">${escHtml(relTime)} · 属地：${escHtml(p.ip)}</div></div>${sourcePill}</div>` +
         `<h3 class="fx-frm-title">${hotBadge}${escHtml(p.title)}</h3>` +
         (p.text ? `<div class="fx-frm-body">${renderTextWithEmojis(p.text, true)}</div>` : '') +
         `${mediaHtml}${hotHtml}` +
@@ -236,7 +254,11 @@ export function buildForumDetailHtml(post, onlyOp = false, activeReplyKey = '') 
       }).join('')
     : renderEmptyState({ desc: onlyOp ? '楼主暂未在楼层补充回复' : '暂无楼层回复，发一条回复或点「看看新回复」' });
 
-  const opMask = buildForumMaskParts({ postId: post.id, author: post.author, authorRoleKey: post.authorRoleKey, clueText: post.title, isSub: false, ...maskCtx });
+  const isOfficial = post.accountType === 'official';
+  const opMask = isOfficial
+    ? { avatarHtml: buildOfficialAvatarHtml(post.author), revealChipHtml: '' }
+    : buildForumMaskParts({ postId: post.id, author: post.author, authorRoleKey: post.authorRoleKey, clueText: post.title, isSub: false, ...maskCtx });
+  const officialTagHtml = isOfficial ? buildOfficialTagHtml(post) : '';
   const mediaHtml = post.imageId ? buildPlayerPhotoHtml(post) : post.scene ? buildScenePhotoHtml(post) : '';
   const postRelTime = formatRelativeMomentTime(post.time, nowParsed) || post.time || '';
   const placeSuffix = post.place && post.place !== post.ip ? ` · ${post.place}` : '';
@@ -247,8 +269,8 @@ export function buildForumDetailHtml(post, onlyOp = false, activeReplyKey = '') 
   });
 
   return (
-    `<div class="fx-frm-detail-op">` +
-      `<div class="fx-frm-post-head" style="margin-bottom:0;">${opMask.avatarHtml}<div class="fx-frm-post-meta"><div class="fx-frm-name-row"><span class="fx-frm-author">${escHtml(post.author)}</span><span class="fx-frm-lz-tag">楼主</span>${post.isPlayer ? '<span class="fx-frm-me-tag">我</span>' : ''}${opMask.revealChipHtml}<span class="fx-frm-floor-num">#1F</span></div><div class="fx-frm-sub" title="${escHtml(post.time || '')}">${escHtml(postRelTime)} · 属地：${escHtml(post.ip)}${escHtml(placeSuffix)}</div></div></div>` +
+    `<div class="fx-frm-detail-op${isOfficial ? ' is-official' : ''}">` +
+      `<div class="fx-frm-post-head" style="margin-bottom:0;">${opMask.avatarHtml}<div class="fx-frm-post-meta"><div class="fx-frm-name-row"><span class="fx-frm-author">${escHtml(post.author)}</span>${officialTagHtml}<span class="fx-frm-lz-tag">楼主</span>${post.isPlayer ? '<span class="fx-frm-me-tag">我</span>' : ''}${opMask.revealChipHtml}<span class="fx-frm-floor-num">#1F</span></div><div class="fx-frm-sub" title="${escHtml(post.time || '')}">${escHtml(postRelTime)} · 属地：${escHtml(post.ip)}${escHtml(placeSuffix)}</div></div></div>` +
       `<h2 class="fx-frm-detail-title">${escHtml(post.title)}</h2>` +
       (post.text ? `<div class="fx-frm-detail-body">${renderTextWithEmojis(post.text, false)}</div>` : '') +
       `${mediaHtml}` +
@@ -263,7 +285,7 @@ export function buildForumDetailHtml(post, onlyOp = false, activeReplyKey = '') 
 export function buildForumPostSearchText(post) {
   if (!post) return '';
   const ch = FORUM_CHANNEL_MAP[post.forum];
-  const parts = [post.title, post.text, post.author, post.ip, post.place, post.scene, post.imageCaption, post.time, ch?.name, ch?.region];
+  const parts = [post.title, post.text, post.author, post.officialBadge, post.ip, post.place, post.scene, post.imageCaption, post.time, ch?.name, ch?.region];
   (post.replies || []).forEach((r) => {
     parts.push(r.author, r.text, r.ip, r.time);
     (r.subs || []).forEach((s) => parts.push(s.author, s.replyTo, s.text, s.ip, s.time));

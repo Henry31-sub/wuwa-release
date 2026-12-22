@@ -3,9 +3,9 @@
 > 全量 27 份 CSS 样式表的密度警告、区块行号与类前缀速查（自动生成，勿手改；返回总览见 [../INDEX.md](../INDEX.md)）。
 
 <!-- AUTO-GEN:START -->
-## CSS 样式 (44)
+## CSS 样式 (45)
 - **`ui/styles/app-home.css` (81L, 5.0 KB)**：区块 `手机和电脑独立记住桌面…:1, 桌面壁纸层（由 iOS…:22`；类 `.fx-home-*, .fx-paper-*`
-- **`ui/styles/bounty.css` (250L, 17.7 KB)** **[DENSE: 17.7 KB]**：区块 `发现页「地区委托」视图…:1, 发现页入口样式已上提至…:32`；类 `.fx-bty-*, .fx-chip-*`
+- **`ui/styles/bounty.css` (251L, 18.0 KB)** **[DENSE: 18.0 KB]**：区块 `发现页「地区委托」视图…:1, 发现页入口样式已上提至…:32`；类 `.fx-bty-*, .fx-chip-*`
 - **`ui/styles/cg-gallery.css` (202L, 21.2 KB)** **[DENSE: 21.2 KB]**：区块 `PC 桌面宽舞台 CG…:158, 正文插图卡片样式（由 …:192`；@kf `cg-spin:135, fxCgFadeOnly:150`；类 `.cg-char-*, .cg-item-*`
 - **`ui/styles/chat-appearance.css` (387L, 18.2 KB)**：区块 `飞讯会话外观（预览框、…:1, 消息文字加粗开关（仅作…:52`；类 `.fx-msg-*, .fx-has-*`
 - **`ui/styles/chat-composer.css` (466L, 17.1 KB)**：区块 `方案 A 底部输入栏、…:1, 底部输入区重构：左 +…:3`；类 `.fx-plus-*, .fx-input-*`
@@ -18,8 +18,9 @@
 - **`ui/styles/dialogue-beautify-bubble.css` (197L, 8.0 KB)**：区块 `风格 3：鸣潮轻前端（…:1, 76×76 正圆 + …:17`；类 `.wuwa-dlg-*, .fx-ma-*`
 - **`ui/styles/dialogue-beautify-folio.css` (250L, 11.9 KB)**：区块 `风格 2：创世回廊 6…:1, 日间暖白（创世回廊 w…:39`；类 `.wuwa-dlg-*, .fx-ma-*`
 - **`ui/styles/dialogue-beautify-theater.css` (290L, 15.4 KB)**：区块 `方框模式（80×80 …:40, 透明抠图统一无框展示（…:74`；类 `.wuwa-dlg-*, .fx-ma-*`
-- **`ui/styles/forum-detail.css` (370L, 32.9 KB)** **[DENSE: 32.9 KB]**：区块 `索拉论坛帖子卡片、详情…:1, 帖子详情侧滑层:46`；@kf `fxFrmGuessPulse:261, fxFrmPcFade:349`；类 `.fx-frm-*, .fx-scene-*`
-- **`ui/styles/forum.css` (329L, 23.0 KB)** **[DENSE: 23.0 KB]**：区块 `发现页「索拉论坛」沉浸…:1, 发现页入口样式已上提至…:69`；@kf `fxFrmCardIn:122, fxFrmPulse:123`；类 `.fx-frm-*, .fx-top-*`
+- **`ui/styles/forum-detail.css` (371L, 33.0 KB)** **[DENSE: 33.0 KB]**：区块 `索拉论坛帖子卡片、详情…:1, 帖子详情侧滑层:47`；@kf `fxFrmGuessPulse:262, fxFrmPcFade:350`；类 `.fx-frm-*, .fx-scene-*`
+- **`ui/styles/forum-official.css` (93L, 4.1 KB)**：区块 `索拉论坛官方媒体新闻帖…:1, PC 宽屏左栏平面列表…:72`；类 `.fx-frm-*`
+- **`ui/styles/forum.css` (347L, 24.8 KB)** **[DENSE: 24.8 KB]**：区块 `发现页「索拉论坛」沉浸…:1, 发现页入口样式已上提至…:79`；@kf `fxFrmCardIn:132, fxFrmPulse:133`；类 `.fx-frm-*, .fx-top-*`
 - **`ui/styles/ios-control-center.css` (249L, 17.2 KB)** **[DENSE: 17.2 KB]**：区块 `手机桌面全局 iOS …:1, PC 居中舞台与 PC…:64`；@kf `fx-ios-quick-in:243, fx-ios-quick-out:244`；类 `.ios-quick-*, .cc-vslider-*`
 - **`ui/styles/ios-home.css` (395L, 32.4 KB)** **[DENSE: 32.4 KB]**：区块 `iOS 18 / Li…:1, Liquid Glas…:10`；@kf `fx-ios-wiggle:368, fx-ios-wiggle-soft:369`；类 `.fx-ios-*, .ios-art-*`
 - **`ui/styles/kit-shared.css` (394L, 28.4 KB)** **[DENSE: 28.4 KB]**：区块 `1. 统一加载旋转器:5, 2. 通用设置视图基类…:10`；@kf `fxSpin:6, fxLockBreath:16`；类 `.fx-fab-*, .fx-chip-*`
@@ -41,7 +42,7 @@
 - **`ui/styles/radio-library.css` (348L, 26.6 KB)** **[DENSE: 26.6 KB]**：区块 `Views:18, Native Term…:43`；@kf `miniEqBounce:169, radioDetailPushIn:208`；类 `.apple-music-*, .track-row-*`
 - **`ui/styles/radio-now-playing.css` (373L, 36.4 KB)** **[DENSE: 36.4 KB]**：区块 `展开播放页时隐藏顶部状…:20, 灵动岛直开播放页期间隐…:24`；@kf `fullcoverBreathe:42, npFadeSlideIn:54`；类 `.lyric-line-*, .now-playing-*`
 - **`ui/styles/radio-tokens.css` (301L, 13.0 KB)**：区块 `Marquee:116, Tactile Blo…:138`；@kf `appleMarquee:133, ctrlGlassBloom:151`；类 `.apple-music-*, .dynamic-island-*`
-- **`ui/styles/region-immersive.css` (80L, 4.9 KB)**：区块 `论坛与地区委托共用，随…:1, 沉浸式透明悬浮顶栏（独…:3`；类 `.fx-frm-*, .fx-header-*`
+- **`ui/styles/region-immersive.css` (90L, 5.6 KB)**：区块 `论坛与地区委托共用，随…:1, 沉浸式透明悬浮顶栏（独…:3`；类 `.fx-frm-*, .fx-header-*`
 - **`ui/styles/settings-general.css` (339L, 13.0 KB)**：区块 `通用设置专属层级体系（…:1, 二级从属项微降半档字重…:127`；@kf `fxSubRailPulse:112, fxSubRailTickPulse:118`；类 `.fx-set-*, .fx-ball-*`
 - **`ui/styles/settings-tabs-extra.css` (319L, 26.8 KB)** **[DENSE: 26.8 KB]**：区块 `内嵌单页直改设置视图（…:1, 终端图标预览与 3x2…:19`；@kf `fxPcSetFade:183, fxRailPopIn:244`；类 `.fx-pc-*, .fx-set-*`
 - **`ui/styles/shell-chat.css` (400L, 52.6 KB)** **[DENSE: 52.6 KB]**：区块 `PC 居中模式底部复位…:49, 悬浮球侧边通知气泡（默…:108`；@kf `fxPokeShake:2, fx-pulse-opacity:37`；类 `.fx-msg-*, .fx-emoji-*`

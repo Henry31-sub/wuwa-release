@@ -5,6 +5,7 @@
 
 import { FEIXUN_DB } from './feixun-db.js';
 import { getCurrentPlotWeight } from '../core/time-quote.js';
+import { getCachedWorldbookCharRegion } from '../core/forum-world-keywords.js';
 import {
   REGION_PARENT_MAP,
   MAJOR_REGION_TAGS,
@@ -34,13 +35,17 @@ export function getRegionParent(tag) {
 export function getCharRegions(charKey, plotWeight = null) {
   if (!charKey || String(charKey).startsWith('group_')) return [];
   const customTags = FEIXUN_DB.characters?.[charKey]?.regions;
-  const base = Array.isArray(customTags) && customTags.length > 0
+  let base = Array.isArray(customTags) && customTags.length > 0
     ? customTags
         .filter((x) => typeof x === 'string' && x.trim())
         .map((x) => (x === '瑝珑明庭' ? '明庭' : x))
     : Array.isArray(CHAR_REGION_MAP[charKey])
       ? CHAR_REGION_MAP[charKey]
       : [];
+  if (base.length === 0) {
+    const wbRegion = getCachedWorldbookCharRegion(charKey);
+    if (wbRegion) base = [wbRegion];
+  }
 
   let result = base.slice();
   const rules = DYNAMIC_REGION_RULES[charKey];
@@ -86,7 +91,7 @@ export function getRegionFilterMatchLevel(charKey, filterId, plotWeight = null) 
   }
 
   const primary = tags[0] || '';
-  if (filterId === '瑝珑' || filterId === '黎那汐塔') {
+  if (filterId === '瑝珑' || filterId === '黎那汐塔' || filterId === '新联邦') {
     if (primary && getRegionParent(primary) === filterId) return 2;
     if (tags.some((t) => getRegionParent(t) === filterId)) return 1;
     return 0;
@@ -259,6 +264,8 @@ export function inferRegionFromPlace(placeStr) {
   if (/拉古那|阿维纽林|莫塔里|翡萨烈|隐海|埃弗拉德|玛格烈特|愚人/.test(s)) return '拉古那';
   if (/七丘|狩原|桑古伊斯|三王峰|总督|四方殿|角斗/.test(s)) return '七丘';
   if (/拉海洛|星炬|深空|罗伊|冰原|黯原|天槎|隧者|坠剑湖/.test(s)) return '拉海洛';
-  if (/新联邦|联邦城/.test(s)) return '新联邦';
+  if (/新联邦|普罗维亚|布法罗|水牛岩|旧伊甸|无法地带|阿尔戈港|大盐瑚泉|荒弃平原|沉落海|穹顶城|联邦城|铁鲸落|康耐特|翎鹰聚落|普罗米厄峰|沙中海渊|穹泉山底|水牛酒吧|极饿餐厅|卡文迪什|浮士德/.test(s)) {
+    return '新联邦';
+  }
   return '';
 }

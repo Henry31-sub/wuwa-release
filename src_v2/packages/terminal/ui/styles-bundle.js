@@ -30,6 +30,7 @@ import momentsCss from './styles/moments.css';
 import forumCss from './styles/forum.css';
 import regionImmersiveCss from './styles/region-immersive.css';
 import forumDetailCss from './styles/forum-detail.css';
+import forumOfficialCss from './styles/forum-official.css';
 import chatComposerCss from './styles/chat-composer.css';
 import chatMediaCardsCss from './styles/chat-media-cards.css';
 import paymentCss from './styles/payment.css';
@@ -83,7 +84,7 @@ const CORE_INCLUDED_SUB_APPS = new Set(['modals', 'settings']);
 
 const SUB_APP_CSS_MAP = {
   moments: [momentsCss],
-  forum: [regionImmersiveCss, forumCss, forumDetailCss],
+  forum: [regionImmersiveCss, forumCss, forumDetailCss, forumOfficialCss],
   bounty: [regionImmersiveCss, bountyCss],
   oracle: [oracleCss],
   miniapps: [miniappsCss],

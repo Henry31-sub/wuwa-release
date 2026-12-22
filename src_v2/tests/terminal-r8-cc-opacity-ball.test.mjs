@@ -483,7 +483,7 @@ test('3. region-immersive.css 零不透明天幕断层 & translucent-glass.css �
   const atmoSection = regCss.slice(regCss.indexOf('.fx-frm-atmo-all'));
   assert.doesNotMatch(atmoSection, /var\(--fx-bg\)/, 'Atmo gradients must end in transparent, never var(--fx-bg)');
   assert.doesNotMatch(atmoSection, /#[0-9a-f]{3,8}\b/i, 'Atmo gradients must contain zero opaque hex stops');
-  assert.equal((atmoSection.match(/transparent\s+100%/g) || []).length, 10, 'All 10 .fx-frm-atmo-* gradients must fade to transparent 100%');
+  assert.equal((atmoSection.match(/transparent\s+100%/g) || []).length, 12, 'All 12 .fx-frm-atmo-* gradients must fade to transparent 100%');
 
   const glassCss = fs.readFileSync(path.join(TERM_UI, 'styles/translucent-glass.css'), 'utf8');
   assert.doesNotMatch(glassCss, /transition\s*:[^;{}]*backdrop-filter/i, 'Zero backdrop-filter transition allowed');

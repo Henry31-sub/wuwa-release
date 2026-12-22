@@ -29,7 +29,7 @@ import { buildMainlineSyncChipHtml } from './moments-render.js';
 import { buildForumHotBarHtml, buildForumFeedHtml, buildForumPostSearchText, applyFlipAvatarMotion, hydrateForumMediaImages } from './forum-render.js';
 import {
   mountForumTemplate, applyForumHeaderChrome, renderForumStageView, wireHotChipsBar, bindForumSearchBar,
-  openForumDigestDialog, openForumNotifDialog, handleForumViewClick,
+  openForumDigestDialog, openForumNotifDialog, handleForumViewClick, prewarmForumWorldbookCharRegions, bindForumWorldbookSync,
 } from './forum-tab-helpers.js';
 
 const forumState = { activeForum: 'all', searchQuery: '', hotExpanded: false, hotScrollLeft: 0, filteredTotal: 0 };
@@ -311,6 +311,7 @@ export async function openForumSubView(opts = {}) {
   await markForumRead('all');
   uiHooks.updateDiscoverBadge();
   syncHeaderAndViews({ ...(opts?.push ? { push: true } : {}), ...(opts?.root ? { root: true } : {}) });
+  prewarmForumWorldbookCharRegions(() => { if (uiState.activeDiscoverSubView === 'forum') renderForumView(); });
 }
 
 export function resetForumUiForChatChange() {
@@ -380,6 +381,7 @@ export function mountAndBindForumUI(disposables = null) {
     });
   }
   bindForumSearchBar(doc, store, { onSearch: (q) => { forumState.searchQuery = q; renderForumFeed(false); } });
+  bindForumWorldbookSync(store, () => { if (uiState.activeRootTab === 'discover' && uiState.activeDiscoverSubView === 'forum') renderForumView(); });
 
   const viewEl = doc.getElementById('fx-view-forum');
   if (viewEl) {

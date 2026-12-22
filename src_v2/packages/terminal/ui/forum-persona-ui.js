@@ -16,6 +16,8 @@ import { hashAvatarColor } from './kit/avatar-media.js';
 const DIRECT_IPS = new Set([
   '今州', '玄方地界', '明庭', '梦州', '越州', '重州', '华胥研究院',
   '拉古那', '七丘', '拉海洛', '黑海岸',
+  '普罗维亚', '水牛岩', '无法地带', '旧伊甸', '布法罗山脉',
+  '阿尔戈港', '大盐瑚泉', '荒弃平原', '沉落海', '穹顶城',
 ]);
 
 let personaStore = null;
@@ -32,12 +34,23 @@ export function detectAutoForumIp() {
   if (/罗伊冰原|冰原/.test(worldPlace)) return { ip: '罗伊冰原', worldPlace };
   if (/浮光林/.test(worldPlace)) return { ip: '浮光林', worldPlace };
   if (/重州/.test(worldPlace)) return { ip: '重州', worldPlace };
+  if (/水牛岩|水牛酒吧|极饿餐厅|长滩汽车影院|西岸墓穴/.test(worldPlace)) return { ip: '水牛岩', worldPlace };
+  if (/无法地带|翎鹰聚落|普罗米厄峰/.test(worldPlace)) return { ip: '无法地带', worldPlace };
+  if (/旧伊甸|浮士德|卡文迪什|穹泉水道/.test(worldPlace)) return { ip: '旧伊甸', worldPlace };
+  if (/沉落海/.test(worldPlace)) return { ip: '沉落海', worldPlace };
+  if (/大盐瑚泉|沙中海渊|原爆点|南汀格/.test(worldPlace)) return { ip: '大盐瑚泉', worldPlace };
+  if (/荒弃平原|铁鲸落|康耐特|捕梦者聚落|哀悼墓园/.test(worldPlace)) return { ip: '荒弃平原', worldPlace };
+  if (/阿尔戈港|阿尔戈/.test(worldPlace)) return { ip: '阿尔戈港', worldPlace };
+  if (/穹顶城/.test(worldPlace)) return { ip: '穹顶城', worldPlace };
+  if (/普罗维亚/.test(worldPlace)) return { ip: '普罗维亚', worldPlace };
+  if (/布法罗山脉|布法罗|穹泉山底|潮汐之心/.test(worldPlace)) return { ip: '布法罗山脉', worldPlace };
 
   const inferred = inferRegionFromPlace(worldPlace);
   if (DIRECT_IPS.has(inferred)) return { ip: inferred, worldPlace };
   const parent = getRegionParent(inferred);
   if (parent === '瑝珑' || /瑝珑/.test(worldPlace)) return { ip: '瑝珑', worldPlace };
   if (parent === '黎那汐塔' || /黎那汐塔/.test(worldPlace)) return { ip: '黎那汐塔', worldPlace };
+  if (parent === '新联邦' || /新联邦|联邦城/.test(worldPlace)) return { ip: '普罗维亚', worldPlace };
   return { ip: '未知', worldPlace };
 }
 

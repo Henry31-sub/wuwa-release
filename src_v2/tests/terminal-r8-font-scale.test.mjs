@@ -54,6 +54,7 @@ const ICON_AND_MICRO_BADGE_ALLOWLIST = {
     /\.fx-frm-guess-q\b/,
     /\.fx-frm-reveal-fallback\b/,
   ],
+  'styles/forum-official.css': [],
   'styles/moments.css': [
     /\.fx-mom-notif-pill i\b/,
     /\.fx-mom-aud-arrow\b/,
@@ -130,14 +131,15 @@ test('1. Zero unscaled hardcoded text font-size across all 20 Round-8 sub-app st
 test('2. Adaptive minmax(min(100%, calc(...))) multi-column grids and flexible large-font controls', () => {
   const frmCss = readUi('styles/forum.css');
   assert.match(frmCss, /\.fx-frm-feed\s*\{[^}]*repeat\(auto-fill,\s*minmax\(min\(100%,\s*calc\(280px\s*\*\s*var\(--fx-font-scale,\s*1\)\)\),\s*1fr\)\)/);
-  assert.match(frmCss, /#fx-frm-grid\s*\{[^}]*repeat\(auto-fill,\s*minmax\(min\(100%,\s*calc\(140px\s*\*\s*var\(--fx-font-scale-tight,\s*1\)\)\),\s*1fr\)\)/);
+  assert.match(frmCss, /#fx-frm-grid\s*\{[^}]*display:\s*flex;\s*flex-wrap:\s*wrap;/);
   assert.match(frmCss, /\.fx-frm-grid-name\s*\{[^}]*overflow:\s*hidden;\s*text-overflow:\s*ellipsis;/);
   assert.match(frmCss, /\.fx-frm-pc-compose\s*\{[^}]*min-height:\s*32px;\s*height:\s*auto;/);
   assert.match(frmCss, /\.fx-frm-pc-refresh\s*\{[^}]*min-height:\s*32px;\s*height:\s*auto;/);
 
   const frmDetCss = readUi('styles/forum-detail.css');
-  assert.match(frmDetCss, /\.fx-frm-compose-forums\s*\{[^}]*repeat\(auto-fill,\s*minmax\(min\(100%,\s*calc\(76px\s*\*\s*var\(--fx-font-scale,\s*1\)\)\),\s*1fr\)\)/);
-  assert.match(frmDetCss, /\.fx-frm-reg-grid\s*\{[^}]*repeat\(auto-fill,\s*minmax\(min\(100%,\s*calc\(140px\s*\*\s*var\(--fx-font-scale,\s*1\)\)\),\s*1fr\)\)/);
+  assert.match(frmDetCss, /\.fx-frm-compose-forums\s*\{[^}]*display:\s*flex;\s*flex-wrap:\s*wrap;/);
+  assert.match(frmDetCss, /\.fx-frm-reg-grid\s*\{[^}]*display:\s*flex;\s*flex-wrap:\s*wrap;/);
+  assert.match(frmDetCss, /\.fx-frm-reg-chip\s*\{[^}]*flex:\s*1\s+1\s+min\(100%,\s*calc\(132px\s*\*\s*var\(--fx-font-scale,\s*1\)\)\)/);
 
   const momCss = readUi('styles/moments.css');
   assert.match(momCss, /\.fx-mom-reg-grid\s*\{[^}]*repeat\(auto-fill,\s*minmax\(min\(100%,\s*calc\(106px\s*\*\s*var\(--fx-font-scale,\s*1\)\)\),\s*1fr\)\)/);

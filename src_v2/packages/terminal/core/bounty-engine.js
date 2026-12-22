@@ -12,12 +12,13 @@ import { getCurrentGameTime, getDisplayName, isPostludeModeActive } from './time
 import { STORE_LOCK_DOMAINS, registerRuntimeResettable, withDomainLock } from './services/store-kit.js';
 import { isTaskInFlight, registerTaskHandler } from './services/task-runner.js';
 import { clampInt } from './services/text-id-kit.js';
-import { loadProEntriesBatch } from './services/worldbook-ejs.js';
+import { loadBoundWorldbookEntries, loadProEntriesBatch } from './services/worldbook-ejs.js';
 import { buildFeixunScanInject } from './ai-generate.js';
 import { applyWalletTransaction, getPlayerBalance, grantBountyBonusItems, rollbackAndEraseLedgerEntries } from './economy-wallet.js';
 import { getActiveBounties, getBountyAutoState, getBountyConfig, getBountyStore, mutateBountyStore, saveBountyAutoState } from './bounty-store.js';
 import { syncMomentsToWorldbookIfNeeded } from './worldbook-sync.js';
-import { resolveBountyRegionContext, sampleBountyCandidatePool, sampleBountyReferenceKeywords } from './bounty-planner.js';
+import { updateWorldbookCharRegionCache } from './forum-world-keywords.js';
+import { resolveBountyRegionContext, sampleBountyCandidatePool, sampleBountyKeywordsWithScan } from './bounty-planner.js';
 import {
   appendBountyScanTokens, buildBountyGenerateConfig, buildBountyUserPrompt,
   formatBountyClaimSuccessMsg, normalizeGeneratedBounties, normalizeGeneratedNotices, runBountyGenerateWithRetry,
@@ -80,11 +81,13 @@ export async function processBountyTask(task) {
     const cfg = getBountyConfig();
     const ctx = resolveBountyRegionContext(selectedOpt);
     const count = clampInt(task.payload?.count, 1, 6, cfg.bounties_per_refresh || 4);
+    const wbEntries = (await loadBoundWorldbookEntries().catch(() => ({ entries: [] })))?.entries || [];
+    if (wbEntries.length > 0) updateWorldbookCharRegionCache(wbEntries);
     const poolInfo = sampleBountyCandidatePool(ctx, {
       refCharCount: cfg.ref_char_count,
       allowFutureSpoiler: cfg.allow_future_spoiler,
     });
-    const sampledKeywords = sampleBountyReferenceKeywords(ctx, 12, 4);
+    const { keywords: sampledKeywords, companionScanTokens } = sampleBountyKeywordsWithScan(ctx, 12, 4, wbEntries);
     const refChars = poolInfo.candidateKeys;
     const batchProBlock = refChars.length > 0
       ? (await loadProEntriesBatch(refChars, {
@@ -93,7 +96,7 @@ export async function processBountyTask(task) {
         }).catch(() => ({ text: '' }))).text
       : '';
 
-    const injects = appendBountyScanTokens(buildFeixunScanInject(), ctx, sampledKeywords, refChars);
+    const injects = appendBountyScanTokens(buildFeixunScanInject(), ctx, sampledKeywords, refChars, companionScanTokens);
     const prompt = buildBountyUserPrompt({ ctx, count, sampledKeywords, poolInfo, gameTime: getCurrentGameTime() });
     const genConfig = buildBountyGenerateConfig({ taskId: task.taskId, prompt, injects, batchProBlock });
 

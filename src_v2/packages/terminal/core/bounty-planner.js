@@ -16,6 +16,9 @@ import { getFeixunLogs } from './storage-config.js';
 import { getCurrentPlotWeight, getCurrentWorldPlace, getDisplayName } from './time-quote.js';
 import { getUnlockedMomentFriends } from './moments-planner.js';
 import { fxThinkingMessages } from './ai-generate.js';
+import { sampleDynamicBountyKeywords } from './forum-world-keywords.js';
+
+const BUFFALO_CORE_CHARS = new Set(['露希尔', '安娜', '卡卡罗']);
 
 export function buildBountyThinkingMessages() {
   return fxThinkingMessages({ deepseekTemplate: BOUNTY_DEEPSEEK_TEMPLATE });
@@ -27,15 +30,47 @@ export function sampleRegionKeywords(pool, maxCount = 12) {
   return shuffleArray(arr).slice(0, maxCount);
 }
 
-export function sampleBountyReferenceKeywords(ctx, localCount = 12, crossCount = 4) {
-  const mainPicked = sampleRegionKeywords(ctx?.keywords || [], localCount);
+export function sampleBountyKeywordsWithScan(ctx, localCount = 12, crossCount = 4, wbEntries = []) {
+  const excludeSet = new Set(Array.isArray(ctx?.excludeKeywords) ? ctx.excludeKeywords : []);
+  let dynKeywords = [];
+  let companionScanTokens = [];
+  let dynamicCount = 0;
+
+  if (ctx?.dynamicForumId && Array.isArray(wbEntries) && wbEntries.length > 0 && typeof sampleDynamicBountyKeywords === 'function') {
+    const dyn = sampleDynamicBountyKeywords(wbEntries, {
+      forumId: ctx.dynamicForumId,
+      preferTerms: ctx.preferTerms,
+      excludeTitleRx: ctx.excludeTitleRx,
+      excludeKeywords: ctx.excludeKeywords,
+      includeGlobalNewfed: Boolean(ctx.includeGlobalNewfed),
+      count: localCount,
+    });
+    dynKeywords = Array.isArray(dyn?.keywords) ? dyn.keywords.filter((k) => k && !excludeSet.has(k)) : [];
+    companionScanTokens = Array.isArray(dyn?.companionScanTokens)
+      ? dyn.companionScanTokens.filter((k) => k && !excludeSet.has(k))
+      : [];
+    dynamicCount = Number(dyn?.dynamicCount) || dynKeywords.length;
+  }
+
+  const mainPicked = dynKeywords.slice(0, localCount);
+  const remainLocal = Math.max(0, localCount - mainPicked.length);
+  if (remainLocal > 0) {
+    const fallbackPool = (ctx?.keywords || []).filter((k) => k && !mainPicked.includes(k) && !excludeSet.has(k));
+    mainPicked.push(...sampleRegionKeywords(fallbackPool, remainLocal));
+  }
+
   const crossPool = BOUNTY_REGION_MAP.other?.keywords || [];
-  const remainingCross = crossPool.filter((k) => !mainPicked.includes(k));
+  const remainingCross = crossPool.filter((k) => k && !mainPicked.includes(k) && !excludeSet.has(k));
   const crossPicked = sampleRegionKeywords(remainingCross, crossCount);
-  return Array.from(new Set([...mainPicked, ...crossPicked]));
+  const keywords = Array.from(new Set([...mainPicked, ...crossPicked]));
+  return { keywords, companionScanTokens, dynamicCount };
 }
 
-function detectRegionOptFromPlace(worldPlace) {
+export function sampleBountyReferenceKeywords(ctx, localCount = 12, crossCount = 4, wbEntries = []) {
+  return sampleBountyKeywordsWithScan(ctx, localCount, crossCount, wbEntries).keywords;
+}
+
+export function detectRegionOptFromPlace(worldPlace) {
   const s = String(worldPlace || '');
   const lower = s.toLowerCase();
   if (/今州|乘霄|虹镇|华胥|边庭|归墟|虎口|怨鸟泽|无光之森/.test(s)) return 'jinzhou';
@@ -46,33 +81,35 @@ function detectRegionOptFromPlace(worldPlace) {
   if (/黎那汐塔/.test(s)) return 'rinascita';
   if (/拉海洛|星炬|罗伊|浮光林|坠剑湖|黯原|深空|天槎/.test(s)) return 'lahai';
   if (/黑海岸|泰缇斯/.test(s) || lower.includes('blackshore')) return 'blackshores';
-  if (/心之集域|夜之城|索诺拉|灵魂列车|新联邦|苇原|守门人/.test(s)) return 'other';
+  if (/布法罗|水牛岩|水牛酒吧|极饿餐厅|长滩汽车影院|西岸墓穴|旧伊甸|沉落海|浮士德|卡文迪什|穹泉水道|无法地带|翎鹰聚落|普罗米厄峰|荒弃平原|铁鲸落|康耐特|捕梦者聚落|哀悼墓园|大盐瑚泉|沙中海渊|原爆点|南汀格|穹泉山底|潮汐之心/.test(s)) return 'buffalo';
+  if (/心之集域|夜之城|索诺拉|灵魂列车|新联邦|普罗维亚|阿尔戈港|穹顶城|苇原|守门人/.test(s)) return 'other';
   return '';
+}
+
+function buildRegionContext(opt, exactLocation) {
+  return {
+    optionId: opt ? opt.id : 'roaming',
+    regionId: opt ? opt.atmoKey : 'all',
+    regionName: opt ? opt.regionName : '索拉里斯',
+    exactLocation,
+    keywords: opt ? opt.keywords : [],
+    charMatchTags: opt ? opt.charMatchTags : [],
+    scopeHint: opt?.scopeHint || '',
+    dynamicForumId: opt?.dynamicForumId || '',
+    preferTerms: opt?.preferTerms || [],
+    excludeTitleRx: opt?.excludeTitleRx || null,
+    excludeKeywords: opt?.excludeKeywords || [],
+    includeGlobalNewfed: Boolean(opt?.includeGlobalNewfed),
+  };
 }
 
 export function resolveBountyRegionContext(selectedOpt = 'current') {
   const worldPlace = String(getCurrentWorldPlace() || '').trim() || '瑝珑-今州城';
   const explicitOpt = selectedOpt && selectedOpt !== 'current' ? BOUNTY_REGION_MAP[selectedOpt] : null;
-  if (explicitOpt) {
-    return {
-      optionId: explicitOpt.id,
-      regionId: explicitOpt.atmoKey,
-      regionName: explicitOpt.regionName,
-      exactLocation: explicitOpt.exactPrefix,
-      keywords: explicitOpt.keywords,
-      charMatchTags: explicitOpt.charMatchTags,
-    };
-  }
+  if (explicitOpt) return buildRegionContext(explicitOpt, explicitOpt.exactPrefix);
   const hitId = detectRegionOptFromPlace(worldPlace);
   const opt = hitId ? BOUNTY_REGION_MAP[hitId] : null;
-  return {
-    optionId: opt ? opt.id : 'roaming',
-    regionId: opt ? opt.atmoKey : 'all',
-    regionName: opt ? opt.regionName : '索拉里斯',
-    exactLocation: worldPlace,
-    keywords: opt ? opt.keywords : [],
-    charMatchTags: opt ? opt.charMatchTags : [],
-  };
+  return buildRegionContext(opt, worldPlace);
 }
 
 function charMatchesRegion(charKey, ctx, pw) {
@@ -139,8 +176,9 @@ export function sampleBountyCandidatePool(ctx, { refCharCount = 4, allowFutureSp
   const weightOf = (k) => {
     const onScene = mvuRoles[k]?.['是否在场'] === true ? 1.5 : 1.0;
     const hasChat = Array.isArray(allLogs[k]) && allLogs[k].length > 0 ? 1.25 : 1.0;
+    const buffaloBoost = ctx?.optionId === 'buffalo' && BUFFALO_CORE_CHARS.has(k) ? 1.8 : 1.0;
     const fav = Number(mvuRoles[k]?.['对主角关系']?.['好感度']) || 0;
-    return Math.max(8, (20 + Math.max(0, fav) * 0.35) * onScene * hasChat);
+    return Math.max(8, (20 + Math.max(0, fav) * 0.35) * onScene * hasChat * buffaloBoost);
   };
 
   const localUnlocked = allPlayableKeys.filter((k) => unlockedSet.has(k) && charMatchesRegion(k, ctx, pw));
@@ -178,7 +216,7 @@ export function buildBountyPoolPromptLines(poolInfo, count) {
   const poolLines = [
     `- 飞讯已结识好友（可直接署真名发单）：${contactNames.length ? contactNames.join('、') : '暂无'}`,
     `- 当地已登场未结识角色（可署真名发单）：${unknownNames.length ? unknownNames.join('、') : '暂无'}`,
-    '- 本地普通人 / 地方组织（如商行、餐馆、巡尉、研究员、修会执事、异境守门人等具体鲜活小人物）：可随时选用',
+    '- 本地普通人 / 地方组织（如商行、餐馆、巡尉、研究员、修会执事、淘金客、酒保、佣兵、异境守门人等具体鲜活小人物）：可随时选用',
     poolInfo.allowFutureSpoiler
       ? '- 未登场角色匿名槽位（防剧透）：若剧情合适，可自选 0~1 条采用匿名/化名/商行代发（严禁泄露真名）'
       : '',
