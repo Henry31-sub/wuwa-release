@@ -329,3 +329,29 @@ test('高度滑块 pointerup 延后清理不回弹、change 单次应用后再�
   assert.equal(panel.classList.contains('fx-height-dragging'), false, '无 change 时 doc blur 应清理拖拽态');
   assert.equal(panel.style.height, '');
 });
+
+test('正文美化默认类型子组 #fx-ma-static-source-group 走原生 setConditionalVisible 平滑折叠与原位更新', async () => {
+  const panelSrc = fs.readFileSync(path.join(ROOT_DIR, 'packages/terminal/ui/features/dialogue-beautify-panel.js'), 'utf8');
+  assert.match(panelSrc, /import\s*\{\s*setConditionalVisible\s*\}\s*from\s*'\.\.\/kit\/conditional-fold\.js'/);
+  assert.match(panelSrc, /id="fx-ma-static-source-group"[^>]*class="[^"]*fx-set-sub-group|class="[^"]*fx-set-sub-group[^"]*"[^>]*id="fx-ma-static-source-group"/);
+  assert.match(panelSrc, /setConditionalVisible\(/);
+
+  // 模拟 #fx-ma-static-source-group 首次隐藏落位 -> 关动态展开 -> 开动态收起
+  const subGroup = makeFold();
+  subGroup.style.display = 'block';
+  setConditionalVisible(subGroup, false, { display: 'block', immediate: true });
+  assert.equal(subGroup.style.display, 'none');
+  assert.equal(subGroup.animations.length, 0, '首次按 dynamicEnabled=true 隐藏不应播放折叠动画');
+
+  setConditionalVisible(subGroup, true, { display: 'block' });
+  assert.equal(subGroup.style.display, 'block');
+  assert.equal(subGroup.animations.length, 1, '关闭动态头像时应平滑展开默认类型子组');
+  assert.deepEqual(subGroup.animations[0].frames.map((f) => f.height), ['0px', '120px']);
+  await subGroup.finishAnimation();
+
+  setConditionalVisible(subGroup, false, { display: 'block' });
+  assert.equal(subGroup.animations.length, 2, '重新开启动态头像时应平滑收起默认类型子组');
+  assert.deepEqual(subGroup.animations[1].frames.map((f) => f.height), ['120px', '0px']);
+  await subGroup.finishAnimation();
+  assert.equal(subGroup.style.display, 'none');
+});

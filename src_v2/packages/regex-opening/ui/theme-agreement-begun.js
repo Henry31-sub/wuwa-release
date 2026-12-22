@@ -1,12 +1,14 @@
 /**
  * @file theme-agreement-begun.js
- * @description 9 套主题面板与雪绒 5 连击彩蛋、首次进入用户协议弹窗、已开场静默封面状态机
+ * @description 10 套主题面板与雪绒 5 连击彩蛋、首次进入用户协议弹窗、已开场静默封面状态机
  */
 
 import { escHtml } from '../../../shared/utils/dom.js';
 import {
   WW_THEMES,
+  WW_DEFAULT_THEME,
   WW_THEME_LS_KEY,
+  WW_THEME_DEFAULT_VER_LS_KEY,
   WW_GHOST_LS_KEY,
   WW_AGREEMENT_LS_KEY,
 } from '../data/constants.js';
@@ -23,9 +25,43 @@ function wwUnlockGhostTheme() {
   $('#tp-aimisi-dot').removeClass('egg-live');
 }
 
+/**
+ * 解析初始主题并执行一次性的版本默认切换（升级至 v40 时无论原选何主题均先切换为 v40）
+ * @param {Pick<Storage, 'getItem' | 'setItem'> | null | undefined} storage
+ * @returns {string}
+ */
+export function resolveInitialTheme(storage) {
+  let saved = null;
+  let ver = null;
+  try {
+    saved = storage?.getItem?.(WW_THEME_LS_KEY) ?? null;
+    ver = storage?.getItem?.(WW_THEME_DEFAULT_VER_LS_KEY) ?? null;
+  } catch {
+    return WW_DEFAULT_THEME;
+  }
+
+  if (ver !== WW_DEFAULT_THEME) {
+    if (saved !== null && saved !== WW_DEFAULT_THEME) {
+      saved = WW_DEFAULT_THEME;
+      try {
+        storage?.setItem?.(WW_THEME_LS_KEY, WW_DEFAULT_THEME);
+        storage?.setItem?.(WW_THEME_DEFAULT_VER_LS_KEY, WW_DEFAULT_THEME);
+      } catch { /* 沙箱无 localStorage 或配额满时静默降级，避免先落印章导致下次弹回旧主题 */ }
+    } else {
+      try {
+        storage?.setItem?.(WW_THEME_DEFAULT_VER_LS_KEY, WW_DEFAULT_THEME);
+      } catch { /* 沙箱无 localStorage 时静默降级 */ }
+    }
+  }
+
+  return saved && Object.prototype.hasOwnProperty.call(WW_THEMES, saved)
+    ? saved
+    : WW_DEFAULT_THEME;
+}
+
 export function wwApplyTheme(t, save) {
   const $ = window.jQuery;
-  if (!WW_THEMES[t]) return;
+  if (!t || !Object.prototype.hasOwnProperty.call(WW_THEMES, t)) return;
   $('#ww-app').attr('data-theme', t);
   $('#ww-theme-name').text(WW_THEMES[t]);
   state.onThemeMusicSwitch?.(t);
@@ -36,6 +72,7 @@ export function wwApplyTheme(t, save) {
   if (save) {
     try {
       localStorage.setItem(WW_THEME_LS_KEY, t);
+      localStorage.setItem(WW_THEME_DEFAULT_VER_LS_KEY, WW_DEFAULT_THEME);
     } catch { /* 沙箱无 localStorage 时静默降级 */ }
   }
 }
@@ -66,11 +103,11 @@ export function initThemes(disposables) {
   if (wwGhostUnlocked) wwUnlockGhostTheme();
   else $('#tp-aimisi-dot').addClass('egg-live');
 
-  let savedTheme = null;
+  let storage = null;
   try {
-    savedTheme = localStorage.getItem(WW_THEME_LS_KEY);
-  } catch { /* ignore */ }
-  wwApplyTheme(savedTheme || 'v35', false);
+    storage = window.localStorage;
+  } catch { /* 沙箱无 localStorage 时静默降级 */ }
+  wwApplyTheme(resolveInitialTheme(storage), false);
 
   // 点击面板与按钮以外区域时自动收起主题悬浮面板
   disposables.listen(document, 'click', (e) => {

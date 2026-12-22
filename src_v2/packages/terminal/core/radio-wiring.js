@@ -10,6 +10,7 @@ import * as radioConfigApi from './radio-config.js';
 import * as radioCatalogApi from './radio-catalog.js';
 import * as radioLyricsApi from './radio-lyrics.js';
 import * as radioUtils from './radio-utils.js';
+import { deriveRadioPalette, applyRadioPaletteTokens } from './radio-palette.js';
 import { createRadioAudioEngine } from './radio-audio-engine.js';
 import { createRadioAutoBgm } from './radio-auto-bgm.js';
 
@@ -30,10 +31,19 @@ export function mountRadioIntegration({
   let [disposed, booted, uiMounted, catalogInited, wasPlaying] = [false, false, false, false, false];
   let [floorCheckTimer, radioHost, radioApp, lastTrackId] = [null, null, null, ''];
 
+  const syncPanelPalette = (track) => {
+    const seed = (Array.isArray(track?.accent) && track.accent.length >= 3)
+      ? track.accent.slice(0, 3)
+      : (track?.albumId ? radioUtils.getAlbumAccent(track.albumId) : null);
+    applyRadioPaletteTokens(panelEl, deriveRadioPalette(seed, { isIdle: !seed }));
+  };
+
   const ensureCatalogInit = () => {
     if (catalogInited || disposed) return;
     catalogInited = true;
-    radioCatalogApi.initRadioCatalog().catch(() => {});
+    radioCatalogApi.initRadioCatalog()
+      .then(() => { if (!disposed) syncPanelPalette(audioEngine.getCurrentTrack()); })
+      .catch(() => {});
   };
 
   const audioEngine = createRadioAudioEngine({
@@ -110,6 +120,7 @@ export function mountRadioIntegration({
 
   booted = true;
   wasPlaying = Boolean(audioEngine.isPlaying);
+  syncPanelPalette(audioEngine.getCurrentTrack());
 
   disposables.add(
     audioEngine.on('playstate', (playing, meta) => {
@@ -126,7 +137,13 @@ export function mountRadioIntegration({
 
   disposables.add(
     audioEngine.on('trackchange', (track, meta) => {
-      if (!booted || disposed || !track) return;
+      if (!booted || disposed) return;
+      syncPanelPalette(track);
+      if (!track) {
+        lastTrackId = '';
+        uiHooks.updateHomeRecord?.();
+        return;
+      }
       const prevTrackId = lastTrackId;
       lastTrackId = track.id || '';
       uiHooks.updateHomeRecord?.();

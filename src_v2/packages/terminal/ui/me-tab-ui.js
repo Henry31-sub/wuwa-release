@@ -4,6 +4,7 @@
  */
 
 import { ALLOWED_GLOBAL_KEYS } from '../../../shared/contracts/registry.js';
+import { WUWA_EVENTS, dispatchHostEvent } from '../../../shared/contracts/events.js';
 import { DisposableStore, asElement } from '../../../shared/utils/dom.js';
 import {
   getHostWin,
@@ -199,6 +200,7 @@ export function bindMeTabEvents(disposables) {
     await saveFxUserProfile({ avatar: avatarVal });
     p$('#fx-me-avatar-input').val('');
     notifyFeixunUserAvatarChanged();
+    dispatchHostEvent(WUWA_EVENTS.DIALOGUE_BEAUTIFY_CHANGED, { reason: 'fx-user-avatar' });
     renderAllMainlineSmsCards(false);
     renderMeTab();
     showToast(toastMsg, { type: avatarVal ? 'success' : 'info' });

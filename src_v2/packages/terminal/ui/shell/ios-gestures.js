@@ -27,15 +27,16 @@ function playFlip(root, beforeRects, skipEl, cleanupTimers, reduced) {
   for (const [el, before] of beforeRects) {
     if (el === skipEl || !el.isConnected) continue;
     const { dx, dy, moved: changed } = computeFlipDelta(before, el.getBoundingClientRect());
-    if (!changed) continue;
+    if (changed) moved.push({ el, dx, dy });
+  }
+  if (!moved.length) return;
+  for (const { el, dx, dy } of moved) {
     clearTimeout(cleanupTimers.get(el));
     el.style.transition = 'none';
     el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
-    moved.push(el);
   }
-  if (!moved.length) return;
   void root.offsetHeight;
-  for (const el of moved) {
+  for (const { el } of moved) {
     el.style.transition = `transform ${FLIP_MS}ms ${FLIP_EASE}`;
     el.style.transform = '';
     const tid = setTimeout(() => {
@@ -52,8 +53,18 @@ export function bindIosGestures(store, root, actions) {
   const raf = win?.requestAnimationFrame?.bind(win) || globalThis.requestAnimationFrame;
   const caf = win?.cancelAnimationFrame?.bind(win) || globalThis.cancelAnimationFrame || clearTimeout;
   const cleanupTimers = new Map();
-  let drag = null, block = false, wheelLockUntil = 0, edgeHintEl = null;
+  let drag = null, block = false, wheelLockUntil = 0, edgeHintEl = null, dragHosts = [];
   const getTrack = () => root.querySelector('.fx-ios-track'), getPager = () => root.querySelector('.fx-ios-pager');
+
+  function syncDragHost(item) {
+    for (const h of dragHosts) h?.classList?.remove?.('is-drag-host');
+    dragHosts = [];
+    if (!item?.closest) return;
+    for (const sel of ['.fx-ios-main', '.fx-ios-pager', '.ios-dock']) {
+      const host = item.closest(sel);
+      if (host?.classList) { host.classList.add('is-drag-host'); dragHosts.push(host); }
+    }
+  }
 
   function setEdgeHint(dir, waitMs = EDGE_HOLD_MS) {
     if (!dir) {
@@ -89,7 +100,10 @@ export function bindIosGestures(store, root, actions) {
   }
 
   function releaseItem(item, smooth) {
-    if (!item) return;
+    const wasDragging = root.classList.contains('is-dragging');
+    root.classList.remove('is-dragging');
+    syncDragHost(null);
+    if (!item) { if (wasDragging) actions.onDragEnd?.(); return; }
     const reduced = isReducedMotion(win);
     if (smooth && !reduced && item.isConnected && item.style.translate) {
       void root.offsetHeight;
@@ -102,10 +116,12 @@ export function bindIosGestures(store, root, actions) {
         cleanupTimers.delete(item);
       }, 240);
       cleanupTimers.set(item, tid);
+      if (wasDragging) actions.onDragEnd?.();
       return;
     }
     item.classList.remove('ios-lift', 'ios-lifting');
     for (const k of ['translate', 'transition', 'z-index']) item.style.removeProperty(k);
+    if (wasDragging) actions.onDragEnd?.();
   }
 
   function endSwipe(snapBack = false) {
@@ -129,11 +145,12 @@ export function bindIosGestures(store, root, actions) {
   }
 
   function layoutBoxOf(el) {
-    const prev = el.style.translate;
-    el.style.translate = '';
     const rect = el.getBoundingClientRect();
-    el.style.translate = prev;
-    return rect;
+    const tx = el === drag?.item ? (drag.tx || 0) : 0;
+    const ty = el === drag?.item ? (drag.ty || 0) : 0;
+    return tx || ty
+      ? { left: rect.left - tx, top: rect.top - ty, right: rect.right - tx, bottom: rect.bottom - ty, width: rect.width, height: rect.height }
+      : rect;
   }
 
   function syncDragAnchor(before, after) {
@@ -144,7 +161,9 @@ export function bindIosGestures(store, root, actions) {
   }
 
   function repositionDragged(pos) {
-    drag.item.style.translate = `${pos.clientX - drag.x}px ${pos.clientY - drag.y - LIFT_OFFSET_Y}px`;
+    drag.tx = pos.clientX - drag.x;
+    drag.ty = pos.clientY - drag.y - LIFT_OFFSET_Y;
+    drag.item.style.translate = `${drag.tx}px ${drag.ty}px`;
   }
 
   function liftDragged(pos) {
@@ -155,9 +174,13 @@ export function bindIosGestures(store, root, actions) {
     const rect = drag.item.getBoundingClientRect();
     drag.grabX = drag.startX - rect.left - rect.width / 2;
     drag.grabY = drag.startY - rect.top - rect.height / 2;
+    drag.tx = 0; drag.ty = 0;
     drag.held = block = true;
     if (!root.classList.contains('ios-edit')) actions.edit(true);
     actions.begin?.(drag.item);
+    drag.pagerRect = actions.pagerRect?.() || getPager()?.getBoundingClientRect?.() || null;
+    root.classList.add('is-dragging');
+    syncDragHost(drag.item);
     drag.item.classList.add('ios-lift', 'ios-lifting');
     drag.liftTimer = setTimeout(() => { drag?.item?.classList?.remove?.('ios-lifting'); }, 140);
     repositionDragged(pos);
@@ -169,7 +192,7 @@ export function bindIosGestures(store, root, actions) {
   }
 
   function edgeTurn(pos) {
-    const box = getPager()?.getBoundingClientRect?.();
+    const box = drag.pagerRect || (drag.pagerRect = actions.pagerRect?.() || getPager()?.getBoundingClientRect?.() || null);
     if (!box) return;
     const dir = pos.clientX < box.left + EDGE_ZONE_PX ? -1 : pos.clientX > box.right - EDGE_ZONE_PX ? 1 : 0;
     drag.edgePos = pos;
@@ -186,6 +209,7 @@ export function bindIosGestures(store, root, actions) {
       const before = layoutBoxOf(drag.item);
       actions.turn(actions.state().index + dir);
       syncDragAnchor(before, layoutBoxOf(drag.item));
+      drag.pagerRect = actions.pagerRect?.() || drag.pagerRect;
       drag.lastSwap = 0; drag.edgeLockUntil = Date.now() + EDGE_COOLDOWN_MS; drag.dir = 0;
       drag.pendingPos = drag.edgePos;
       flushMove();
@@ -211,8 +235,8 @@ export function bindIosGestures(store, root, actions) {
       before = layoutBoxOf(drag.item);
     })) return;
     drag.lastSwap = now;
+    syncDragHost(drag.item);
     if (before) syncDragAnchor(before, layoutBoxOf(drag.item));
-    repositionDragged(pos);
     if (beforeRects?.size) playFlip(root, beforeRects, drag.item, cleanupTimers, isReducedMotion(win));
   }
 
@@ -226,8 +250,8 @@ export function bindIosGestures(store, root, actions) {
     if (!drag?.held || !drag.pendingPos) return;
     const pos = drag.pendingPos;
     drag.pendingPos = null;
-    repositionDragged(pos);
     swapTile(pos);
+    repositionDragged(pos);
   }
 
   function scheduleMove(e) {

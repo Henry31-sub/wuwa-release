@@ -11,7 +11,8 @@ export const REGIONS = Object.freeze([
   { id: 'rina', roman: 'II', name: '黎那汐塔', subtitle: '即使神明缄默不言', ink: '#dbbd85', coverKey: 'cover-rina', sceneKey: 'scene-rina', sealKey: 'seal-rina', romanKey: 'rom-rina' },
   { id: 'lahai', roman: 'III', name: '罗伊冰原', subtitle: '驶向尚未点亮之星', ink: '#a2cad6', coverKey: 'cover-lahai', sceneKey: 'scene-lahai', sealKey: 'seal-lahai', romanKey: 'rom-lahai' },
   { id: 'meng', roman: 'IV', name: '瑝珑 · 梦州', subtitle: '新生之作，将涌于渊', ink: '#a0c1b5', coverKey: 'cover-meng', sceneKey: 'scene-meng', sealKey: 'seal-meng', romanKey: 'rom-meng' },
-  { id: 'extra', roman: 'V', name: '其他行迹', subtitle: '旅途拾遗', ink: '#bcc6d9', coverKey: 'cover-jin', sceneKey: 'scene-jin', sealKey: 'seal-jin', romanKey: 'rom-jin', isFallback: true },
+  { id: 'newfed', roman: 'V', name: '新联邦', subtitle: '锈骨犹在，挽歌未歇', ink: '#d4a678', coverKey: 'cover-newfed', sceneKey: 'scene-newfed', sealKey: 'seal-newfed', romanKey: 'rom-newfed' },
+  { id: 'extra', roman: 'VI', name: '其他行迹', subtitle: '旅途拾遗', ink: '#bcc6d9', coverKey: 'cover-jin', sceneKey: 'scene-jin', sealKey: 'seal-jin', romanKey: 'rom-jin', isFallback: true },
 ]);
 
 export const VERSION_TITLES = Object.freeze({
@@ -38,6 +39,7 @@ export const VERSION_TITLES = Object.freeze({
   '3.6': '烟云幽远心剑鸣',
   '3.7': '梦枢心相由心生',
   '3.8': '予以明日的花束',
+  '4.0': '锈骨的挽歌',
 });
 
 export const STORY_CATALOG = Object.freeze({
@@ -673,6 +675,35 @@ export const STORY_CATALOG = Object.freeze({
     scenes: ['挂画记忆与最后的委托', '最后的旅行与异变', '战争真相与梅塔交易', '花海与奔向明天', '遗忘代价与学院重逢'],
     openings: [{ 开局: 'preset-16-lili', 后日谈: true, 名称: '星炬校长室：奔赴新联邦之前' }],
   },
+  '4.0/1': {
+    title: '锈骨的挽歌（上）',
+    kind: '主线行程',
+    place: '冰原运输港 · 水牛岩 · 旧伊甸',
+    art: 'node-510000',
+    summary: '带着深空联合试制的隧铠乘潜艇南下，海上突袭却打破了原本平静的行程。你随露希尔踏入水牛岩，又潜入沉落海水下的旧伊甸，在浮士德拍卖会的暗流中迎来意想不到的结盟。',
+    cast: ['露希尔', '安娜', '洛瑟菈', '阿布'],
+    scenes: ['不冻港赠铠与潜艇遇袭', '水牛岩街口与酒吧噩耗', '墓前黑信与旧伊甸密谈', '废楼区幸存者与公馆密室', '浮士德首拍与顶楼结盟'],
+  },
+  '4.0/2': {
+    title: '锈骨的挽歌（中）',
+    kind: '主线行程',
+    place: '长滩影院 · 无法地带 · 大盐瑚泉',
+    art: 'node-510010',
+    femaleArt: 'node-510010-f',
+    summary: '从长滩露天影院的战时旧事到暴雨季裂开的天穹，一行人循着线索走过无法地带与大盐瑚泉的原爆点。当浮士德二次拍卖落幕，留下的火药样本却把矛头指向最出人意料的人。',
+    cast: ['露希尔', '安娜', '卡卡罗', '维里奈', '阿布'],
+    scenes: ['长滩汽车影院与往事', '暴雨天裂与鹰派聚落', '无法地带与执花荒墓', '梦路取证与原爆点星花', '浮士德二次拍卖与火药样本'],
+  },
+  '4.0/3': {
+    title: '锈骨的挽歌（下）',
+    kind: '主线行程',
+    place: '水牛岩 · 铁鲸落 · 旧伊甸',
+    art: 'node-510010',
+    femaleArt: 'node-510010-f',
+    summary: '水牛岩的拔枪对决和沙多里斯梦路接连掀开尘封往事，天穹裂隙也在铁鲸落上空骤然降临。两代淘金客的抉择与阿德米托炮的轰鸣交织，布法罗的风沙即将改写所有人的前路。',
+    cast: ['露希尔', '安娜', '维里奈', '卡卡罗', '阿布'],
+    scenes: ['水牛岩对决与晴空痛哭', '黄昏身世与沙多里斯梦路', '铁鲸落试炼与天穹投影', '阿德米托炮与破晓双鲸', '空包弹扫墓与金色电梯'],
+  },
 });
 
 const SIDE_QUEST_ACT_ENTRIES = Object.freeze({
@@ -1174,13 +1205,14 @@ export function getCompanionCatalog(key) {
 export function getRegionForVersion(verStr) {
   const clean = normalizeVersion(verStr);
   const m = clean.match(/^(\d+)(?:\.(\d+))?/);
-  if (!m) return REGIONS[4];
+  if (!m) return REGIONS[5];
   const major = Number(m[1]);
   const verNum = Number(m[1] + '.' + (m[2] ?? 0));
   if (major === 1) return REGIONS[0];
   if (major === 2) return REGIONS[1];
   if (major === 3) return verNum < 3.5 ? REGIONS[2] : REGIONS[3];
-  return REGIONS[4];
+  if (major === 4) return REGIONS[4];
+  return REGIONS[5];
 }
 
 /**

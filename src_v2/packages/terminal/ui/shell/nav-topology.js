@@ -11,7 +11,7 @@ import { getNavStack, getRouteDef } from './shell-router.js';
 
 export const CLASSIC_ROOT_ROUTES = new Set([
   'feixun:list', 'cg:main', 'discover:main', 'discover:moments', 'discover:forum',
-  'discover:bounty', 'discover:oracle', 'me:main', 'mobile:settings',
+  'discover:bounty', 'discover:oracle', 'discover:miniapps', 'me:main', 'mobile:settings',
 ]);
 
 export const isSettingsStackFrame = (id = '') => id === 'me:main' || id === 'mobile:settings'
@@ -132,13 +132,14 @@ export function getNavStackFlags(stack = getNavStack(), routeId = '') {
 
 /** 统一返回键显隐真值表（覆盖 PC iOS 宽屏、PC 经典三栏与紧凑/手机端所有路由） */
 export function shouldShowHeaderBack(def, {
-  desktop = false, classic = false, compact = false, hasChatReturn = false, radioInDetail = false,
+  desktop = false, classic = false, compact = false, hasChatReturn = false, radioInDetail = false, miniappsInDetail = false,
   isStacked = false, hasNonSettingsCaller = false, hasPushedChatCaller = false,
 } = {}) {
   if (!def || def.id === 'mobile:home') return false;
   if (desktop && !compact) {
     if (!classic) return true;
     if (def.id === 'radio:main') return Boolean(radioInDetail || isStacked);
+    if (def.id === 'discover:miniapps') return Boolean(miniappsInDetail || isStacked);
     if (def.id === 'feixun:chat') return Boolean(hasChatReturn || hasPushedChatCaller);
     if (def.overlayKey && (def.overlayKey === 'set-features' || SETTINGS_PC_KEY_SET.has(def.overlayKey))) return Boolean(hasNonSettingsCaller);
     if (def.id === 'me:main' && !uiState.meStandalone) return Boolean(hasNonSettingsCaller);
@@ -169,6 +170,7 @@ export function resolveViewShowBack(routeId, extra = {}) {
     compact,
     hasChatReturn: Boolean(uiState.chatReturnTarget),
     radioInDetail: Boolean(extra.radioInDetail ?? panel?.querySelector?.('#fx-view-radio.fx-radio-detail-open')),
+    miniappsInDetail: Boolean(extra.miniappsInDetail ?? panel?.querySelector?.('#fx-view-miniapps.fx-ma-in-detail')),
     ...navFlags,
     ...extra,
   });

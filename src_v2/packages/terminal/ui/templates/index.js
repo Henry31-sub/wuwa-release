@@ -50,6 +50,11 @@ const RADIO_DISCOVER_CELL_HTML =
   '  </button>' +
   '</div>';
 
+export const MINIAPPS_DISCOVER_CELL_HTML =
+  '<div class="fx-me-group fx-discover-miniapps-group" data-lazy-placeholder="1"><button type="button" class="fx-me-cell fx-discover-miniapps-cell" id="fx-discover-open-miniapps" data-discover-app="miniapps"><span class="fx-me-ico is-indigo" aria-hidden="true">' +
+  '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.8" y="3.2" width="6.8" height="6.8" rx="2" transform="rotate(12 17.2 6.6)"/></svg>' +
+  '</span><span class="fx-me-label">小程序</span><svg class="fx-me-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>';
+
 const RADIO_FEATURES_ENTRY_HTML =
   '<button type="button" class="fx-me-cell" id="fx-me-open-radio" data-lazy-placeholder="1">' +
   '<span class="fx-me-ico is-rose" aria-hidden="true">' +
@@ -157,6 +162,7 @@ function extractTemplateInner(doc, rawHtml, tplId) {
  */
 export function getDiscoverPlaceholderHtml(appKey, doc) {
   if (appKey === 'radio') return RADIO_DISCOVER_CELL_HTML;
+  if (appKey === 'miniapps') return MINIAPPS_DISCOVER_CELL_HTML;
   const spec = DISCOVER_CELL_SPEC[appKey];
   if (!spec || !doc) return '';
   const inner = extractTemplateInner(doc, spec.html, spec.tplId);

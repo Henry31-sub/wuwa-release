@@ -102,7 +102,7 @@ test('5. PC 宽屏左锚定灵动岛 (--island-tx) 与 PC 紧凑单行 38px 融�
   // PC 宽屏左锚定灵动岛，--island-tx 参数化消除跃迁，且不再隐藏
   assert.match(islandCss, /--island-tx:\s*-50%;/);
   assert.match(islandCss, /#fx-main-panel\.fx-pc-wide\s+\.dynamic-island\s*\{\s*--island-tx:\s*0px;[^}]*left:\s*var\(--fx-island-left,/);
-  assert.match(islandCss, /transform-origin:\s*46px\s+-14px;/);
+  assert.match(islandCss, /#fx-main-panel\.fx-pc-wide\s+\.island-expanded-view\s*\{\s*left:\s*0;\s*top:\s*0;\s*transform-origin:\s*0\s+0;\s*\}/);
   assert.match(islandCss, /@keyframes\s+islandAbsorbPop[\s\S]*?var\(--island-tx,\s*-50%\)/);
   assert.doesNotMatch(islandCss, /\.fx-pc-unified-bar\s+#dynamicIsland\s*\{\s*display:\s*none/);
   assert.match(wiringJs, /export function syncPcWideIslandAnchor\(/);

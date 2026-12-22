@@ -45,7 +45,7 @@ function extractPresetStoryState(rawText) {
 }
 
 test('全部精选开场预设 majorVerIdx 与 20 版纯主线 LOCAL_STORY_MAP 精确零偏差对齐', () => {
-  assert.equal(LOCAL_STORY_MAP.length, 20);
+  assert.equal(LOCAL_STORY_MAP.length, 21);
 
   const expectedAnchors = new Map([
     ['preset-14-moning.txt', { ver: '3.0', idx: 11 }],

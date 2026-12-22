@@ -1,0 +1,249 @@
+/* ===== 风格 2：创世回廊 6.2（folio · 三时笺 V2 avatar-dialogue-zhiji-restore，全宽左排） ===== */
+.wuwa-dlg-card[data-style="folio"] {
+  --f-paper: #1b1b1d;
+  --f-ink: #dcdcd2;
+  --f-text-main: #dcdcd2;
+  --f-text-muted: #98938c;
+  --f-accent: #918a80;
+  --f-rule: rgba(171, 154, 128, 0.22);
+  --f-border: rgba(171, 154, 128, 0.22);
+  --f-shadow: rgba(0, 0, 0, 0.38);
+  --f-placeholder-bg: #3c3c3c;
+  --f-speech-color: color-mix(in srgb, var(--f-ink) 88%, var(--f-paper));
+  --f-name-font: "Noto Serif SC", "Noto Serif CJK", "Source Han Serif SC", "Source Han Serif CN", "Songti SC", "STSong", Georgia, serif;
+  --f-font: "LXGW ZhenKai GB", "LXGW ZhenKai", "LXGW WenKai Screen", "LXGW WenKai", "Kaiti SC", "STKaiti", "Noto Serif SC", serif;
+
+  display: block;
+  position: relative;
+  width: 100%;
+  max-width: none;
+  margin: 1.85em 0 2em;
+  padding: 0.48em 0.9em 0.48em;
+  color: var(--f-ink);
+  font-family: var(--f-font);
+  font-size: calc(17px * var(--wuwa-dlg-scale, 1));
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--f-accent) 52%, transparent), color-mix(in srgb, var(--f-accent) 52%, transparent)),
+    linear-gradient(color-mix(in srgb, var(--f-accent) 52%, transparent), color-mix(in srgb, var(--f-accent) 52%, transparent)),
+    linear-gradient(color-mix(in srgb, var(--f-accent) 52%, transparent), color-mix(in srgb, var(--f-accent) 52%, transparent)),
+    linear-gradient(color-mix(in srgb, var(--f-accent) 52%, transparent), color-mix(in srgb, var(--f-accent) 52%, transparent)),
+    linear-gradient(color-mix(in srgb, var(--f-accent) 52%, transparent), color-mix(in srgb, var(--f-accent) 52%, transparent)),
+    linear-gradient(color-mix(in srgb, var(--f-accent) 52%, transparent), color-mix(in srgb, var(--f-accent) 52%, transparent)),
+    linear-gradient(color-mix(in srgb, var(--f-accent) 52%, transparent), color-mix(in srgb, var(--f-accent) 52%, transparent)),
+    linear-gradient(color-mix(in srgb, var(--f-accent) 52%, transparent), color-mix(in srgb, var(--f-accent) 52%, transparent));
+  background-repeat: no-repeat;
+  background-size: 15px 1px, 1px 15px, 15px 1px, 1px 15px, 15px 1px, 1px 15px, 15px 1px, 1px 15px;
+  background-position: top left, top left, top right, top right, bottom left, bottom left, bottom right, bottom right;
+}
+
+/* 日间暖白（创世回廊 warm-white 原版精确色板） */
+.wuwa-dlg-card[data-style="folio"][data-wuwa-dlg-theme="light"] {
+  --f-paper: #faf7ee;
+  --f-ink: #263b35;
+  --f-text-main: #263b35;
+  --f-text-muted: #5e6a65;
+  --f-accent: #668578;
+  --f-rule: rgba(73, 107, 94, 0.22);
+  --f-border: rgba(73, 107, 94, 0.22);
+  --f-shadow: rgba(42, 61, 53, 0.12);
+  --f-placeholder-bg: #ccc;
+  --f-speech-color: color-mix(in srgb, var(--f-ink) 88%, var(--f-paper));
+}
+.wuwa-dlg-card[data-style="folio"] + .wuwa-dlg-card[data-style="folio"] { margin-top: 1.15em; }
+
+/* 上下嵌套方点菱线（精确 14px 断口 / 7×7 外框 / 5×5 内点 / 100%×1px 细线，透明宿主零脏块） */
+.wuwa-dlg-card[data-style="folio"]::before,
+.wuwa-dlg-card[data-style="folio"]::after {
+  content: "";
+  display: block;
+  height: 9px;
+  margin-left: 22px;
+  margin-right: 22px;
+  pointer-events: none;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--f-accent) 72%, transparent), color-mix(in srgb, var(--f-accent) 72%, transparent)),
+    linear-gradient(color-mix(in srgb, var(--f-accent) 26%, transparent), color-mix(in srgb, var(--f-accent) 26%, transparent)),
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in srgb, var(--f-rule) 82%, transparent) 16%,
+      color-mix(in srgb, var(--f-rule) 82%, transparent) calc(50% - 7px),
+      transparent calc(50% - 7px),
+      transparent calc(50% + 7px),
+      color-mix(in srgb, var(--f-rule) 82%, transparent) calc(50% + 7px),
+      color-mix(in srgb, var(--f-rule) 82%, transparent) 84%,
+      transparent 100%
+    );
+  background-repeat: no-repeat;
+  background-size: 5px 5px, 7px 7px, 100% 1px;
+  background-position: center, center, center;
+}
+.wuwa-dlg-card[data-style="folio"]::before { margin-bottom: 0.95em; }
+.wuwa-dlg-card[data-style="folio"]::after { margin-top: 0.85em; }
+
+/* 全员统一左排（严禁 is-player 右置翻转） */
+.wuwa-dlg-card[data-style="folio"] .wuwa-dlg-folio-inner { display: flex; flex-direction: row; gap: 20px; align-items: flex-start; }
+
+/* 90×90 r12 圆角方框（绝无底虚化 mask-image） */
+.wuwa-dlg-card[data-style="folio"] .wuwa-dlg-avatar-btn { width: 90px; height: 90px; min-width: 90px; min-height: 90px; margin: 0; flex-shrink: 0; }
+.wuwa-dlg-card[data-style="folio"][data-avatar-ratio="portrait"] .wuwa-dlg-avatar-btn { width: 90px; height: 120px; min-width: 90px; min-height: 120px; }
+.wuwa-dlg-card[data-style="folio"] .wuwa-dlg-avatar-frame {
+  width: 100%; height: 100%; border: 0; border-radius: 12px; background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(171, 154, 128, 0.14), 0 2px 5px var(--f-shadow); overflow: hidden; -webkit-mask-image: none; mask-image: none;
+}
+.wuwa-dlg-card[data-style="folio"][data-wuwa-dlg-theme="light"] .wuwa-dlg-avatar-frame {
+  box-shadow: 0 2px 5px var(--f-shadow);
+}
+.wuwa-dlg-card[data-style="folio"][data-cutout-box="1"] .wuwa-dlg-avatar-frame {
+  background: radial-gradient(circle at 50% 24%, color-mix(in srgb, rgb(var(--wuwa-c-rgb)) 16%, transparent), rgba(20, 22, 28, 0.56) 88%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px rgba(171, 154, 128, 0.16), 0 2px 5px var(--f-shadow);
+}
+.wuwa-dlg-card[data-style="folio"][data-wuwa-dlg-theme="light"][data-cutout-box="1"] .wuwa-dlg-avatar-frame {
+  background: radial-gradient(circle at 50% 24%, color-mix(in srgb, rgb(var(--wuwa-c-rgb)) 12%, transparent), rgba(235, 230, 218, 0.76) 88%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), inset 0 0 0 1px rgba(73, 107, 94, 0.15), 0 2px 5px var(--f-shadow);
+}
+.wuwa-dlg-card[data-style="folio"] .wuwa-dlg-monogram { background: var(--f-placeholder-bg); color: var(--f-text-main); font-family: inherit; font-size: 28px; }
+@media (hover: hover) {
+  .wuwa-dlg-card[data-style="folio"] .wuwa-dlg-avatar-btn:hover .wuwa-dlg-avatar-img,
+  .wuwa-dlg-card[data-style="folio"] .wuwa-dlg-avatar-btn:hover .wuwa-dlg-avatar-video {
+    transform: scale(1.05);
+  }
+}
+
+/* 角色名与首字放大加粗染色（逐字对齐 .character-name / .name-initial / .name-normal） */
+.wuwa-dlg-card[data-style="folio"] .wuwa-dlg-crest {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 0 0 6px;
+}
+.wuwa-dlg-card[data-style="folio"] .wuwa-dlg-name {
+  margin: 0;
+  color: var(--f-text-main);
+  font-family: var(--f-name-font);
+  font-size: calc(17.5px * var(--wuwa-dlg-scale, 1));
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 1px;
+}
+.wuwa-dlg-card[data-style="folio"] .wuwa-dlg-name-lead {
+  display: inline;
+  font-weight: 900;
+  font-size: 1.18em;
+  line-height: 1;
+  color: rgb(var(--wuwa-c-dark-rgb, var(--wuwa-c-rgb)));
+}
+.wuwa-dlg-card[data-style="folio"][data-wuwa-dlg-theme="light"] .wuwa-dlg-name-lead {
+  color: color-mix(in srgb, rgb(var(--wuwa-c-rgb)) 64%, #182924);
+}
+.wuwa-dlg-card[data-style="folio"] .wuwa-dlg-name-rest {
+  font-size: 1em;
+  font-weight: 500;
+  color: inherit;
+}
+
+/* 左侧 2px 细线无底台词区（逐字对齐 .bubble-text，严禁右翻与负缩进） */
+.wuwa-dlg-card[data-style="folio"] .wuwa-dlg-curtain {
+  min-height: 40px;
+  padding: 0 0 0 12px;
+  border: 0;
+  border-left: 2px solid var(--f-border);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.wuwa-dlg-card[data-style="folio"] .wuwa-dlg-speech {
+  margin: 0;
+  padding-left: 0;
+  color: var(--f-speech-color);
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 400;
+  line-height: 1.9;
+  letter-spacing: 0.07em;
+  text-align: left;
+  text-indent: 0;
+  text-justify: auto;
+  hanging-punctuation: first;
+}
+.wuwa-dlg-card[data-style="folio"] .wuwa-dlg-speech em,
+.wuwa-dlg-card[data-style="folio"] .wuwa-dlg-inline-act {
+  color: var(--f-text-muted);
+  font-family: inherit;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: inherit;
+  opacity: 0.84;
+}
+/* 旧楼层【动作】静默兼容（克制融入同字体） */
+.wuwa-dlg-card[data-style="folio"] .wuwa-dlg-act {
+  color: var(--f-text-muted);
+  font-family: inherit;
+  font-size: calc(13.5px * var(--wuwa-dlg-scale, 1));
+  font-weight: 400;
+  line-height: 1.65;
+  letter-spacing: 0.04em;
+  text-align: left;
+  opacity: 0.84;
+}
+.wuwa-dlg-card[data-style="folio"] .wuwa-dlg-utt + .wuwa-dlg-utt {
+  border-top: 0;
+  padding-top: 8px;
+}
+.wuwa-dlg-card[data-style="folio"] .wuwa-dlg-utt + .wuwa-dlg-utt::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 38%;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--f-rule) 0%, transparent 100%);
+}
+
+/* 响应式：<=768px（60px r10）& <=480px（50px r8）逐字还原原卡断点 */
+@media (max-width: 768px) {
+  .wuwa-dlg-card[data-style="folio"] {
+    margin: 1.35em 0 1.45em;
+    padding: 0.82em 0.55em 0.75em;
+    background-size: 12px 1px, 1px 12px, 12px 1px, 1px 12px, 12px 1px, 1px 12px, 12px 1px, 1px 12px;
+  }
+  .wuwa-dlg-card[data-style="folio"]::before,
+  .wuwa-dlg-card[data-style="folio"]::after { margin-left: 14px; margin-right: 14px; }
+  .wuwa-dlg-card[data-style="folio"]::before { margin-bottom: 0.55em; }
+  .wuwa-dlg-card[data-style="folio"]::after { margin-top: 0.48em; }
+  .wuwa-dlg-card[data-style="folio"] .wuwa-dlg-folio-inner { gap: 12px; }
+  .wuwa-dlg-card[data-style="folio"] .wuwa-dlg-avatar-btn { width: 60px; height: 60px; min-width: 60px; min-height: 60px; }
+  .wuwa-dlg-card[data-style="folio"][data-avatar-ratio="portrait"] .wuwa-dlg-avatar-btn { width: 60px; height: 80px; min-width: 60px; min-height: 80px; }
+  .wuwa-dlg-card[data-style="folio"] .wuwa-dlg-avatar-frame { border-radius: 10px; }
+  .wuwa-dlg-card[data-style="folio"] .wuwa-dlg-crest { margin-bottom: 3px; }
+  .wuwa-dlg-card[data-style="folio"] .wuwa-dlg-name { font-size: calc(14px * var(--wuwa-dlg-scale, 1)); }
+  .wuwa-dlg-card[data-style="folio"] .wuwa-dlg-curtain { padding-left: 10px; }
+  .wuwa-dlg-card[data-style="folio"] .wuwa-dlg-speech { font-size: calc(15px * var(--wuwa-dlg-scale, 1)); line-height: 1.8; }
+}
+
+@media (max-width: 480px) {
+  .wuwa-dlg-card[data-style="folio"] .wuwa-dlg-avatar-btn { width: 50px; height: 50px; min-width: 50px; min-height: 50px; }
+  .wuwa-dlg-card[data-style="folio"][data-avatar-ratio="portrait"] .wuwa-dlg-avatar-btn { width: 51px; height: 68px; min-width: 51px; min-height: 68px; }
+  .wuwa-dlg-card[data-style="folio"] .wuwa-dlg-avatar-frame { border-radius: 8px; }
+  .wuwa-dlg-card[data-style="folio"] .wuwa-dlg-crest { margin-bottom: 3px; }
+  .wuwa-dlg-card[data-style="folio"] .wuwa-dlg-name { font-size: calc(13px * var(--wuwa-dlg-scale, 1)); }
+  .wuwa-dlg-card[data-style="folio"] .wuwa-dlg-speech { font-size: calc(14px * var(--wuwa-dlg-scale, 1)); line-height: 1.7; }
+}
+
+@container (max-width: 520px) {
+  .fx-ma-preview-stage .wuwa-dlg-card[data-style="folio"] {
+    padding: 0.72em 0.55em 0.68em;
+    background-size: 12px 1px, 1px 12px, 12px 1px, 1px 12px, 12px 1px, 1px 12px, 12px 1px, 1px 12px;
+  }
+  .fx-ma-preview-stage .wuwa-dlg-card[data-style="folio"]::before,
+  .fx-ma-preview-stage .wuwa-dlg-card[data-style="folio"]::after { margin-left: 14px; margin-right: 14px; }
+  .fx-ma-preview-stage .wuwa-dlg-card[data-style="folio"] .wuwa-dlg-folio-inner { gap: 12px; }
+  .fx-ma-preview-stage .wuwa-dlg-card[data-style="folio"] .wuwa-dlg-avatar-btn { width: 60px; height: 60px; min-width: 60px; min-height: 60px; }
+  .fx-ma-preview-stage .wuwa-dlg-card[data-style="folio"][data-avatar-ratio="portrait"] .wuwa-dlg-avatar-btn { width: 60px; height: 80px; min-width: 60px; min-height: 80px; }
+  .fx-ma-preview-stage .wuwa-dlg-card[data-style="folio"] .wuwa-dlg-avatar-frame { border-radius: 10px; }
+  .fx-ma-preview-stage .wuwa-dlg-card[data-style="folio"] .wuwa-dlg-name { font-size: calc(14px * var(--wuwa-dlg-scale, 1)); }
+  .fx-ma-preview-stage .wuwa-dlg-card[data-style="folio"] .wuwa-dlg-speech { font-size: calc(15px * var(--wuwa-dlg-scale, 1)); line-height: 1.8; }
+}

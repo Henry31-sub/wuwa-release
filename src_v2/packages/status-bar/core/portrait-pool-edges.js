@@ -6,7 +6,13 @@
 import { resolvePlotWeightFromStat, storyPortraitStage } from '../../../shared/contracts/actor-identity.js';
 import { getData } from './mvu-service.js';
 import { getHostWindow } from '../../../shared/bridge/host.js';
-import { PORTRAIT_MAP, findBuiltinPortraitKey, findAltPortrait } from '../data/portraits.js';
+import { PORTRAIT_MAP, ROVER_GENDER_PORTRAITS, findBuiltinPortraitKey, findAltPortrait } from '../data/portraits.js';
+import {
+  ROVER_CUSTOM_KEYS,
+  getRoverCustomKeyCandidates,
+  resolveRoverGenderVariant,
+  resolveRoverOfficialPortraitUrl,
+} from './portrait-rover.js';
 import { state, saveSettings } from './state-settings.js';
 import { fetchAndCachePortrait, getCustomPortraitArray } from './portrait-db.js';
 import {
@@ -76,9 +82,42 @@ function matchCustomTriggers(name) {
   );
 }
 
-function customPortraitKey(name, builtinKey) {
+function resolveOfficialPortraitUrl(name, builtinKey, roleOrSd) {
+  if (!builtinKey) return null;
+  if (builtinKey === '漂泊者') {
+    return resolveRoverOfficialPortraitUrl(name, roleOrSd, ROVER_GENDER_PORTRAITS);
+  }
+  return PORTRAIT_MAP[builtinKey] || null;
+}
+
+function customPortraitKey(name, builtinKey, roleOrSd) {
+  if (builtinKey === '漂泊者') {
+    for (const cand of getRoverCustomKeyCandidates(name, roleOrSd)) {
+      if (state.customPortraitConfig?.[cand]) return cand;
+    }
+    return '';
+  }
   if (state.customPortraitConfig?.[name]) return name;
   return state.customPortraitConfig?.[builtinKey] ? builtinKey : '';
+}
+
+function portraitIndexKey(name, roleOrSd) {
+  const builtinKey = findBuiltinPortraitKey(name);
+  if (builtinKey === '漂泊者') {
+    const variant = resolveRoverGenderVariant(name, roleOrSd);
+    return variant ? ROVER_CUSTOM_KEYS[variant] : name;
+  }
+  return builtinKey || name;
+}
+
+function resolvePoolArgs(storyNode, roleOrSd) {
+  if (storyNode && typeof storyNode === 'object') {
+    const ctx = roleOrSd ?? storyNode;
+    return { weight: resolvePlotWeightFromStat(ctx?.剧情 ? ctx : getData()), roleOrSd: ctx };
+  }
+  const weight =
+    storyNode === undefined ? resolvePlotWeightFromStat(roleOrSd?.剧情 ? roleOrSd : getData()) : storyNode;
+  return { weight, roleOrSd };
 }
 
 function cachedPortraitCount(key) {
@@ -87,7 +126,7 @@ function cachedPortraitCount(key) {
 }
 
 /** 同步估算角色立绘候选总数（消除渲染前等待导致的布局弹跳） */
-export function getPortraitCountSync(name) {
+export function getPortraitCountSync(name, roleOrSd) {
   if (!name || typeof name !== 'string') return 0;
   let total = 0;
   for (const trigger of matchCustomTriggers(name)) {
@@ -96,38 +135,45 @@ export function getPortraitCountSync(name) {
   }
   const builtinKey = findBuiltinPortraitKey(name);
   if (builtinKey) {
-    total += 1;
-    const customKey = customPortraitKey(name, builtinKey);
+    const officialUrl = resolveOfficialPortraitUrl(name, builtinKey, roleOrSd);
+    if (officialUrl) total += 1;
+    const customKey = customPortraitKey(name, builtinKey, roleOrSd);
     const count = cachedPortraitCount(customKey);
     if (count) total += count;
-    else if (findAltPortrait(name)) total += 1;
+    else if (officialUrl && findAltPortrait(name)) total += 1;
   }
   return total;
 }
 
-export const hasPortraitSync = (name) => getPortraitCountSync(name) > 0;
+export const hasPortraitSync = (name, roleOrSd) => getPortraitCountSync(name, roleOrSd) > 0;
 
 // 仅暴露官方形态编号，不把玩家自定义图片或存储内容传给行迹。
-export function getPortraitStage(name, weight) {
+export function getPortraitStage(name, weight, roleOrSd) {
   const stage = storyPortraitStage(name, weight);
   if (stage === null) return null;
   const key = findBuiltinPortraitKey(name);
   // 存档可能来自其他设备，只有本机确实有自定义图时才隐藏官方轮换。
-  if (cachedPortraitCount(customPortraitKey(name, key))) return stage;
+  if (cachedPortraitCount(customPortraitKey(name, key, roleOrSd))) return stage;
   const choice = state.portraitStageChoice[key];
   if (choice?.stage === stage && (choice.index === 0 || choice.index === 1)) return choice.index;
   return stage;
 }
 
-function selectedIndex(name, pool, weight) {
-  const index = Math.min(state.portraitSwitchIndex[name] || 0, pool.length - 1);
-  const stage = getPortraitStage(name, weight);
+function selectedIndex(name, pool, weight, roleOrSd) {
+  const idxKey = portraitIndexKey(name, roleOrSd);
+  let rawIdx = state.portraitSwitchIndex[idxKey];
+  if (rawIdx === undefined && findBuiltinPortraitKey(name) === '漂泊者' && state.portraitSwitchIndex['漂泊者'] !== undefined) {
+    rawIdx = state.portraitSwitchIndex['漂泊者'];
+  }
+  const index = Math.min(rawIdx || 0, pool.length - 1);
+  const stage = getPortraitStage(name, weight, roleOrSd);
   if (stage === null || pool[index]?.local) return index;
   const official = pool.findIndex((item) => item.stage === stage);
   return official < 0 ? index : official;
 }
 
-export async function getPortraitPool(name, weight = resolvePlotWeightFromStat(getData())) {
+export async function getPortraitPool(name, storyNode, roleOrSd) {
+  const { weight, roleOrSd: roleCtx } = resolvePoolArgs(storyNode, roleOrSd);
   const pool = [];
   for (const trigger of matchCustomTriggers(name)) {
     const arr = await getCustomPortraitArray(trigger);
@@ -135,46 +181,57 @@ export async function getPortraitPool(name, weight = resolvePlotWeightFromStat(g
   }
   const builtinKey = findBuiltinPortraitKey(name);
   if (builtinKey) {
-    const alt = findAltPortrait(name);
-    const customKey = customPortraitKey(name, builtinKey);
+    const officialUrl = resolveOfficialPortraitUrl(name, builtinKey, roleCtx);
+    const alt = officialUrl ? findAltPortrait(name) : null;
+    const customKey = customPortraitKey(name, builtinKey, roleCtx);
     const customArr = customKey ? await getCustomPortraitArray(customKey) : null;
     if (customArr?.length) {
-      const useAlt = alt && storyPortraitStage(name, weight) === 1;
-      pool.push({ remote: useAlt ? alt : PORTRAIT_MAP[builtinKey] });
+      if (officialUrl) {
+        const useAlt = alt && storyPortraitStage(name, weight) === 1;
+        pool.push({ remote: useAlt ? alt : officialUrl });
+      }
       customArr.forEach((img) => pool.push({ local: img }));
-    } else {
-      pool.push({ remote: PORTRAIT_MAP[builtinKey], stage: 0 });
+    } else if (officialUrl) {
+      pool.push({ remote: officialUrl, stage: 0 });
       if (alt) pool.push({ remote: alt, stage: 1 });
     }
   }
   return pool;
 }
 
-export async function getPortraitCount(name) { return (await getPortraitPool(name, 0)).length; }
+export async function getPortraitCount(name, storyNode = 0, roleOrSd) {
+  return (await getPortraitPool(name, storyNode, roleOrSd)).length;
+}
 
-export async function matchPortrait(name, sd) {
-  const weight = resolvePlotWeightFromStat(sd ?? getData());
-  const pool = await getPortraitPool(name, weight);
+export async function matchPortrait(name, storyNode, roleOrSd) {
+  const { weight, roleOrSd: roleCtx } = resolvePoolArgs(storyNode, roleOrSd);
+  const pool = await getPortraitPool(name, weight, roleCtx);
   if (!pool.length) return '';
-  const cand = pool[selectedIndex(name, pool, weight)];
+  const cand = pool[selectedIndex(name, pool, weight, roleCtx)];
   return cand.remote ? await fetchAndCachePortrait(cand.remote) : cand.local;
 }
 
-export async function precacheAllPortraits(name) {
+export async function precacheAllPortraits(name, storyNode, roleOrSd) {
+  const { roleOrSd: roleCtx } = resolvePoolArgs(storyNode, roleOrSd);
   const tasks = [];
   const builtinKey = findBuiltinPortraitKey(name);
-  if (builtinKey) tasks.push(fetchAndCachePortrait(PORTRAIT_MAP[builtinKey]));
-  const altUrl = findAltPortrait(name);
+  const officialUrl = resolveOfficialPortraitUrl(name, builtinKey, roleCtx);
+  if (officialUrl) tasks.push(fetchAndCachePortrait(officialUrl));
+  const altUrl = officialUrl ? findAltPortrait(name) : null;
   if (altUrl) tasks.push(fetchAndCachePortrait(altUrl));
   await Promise.all(tasks);
 }
 
-export async function switchPortraitIndex(name, sd) {
-  const weight = resolvePlotWeightFromStat(sd ?? getData());
-  const pool = await getPortraitPool(name, weight);
+export async function switchPortraitIndex(name, delta, storyNode, roleOrSd) {
+  const step = typeof delta === 'number' && Number.isFinite(delta) ? delta : 1;
+  const argA = typeof delta === 'number' ? storyNode : delta;
+  const argB = typeof delta === 'number' ? roleOrSd : storyNode;
+  const { weight, roleOrSd: roleCtx } = resolvePoolArgs(argA, argB);
+  const pool = await getPortraitPool(name, weight, roleCtx);
   if (pool.length <= 1) return false;
-  const next = (selectedIndex(name, pool, weight) + 1) % pool.length;
-  state.portraitSwitchIndex[name] = next;
+  const cur = selectedIndex(name, pool, weight, roleCtx);
+  const next = (((cur + step) % pool.length) + pool.length) % pool.length;
+  state.portraitSwitchIndex[portraitIndexKey(name, roleCtx)] = next;
   const stage = storyPortraitStage(name, weight);
   if (stage !== null) {
     const key = findBuiltinPortraitKey(name);

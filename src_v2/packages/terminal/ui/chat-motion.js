@@ -8,7 +8,9 @@ import { cancelChatGlide, canFollowChat, clearPinBottomSchedule, followChat } fr
 
 const ENTER_MS = 260;
 const EXIT_MS = 135;
+const THREAD_FADE_MS = 170;
 const animations = new Map();
+let threadAnims = [];
 let pendingTyping = null;
 let nextStart = 0;
 let payment = null;
@@ -21,8 +23,39 @@ function cancelTyping() {
   pendingTyping = null;
 }
 
+export function cancelThreadSwitch() {
+  while (threadAnims.length) {
+    try { threadAnims.pop()?.cancel?.(); } catch { /* ignore */ }
+  }
+}
+
+export function animateThreadSwitch(areaEl, relBarEl = null) {
+  cancelThreadSwitch();
+  if (!areaEl || !canAnimate(areaEl)) return null;
+  const easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
+  const main = areaEl.animate(
+    [
+      { opacity: 0.18, transform: 'translate3d(0, 4px, 0)' },
+      { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+    ],
+    { duration: THREAD_FADE_MS, easing }
+  );
+  const track = (anim) => {
+    if (!anim) return;
+    threadAnims.push(anim);
+    const drop = () => { const i = threadAnims.indexOf(anim); if (i >= 0) threadAnims.splice(i, 1); };
+    anim.finished?.then?.(drop, drop);
+  };
+  track(main);
+  if (relBarEl && relBarEl.style?.display !== 'none' && typeof relBarEl.animate === 'function') {
+    track(relBarEl.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 150, easing: 'ease-out' }));
+  }
+  return main;
+}
+
 export function resetChatMotion() {
   cancelTyping();
+  cancelThreadSwitch();
   clearPinBottomSchedule();
   nextStart = 0;
   payment = null;

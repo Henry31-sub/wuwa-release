@@ -12,6 +12,7 @@ import * as defaultLyricsApi from '../core/radio-lyrics.js';
 import { createRadioAudioEngine } from '../core/radio-audio-engine.js';
 import * as defaultUtilsApi from '../core/radio-utils.js';
 import { navigateTo, goBack as routerGoBack, getCurrentRoute, getRouteDef } from './shell/shell-router.js';
+import { closeAllHdrPopovers } from './kit/overlay.js';
 import { syncPcUnifiedRightActions } from './shell/pc-shell-wiring.js';
 import { createRadioIslandUI, createRadioUiKit } from './radio-island-ui.js';
 import { bindHorizontalDragScroll } from './radio-gestures.js';
@@ -44,7 +45,7 @@ export function createRadioApp({ rootEl, islandRootEl, hostBridge = {}, core = {
   const uiKit = createRadioUiKit();
 
   let [lyricsMgr, islandUI, morph, lyricsUI, libraryUI, nowPlayingUI] = [null, null, null, null, null, null];
-  let [initialized, appOpen, panelVisible, entryOrigin] = [false, false, detectRadioPanelVisible(hostPanelEl, hw), 'app'];
+  let [initialized, appOpen, panelVisible] = [false, false, detectRadioPanelVisible(hostPanelEl, hw)];
   let theme = hostBridge.getTheme?.() || hostPanelEl?.getAttribute('data-theme') || 'light';
   let [activeLyric, currentHeaderTitle, lastRecordedRecentId, pendingRouterOpen] = [null, '先约电台', '', null];
   let [exitCleanup, launchTimer] = [null, null];
@@ -53,6 +54,7 @@ export function createRadioApp({ rootEl, islandRootEl, hostBridge = {}, core = {
     ? hostPanelEl.getBoundingClientRect().width / hostPanelEl.offsetWidth : 1) || 1;
   const paintAccent = (track) => applyTrackAccent(track, { hostPanelEl, viewEl, islandRootEl, utils });
   const syncIslandNpFlag = (on) => { if (hostPanelEl?.dataset) { if (on) hostPanelEl.dataset.radioIslandNp = 'true'; else delete hostPanelEl.dataset.radioIslandNp; } };
+  const clearHdrPopovers = () => { closeAllHdrPopovers(true); hostPanelEl?.querySelectorAll?.('.fx-hdr-popover.is-open, .fx-hdr-popover.is-closing')?.forEach((el) => el.classList.remove('is-open', 'is-closing')); hostPanelEl?.classList?.remove?.('fx-has-popover-open'); };
   const getState = () => buildRadioStateSnapshot({ audio, catalogApi, configApi, libraryUI, nowPlayingUI, islandUI, appOpen, theme, activeLyric });
 
   function emitState() {
@@ -122,6 +124,7 @@ export function createRadioApp({ rootEl, islandRootEl, hostBridge = {}, core = {
     if (!pendingRouterOpen && hostPanelEl && getRouteDef('radio:main') && getCurrentRoute()?.routeId !== 'radio:main') {
       const fromIslandNp = Boolean(parsed.source === 'island' && parsed.openNP);
       if (fromIslandNp) syncIslandNpFlag(true);
+      if (parsed.openNP) clearHdrPopovers();
       pendingRouterOpen = parsed;
       navigateTo('radio:main', { source: parsed.source || 'discover', ...(parsed.openNP ? { openNP: true, mode: parsed.mode || 'cover' } : {}), ...(fromIslandNp ? { skipEnterAnim: true } : {}), ...(parsed.root ? { root: true } : {}) });
       return;
@@ -133,8 +136,8 @@ export function createRadioApp({ rootEl, islandRootEl, hostBridge = {}, core = {
     const source = o.source || 'discover';
     const isBackFromOverlay = o.reason === 'back';
     if (!panelVisible && detectRadioPanelVisible(hostPanelEl, hw)) setPanelVisible(true);
-    if (!isBackFromOverlay) entryOrigin = source === 'island' && o.openNP ? 'island' : 'app';
-    syncIslandNpFlag(entryOrigin === 'island' && Boolean(o.openNP));
+    const fromIslandNp = !isBackFromOverlay && source === 'island' && Boolean(o.openNP);
+    syncIslandNpFlag(fromIslandNp);
     clearMotionTimers();
 
     appOpen = true;
@@ -154,7 +157,7 @@ export function createRadioApp({ rootEl, islandRootEl, hostBridge = {}, core = {
 
     if (o.tab) libraryUI?.switchTab?.(o.tab);
     if (o.openNP) {
-      nowPlayingUI?.open(o.mode || 'cover', { animate: !isBackFromOverlay, fromIsland: source === 'island' && !isBackFromOverlay, preserveControls: true });
+      clearHdrPopovers(); nowPlayingUI?.open(o.mode || 'cover', { animate: !isBackFromOverlay, fromIsland: source === 'island' && !isBackFromOverlay, preserveControls: true });
     } else if (!nowPlayingUI?.isOpen()) {
       viewEl?.classList.remove('fx-radio-np-open');
     }
@@ -164,7 +167,6 @@ export function createRadioApp({ rootEl, islandRootEl, hostBridge = {}, core = {
   }
 
   function finishClosedDom(viaBack) {
-    entryOrigin = 'app';
     syncIslandNpFlag(false);
     nowPlayingUI?.close?.({ animate: false });
     appEl?.classList.remove('is-open', 'exiting-to-island', 'launch-from-icon', 'launch-from-island', 'return-from-overlay', 'np-open', 'np-dragging');
@@ -185,7 +187,6 @@ export function createRadioApp({ rootEl, islandRootEl, hostBridge = {}, core = {
     if (viewEl) delete viewEl.dataset.swipeExit;
 
     if (immediate) {
-      entryOrigin = 'app';
       currentHeaderTitle = '先约电台';
       libraryUI?.closeDetail?.(true);
       nowPlayingUI?.close({ animate: false });
@@ -245,7 +246,7 @@ export function createRadioApp({ rootEl, islandRootEl, hostBridge = {}, core = {
     }
     if (o.openNP) {
       if (!appOpen) open('discover', true, o.npMode || 'cover');
-      else nowPlayingUI?.open(o.npMode || 'cover', { animate: true });
+      else { clearHdrPopovers(); nowPlayingUI?.open(o.npMode || 'cover', { animate: true }); }
     }
     return true;
   }
@@ -258,7 +259,7 @@ export function createRadioApp({ rootEl, islandRootEl, hostBridge = {}, core = {
   }
 
   function syncActiveTrackUI(track, meta) {
-    if (!track) return;
+    if (!track) { paintAccent(null); return; }
     paintAccent(track);
     const fav = Boolean(libraryUI?.isFavorite(track.id));
     if (audio.isPlaying && track.id && track.id !== lastRecordedRecentId) {
@@ -319,16 +320,12 @@ export function createRadioApp({ rootEl, islandRootEl, hostBridge = {}, core = {
       viewEl, appEl, sheetEl, audio, lyricsUI, morph, utils, uiKit, catalogApi,
       callbacks: {
         getScale, onToggleFavorite: toggleFavorite,
-        onGoToAlbum: (id) => { entryOrigin = 'app'; syncIslandNpFlag(false); libraryUI?.openAlbum(id); },
-        onTagJump: (tag) => { entryOrigin = 'app'; syncIslandNpFlag(false); libraryUI?.openTagSearch(tag); },
+        onGoToAlbum: (id) => { syncIslandNpFlag(false); libraryUI?.openAlbum(id); },
+        onTagJump: (tag) => { syncIslandNpFlag(false); libraryUI?.openTagSearch(tag); },
         onOpenSettings: () => hostBridge.onOpenSettings?.(),
-        onBeforeClose: ({ animate }) => {
-          if (entryOrigin !== 'island' || animate === false) { syncIslandNpFlag(false); return false; }
-          entryOrigin = 'app';
-          if (getRouteDef('radio:main') && getCurrentRoute()?.routeId === 'radio:main') routerGoBack({ exitMode: 'minimize' });
-          else close({ viaBack: false });
-          return true;
-        },
+        onOpenComplete: () => { syncIslandNpFlag(false); },
+        onDismissDragStart: () => { syncIslandNpFlag(false); },
+        onBeforeClose: () => { syncIslandNpFlag(false); return false; },
         onStateChange: emitState,
       },
     });

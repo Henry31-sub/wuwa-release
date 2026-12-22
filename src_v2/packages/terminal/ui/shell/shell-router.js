@@ -360,6 +360,7 @@ export function onTerminalClose(opts = {}) {
   clearThinkPolling();
   const immediate = opts.immediate !== false;
   uiHooks.closeRadioSettingsOverlay?.({ immediate: true });
+  uiHooks.cleanupMiniappsView?.();
   const p$ = getJQ();
   const radioOpen = Boolean(p$ && (p$('#fx-view-radio').hasClass('active') || p$('#fx-main-panel').attr('data-radio-open') === '1'));
   if (radioOpen) { try { uiHooks.closeRadioIfOpen?.(immediate ? 'immediate' : 'back'); } catch { /* ignore */ } }

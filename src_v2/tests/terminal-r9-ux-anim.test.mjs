@@ -567,3 +567,182 @@ test('7. Round 9 Lane A polish: Moments/CG search-miss empty states, Forum atmo 
   assert.match(inspectorCss, /height:\s*var\(--fx-pc-composer-h,\s*118px\);/);
   assert.match(inspectorCss, /min-height:\s*calc\(104px \* var\(--fx-font-scale-tight,\s*1\)\);/);
 });
+
+test('8. PC Feixun 0ms contact switch: serialized clearUnreadOptimistic, O(1) syncContactSelection (.fx-locked guard) & P2-V5 WAAPI thread fade', async (t) => {
+  const { getUnreadCounts, saveUnreadCounts, clearUnreadOptimistic, noteUnreadIncoming } = await import('../packages/terminal/core/storage-config.js');
+  const { runAllRuntimeResets, withDomainLock } = await import('../packages/terminal/core/services/store-kit.js');
+  const { buildContactList, syncContactSelection } = await import('../packages/terminal/ui/contact-list-ui.js');
+  const { animateThreadSwitch, cancelThreadSwitch, resetChatMotion } = await import('../packages/terminal/ui/chat-motion.js');
+
+  const [prevWin, prevDoc, prevJq, prevTh] = [globalThis.window, globalThis.document, globalThis.$, globalThis.TavernHelper];
+  const prevSubView = uiState.activeSubView;
+  const prevCurChar = uiState.currentChatChar;
+  t.after(() => {
+    resetChatMotion();
+    runAllRuntimeResets('teardown');
+    uiState.activeSubView = prevSubView;
+    uiState.currentChatChar = prevCurChar;
+    if (prevWin !== undefined) globalThis.window = prevWin; else delete globalThis.window;
+    if (prevDoc !== undefined) globalThis.document = prevDoc; else delete globalThis.document;
+    if (prevJq !== undefined) globalThis.$ = prevJq; else delete globalThis.$;
+    if (prevTh !== undefined) globalThis.TavernHelper = prevTh; else delete globalThis.TavernHelper;
+  });
+
+  // 8A. P0-2: serialized clearUnreadOptimistic (rapid A -> B switch + incoming unread preservation)
+  const pendingWrites = [];
+  const chatVars = { fx_unread: { 今汐: 3, 长离: 2, 守岸人: 1 }, fx_forced_unlocks: ['今汐', '长离'] };
+  globalThis.TavernHelper = {
+    getVariables: ({ type } = {}) => (type === 'chat' ? chatVars : {}),
+    insertOrAssignVariables: (patch) => new Promise((res) => {
+      pendingWrites.push(() => { Object.assign(chatVars, patch); res(); });
+    }),
+  };
+  const drainWrites = async () => {
+    for (let i = 0; i < 8; i++) {
+      await Promise.resolve();
+      while (pendingWrites.length) { pendingWrites.shift()(); await Promise.resolve(); }
+    }
+    await withDomainLock('fx_unread', () => {});
+  };
+
+  assert.equal(getUnreadCounts()['今汐'], 3);
+  // Rapid A -> B clicks: both clear optimistically at 0ms and serialize cleanly with fresh reads
+  assert.equal(clearUnreadOptimistic('今汐'), true);
+  assert.equal(clearUnreadOptimistic('长离'), true);
+  assert.equal(getUnreadCounts()['今汐'], 0, 'optimistic overlay must zero A synchronously before I/O resolves');
+  assert.equal(getUnreadCounts()['长离'], 0, 'optimistic overlay must zero B synchronously before I/O resolves');
+  assert.equal(getUnreadCounts()['守岸人'], 1, 'unrelated character unread count must remain untouched');
+  await drainWrites();
+  assert.deepEqual(chatVars.fx_unread, { 今汐: 0, 长离: 0, 守岸人: 1 }, 'rapid A->B serialized clears must leave both 0 without resurrecting B');
+
+  // Incoming unread > 0 while clear is queued must unmask and preserve incoming count
+  chatVars.fx_unread['今汐'] = 3;
+  assert.equal(clearUnreadOptimistic('今汐'), true);
+  assert.equal(getUnreadCounts()['今汐'], 0);
+  const incomingP = saveUnreadCounts({ ...chatVars.fx_unread, 今汐: 2 });
+  await drainWrites();
+  await incomingP;
+  assert.equal(getUnreadCounts()['今汐'], 2, 'new incoming unread must not be masked or clobbered by queued optimistic clear');
+
+  // noteUnreadIncoming unmasks pending clear for mainline-sync-store.js
+  assert.equal(clearUnreadOptimistic('守岸人'), true);
+  assert.equal(getUnreadCounts()['守岸人'], 0);
+  noteUnreadIncoming({ 守岸人: 1 });
+  assert.equal(getUnreadCounts()['守岸人'], 1, 'noteUnreadIncoming must unmask pending optimistic clear immediately');
+  await drainWrites();
+  assert.equal(chatVars.fx_unread['守岸人'], 1, 'unmasked queued clear must not overwrite incoming mainline unread');
+
+  // 8B. syncContactSelection returns false when container is unrendered
+  const container = makeNode('div', { id: 'fx-contact-container' });
+  container.insertBefore = (node, ref) => {
+    container.children = container.children.filter((x) => x !== node);
+    const idx = ref ? container.children.indexOf(ref) : -1;
+    if (idx >= 0) container.children.splice(idx, 0, node);
+    else container.children.push(node);
+    node.parentNode = container;
+    return node;
+  };
+  const searchInput = makeNode('input', { id: 'fx-search-input' });
+  const byId = new Map([['fx-contact-container', container], ['fx-search-input', searchInput]]);
+  const doc = { getElementById: (id) => byId.get(id) || null, createElement: (tag) => makeNode(tag) };
+  const makeJqObj = (list) => {
+    const obj = {
+      length: list.length,
+      val() { return list[0]?.value || ''; },
+      empty() { list.forEach((e) => { e.children = []; e.innerHTML = ''; }); return obj; },
+      html(h) {
+        if (h === undefined) return list[0]?.innerHTML || '';
+        list.forEach((e) => {
+          e.children = [];
+          const re = /<div class="([^"]*fx-contact-item[^"]*)" data-char="([^"]+)"[^>]*>([\s\S]*?)(?=<div class="[^"]*fx-contact-item|$)/g;
+          let m;
+          while ((m = re.exec(String(h)))) {
+            const row = makeNode('div', { className: m[1], attrs: { 'data-char': m[2] } });
+            const avWrap = makeNode('div', { className: 'fx-ci-avatar-wrap' });
+            const img = makeNode('img', { className: 'fx-avatar-list' });
+            avWrap.appendChild(img);
+            if (m[3].includes('fx-unread-badge')) avWrap.appendChild(makeNode('span', { className: 'fx-unread-badge' }));
+            row.appendChild(avWrap);
+            e.appendChild(row);
+          }
+        });
+        return obj;
+      },
+    };
+    list.forEach((e, i) => { obj[i] = e; });
+    return obj;
+  };
+  globalThis.document = doc;
+  globalThis.$ = (sel) => makeJqObj(typeof sel === 'string' && sel.startsWith('#') ? [byId.get(sel.slice(1))].filter(Boolean) : []);
+  globalThis.window = { document: doc, $: globalThis.$ };
+
+  assert.equal(syncContactSelection('今汐', ''), false, 'unrendered container must return false to allow buildContactList fallback');
+
+  // Render contacts, then verify O(1) syncContactSelection preserves exact DOM + <img> nodes
+  uiState.activeSubView = 'chat';
+  uiState.currentChatChar = '今汐';
+  buildContactList();
+  const rowJinxi = container.children.find((r) => r.getAttribute('data-char') === '今汐');
+  const rowChangli = container.children.find((r) => r.getAttribute('data-char') === '长离');
+  assert.ok(rowJinxi && rowChangli);
+  const imgJinxi = rowJinxi.querySelector('.fx-avatar-list');
+  const imgChangli = rowChangli.querySelector('.fx-avatar-list');
+  assert.equal(rowJinxi.classList.contains('is-current'), true);
+
+  chatVars.fx_unread['长离'] = 0;
+  assert.equal(syncContactSelection('长离', '今汐'), true);
+  assert.equal(rowJinxi.classList.contains('is-current'), false);
+  assert.equal(rowChangli.classList.contains('is-current'), true);
+  assert.equal(rowChangli.querySelector('.fx-unread-badge'), null, 'cleared unread badge removed in-place');
+  assert.equal(container.children.find((r) => r.getAttribute('data-char') === '今汐')?.querySelector('.fx-avatar-list'), imgJinxi);
+  assert.equal(container.children.find((r) => r.getAttribute('data-char') === '长离')?.querySelector('.fx-avatar-list'), imgChangli);
+
+  // Even a full buildContactList() on selection change preserves row & <img> identity (+selected moved out of structSig)
+  uiState.currentChatChar = '长离';
+  buildContactList();
+  assert.equal(container.children.find((r) => r.getAttribute('data-char') === '长离'), rowChangli, 'structSig excludes selected so DOM row is patched in-place');
+  assert.equal(rowChangli.querySelector('.fx-avatar-list'), imgChangli);
+
+  // P1-1: cached target row still marked .fx-locked must return false so desktop-chat.js rebuilds unlocked row
+  const rowShorekeeper = container.children.find((r) => r.getAttribute('data-char') === '守岸人');
+  assert.equal(rowShorekeeper?.classList.contains('fx-locked'), true, 'unforced contact starts locked');
+  assert.equal(syncContactSelection('守岸人', '长离'), false, '.fx-locked target row must force buildContactList fallback');
+
+  // 8C. animateThreadSwitch WAAPI: GPU keyframes (P2-V5 opacity 0.18 start), instant cancel on rapid click, reduced-motion guard
+  const animCalls = [];
+  let reducedMotion = false;
+  const fakeWin = { matchMedia: () => ({ matches: reducedMotion }) };
+  const makeAnimEl = () => ({
+    style: { display: '' },
+    ownerDocument: { defaultView: fakeWin },
+    animate(kf, opts) {
+      const rec = { kf, opts, cancelled: false, cancel() { rec.cancelled = true; }, finished: Promise.resolve() };
+      animCalls.push(rec);
+      return rec;
+    },
+  });
+  const areaEl = makeAnimEl();
+  const relEl = makeAnimEl();
+  const a1 = animateThreadSwitch(areaEl, relEl);
+  assert.ok(a1);
+  assert.equal(animCalls.length, 2);
+  assert.equal(animCalls[0].opts.duration, 170);
+  assert.equal(animCalls[0].kf[0].opacity, 0.18, 'P2-V5 hot-switch fade starts at opacity 0.18 to avoid blank trough');
+  assert.equal(animCalls[0].kf[0].transform, 'translate3d(0, 4px, 0)');
+  assert.equal(animCalls[0].kf[1].transform, 'translate3d(0, 0, 0)');
+  // Rapid second click cancels first animations immediately
+  animateThreadSwitch(areaEl, relEl);
+  assert.equal(animCalls[0].cancelled, true, 'rapid switch must cancel previous area animation');
+  assert.equal(animCalls[1].cancelled, true, 'rapid switch must cancel previous relBar animation');
+  cancelThreadSwitch();
+  assert.equal(animCalls[2].cancelled, true);
+  // Reduced motion skips animation
+  reducedMotion = true;
+  assert.equal(animateThreadSwitch(areaEl, relEl), null);
+
+  // 8D. chat-view-ui.js contract: uses clearUnreadOptimistic (no blocking await saveUnreadCounts) & guards animateThreadSwitch (P2-V5 cold-open skip)
+  const chatViewSrc = readSrc('packages/terminal/ui/chat-view-ui.js');
+  assert.doesNotMatch(chatViewSrc, /await\s+saveUnreadCounts\s*\(/, 'openChat must never block UI on await saveUnreadCounts');
+  assert.match(chatViewSrc, /clearUnreadOptimistic\s*\(\s*charKey\s*\)/);
+  assert.match(chatViewSrc, /panelEl\?\.classList\?\.contains\?\.\('fx-split'\)\s*&&\s*!isPanelMorphing\(panelEl\)\s*&&\s*!panelEl\.classList\.contains\('fx-anim-up'\)\s*&&\s*Boolean\(prevCharKey\)\s*&&\s*prevCharKey !== charKey/);
+});

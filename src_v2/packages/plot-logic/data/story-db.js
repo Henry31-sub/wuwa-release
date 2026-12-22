@@ -112,6 +112,9 @@ v3.7 Part 3: 梦枢心相由心生 (下)
 v3.7 Part 4: 璇心如月寄尘情
 v3.8 Part 1: 予以明日的花束 (上)
 v3.8 Part 2: 予以明日的花束 (下)
+v4.0 Part 1: 锈骨的挽歌 (上)
+v4.0 Part 2: 锈骨的挽歌 (中)
+v4.0 Part 3: 锈骨的挽歌 (下)
 `;
 
 export function parseStoryAndCompanions(text) {

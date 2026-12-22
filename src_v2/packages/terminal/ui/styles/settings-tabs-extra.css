@@ -302,9 +302,10 @@
 .fx-credits-card { padding: 0 14px; }
 .fx-credit-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 13px 0; }
 .fx-credit-row + .fx-credit-row { border-top: 1px solid var(--s-line-soft, var(--fx-hairline, rgba(0, 0, 0, 0.06))); }
-.fx-credit-meta { flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.fx-credit-meta { flex: 1 1 132px; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .fx-credit-title { font-size: calc(14px * var(--fx-font-scale, 1)); font-weight: 600; color: var(--fx-text); line-height: 1.35; }
-.fx-credit-author { font-size: calc(12px * var(--fx-font-scale, 1)); color: var(--fx-time); line-height: 1.45; word-break: break-word; user-select: text; }
+.fx-credit-author { font-size: calc(12px * var(--fx-font-scale, 1)); color: color-mix(in srgb, var(--fx-text) 62%, transparent); line-height: 1.45; word-break: break-word; text-wrap: pretty; user-select: text; }
+.fx-credit-at { white-space: nowrap; }
 .fx-credit-links { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-shrink: 0; }
 #fx-main-panel a.fx-credit-link:where(*, :link, :visited, :hover, :active, :focus) {
   display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; text-decoration: none;

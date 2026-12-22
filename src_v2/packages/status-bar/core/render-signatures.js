@@ -67,10 +67,28 @@ export function computeTabSignature(tabId, sd) {
     });
   }
   if (tabId === 'page-story') {
+    const p = sd?.剧情 && typeof sd.剧情 === 'object' ? sd.剧情 : {};
     return safeStr({
-      p: sd?.剧情 || null,
+      disp: p.剧情显示 ?? null,
+      ps: p.是否为后日谈 ?? null,
+      goal: p.当前长期目标 ?? null,
+      prog: p.主线进度 || null,
+      end: p.章节终止条件 ?? null,
+      curSide: p.当前支线 ?? p.当前伴星 ?? null,
+      doneSide: p.已完成支线 ?? null,
+      doneLegacy: p.已完成伴星 ?? null,
       s: sd?._storyState || null,
       cmd: sd?.指令?.推进剧情 ?? null,
+    });
+  }
+  if (tabId === 'page-records') {
+    const p = sd?.剧情 && typeof sd.剧情 === 'object' ? sd.剧情 : {};
+    return safeStr({
+      ev: p.事件 || null,
+      div: p.分歧 || null,
+      appt: p.约定 || null,
+      trig: p.剧情触发器 || null,
+      fore: p.伏笔 || null,
     });
   }
   if (tabId === 'page-chars') {

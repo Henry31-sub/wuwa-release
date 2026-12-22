@@ -196,7 +196,8 @@ export function toggleCharPortrait(e) {
     const freshSd = getData();
     renderCharDetail(
       state.currentActiveChar,
-      freshSd.角色?.[state.currentActiveChar] ?? freshSd.女性角色?.[state.currentActiveChar]
+      freshSd.角色?.[state.currentActiveChar] ?? freshSd.女性角色?.[state.currentActiveChar],
+      freshSd
     );
   }
   saveSettings();

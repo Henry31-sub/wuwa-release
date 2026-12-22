@@ -89,7 +89,7 @@ export function paintPlayer(root) {
     play.querySelector('path')?.setAttribute('d', playing ? 'M4 3h4v14H4zm8 0h4v14h-4z' : 'M5 3v14l12-7z');
   }
   const progress = Math.max(0, Math.min(1, Number(state.elapsed / state.duration) || 0));
-  const bar = player.querySelector('.ios-progress i');
+  const bar = !root.classList?.contains?.('is-dragging') && player.querySelector('.ios-progress i');
   if (bar) bar.style.width = `${progress * 100}%`;
   return playing;
 }

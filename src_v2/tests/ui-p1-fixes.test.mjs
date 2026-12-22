@@ -2349,17 +2349,20 @@ test('行动页换行、角色名主题配色、默认立绘遮罩透明度 60% 
   assert.match(giantNameBlock, /--char-name-end/);
 
   const lightGiantNameBlock = panelsCss.match(/\.sb-root\.light-mode\s+\.giant-name\s*\{[^}]*\}/)?.[0] || '';
-  assert.ok(lightGiantNameBlock.length > 0, '02-panels-content.css 缺少 .sb-root.light-mode .giant-name 规则');
-  assert.match(lightGiantNameBlock, /color:\s*var\(--char-name-color/);
-  assert.doesNotMatch(lightGiantNameBlock, /#be185d/i);
+  assert.ok(lightGiantNameBlock.length > 0, '02b-panels-chars.css 缺少 .sb-root.light-mode .giant-name 规则');
+  assert.match(lightGiantNameBlock, /--char-name-start/);
+  assert.match(lightGiantNameBlock, /--char-name-mid/);
+  assert.match(lightGiantNameBlock, /--char-name-end/);
+  assert.match(lightGiantNameBlock, /background-clip:\s*text/);
 
   const pinkThemeBlock = tokensCss.match(/:host\(\.theme-pink\)[^{]*\{[^}]*\}/)?.[0] || '';
   const slateThemeBlock = tokensCss.match(/:host\(\.theme-slate\)[^{]*\{[^}]*\}/)?.[0] || '';
+  const lightPinkThemeBlock = tokensCss.match(/:host\(\.light-mode\.theme-pink\)[^{]*\{[^}]*\}/)?.[0] || '';
+  const lightSlateThemeBlock = tokensCss.match(/:host\(\.light-mode\.theme-slate\)[^{]*\{[^}]*\}/)?.[0] || '';
   assert.match(pinkThemeBlock, /--char-name-start:\s*#fff2f8;\s*--char-name-mid:\s*#ffb6d8;\s*--char-name-end:\s*#f792c2;/);
   assert.match(slateThemeBlock, /--char-name-start:\s*#f0f8fc;\s*--char-name-mid:\s*#b8d8e8;\s*--char-name-end:\s*#8eb9ce;/);
-  for (const lightCharNameMatch of tokensCss.matchAll(/--char-name-color:\s*([^;]+);/g)) {
-    assert.notEqual(lightCharNameMatch[1].trim().toLowerCase(), '#be185d');
-  }
+  assert.match(lightPinkThemeBlock, /--char-name-start:\s*#8c1d4f;\s*--char-name-mid:\s*#c93472;\s*--char-name-end:\s*#e66798;/);
+  assert.match(lightSlateThemeBlock, /--char-name-start:\s*#1e3a5f;\s*--char-name-mid:\s*#33668e;\s*--char-name-end:\s*#5f95bc;/);
 
   const { state } = await import('../packages/status-bar/core/state-settings.js');
   assert.equal(state.portraitOverlayOpacity, 60);
@@ -2741,13 +2744,13 @@ test('Round 8 CSS/HTML/入口契约：舞台锁高与宽屏无跳变、Grid 0fr�
   assert.doesNotMatch(wideHeroRule, /:not\(\.portrait-focus\)/);
   assert.match(wideBlock, /\.tide-card\.portrait-focus\s+#page-chars\s+#portrait-switch-btn\s*\{\s*left:\s*48px;\s*\}/);
 
-  // 2. 01-dock-header.css：展开态 env-chip 自动换行、tide-nav-wrap Grid 0fr↔1fr、nav-btn-action 平滑过渡、tide-viewport 恒定 padding:0 + pointer-events 隔离
+  // 2. 01-dock-header.css：展开态 env-chip 自动换行、tide-nav-wrap 常驻显隐契约、nav-btn-action 平滑过渡、tide-viewport 恒定 padding:0 + pointer-events 隔离
   assert.match(
     dockHeaderCss,
     /\.tide-header\.is-env-expanded\s+\.env-chip:not\(\.combat\)[\s\S]*?white-space:\s*normal;[\s\S]*?overflow-wrap:\s*anywhere;/
   );
-  assert.match(dockHeaderCss, /\.tide-nav-wrap\s*\{[^}]*display:\s*grid;\s*grid-template-rows:\s*0fr;/);
-  assert.match(dockHeaderCss, /\.tide-card\.expanded\s+\.tide-nav-wrap\s*\{\s*grid-template-rows:\s*1fr;\s*opacity:\s*1;\s*pointer-events:\s*auto;\s*\}/);
+  assert.match(dockHeaderCss, /\.tide-nav-wrap\s*\{[^}]*display:\s*block;/);
+  assert.doesNotMatch(dockHeaderCss, /\.tide-nav-wrap\s*\{[^}]*grid-template-rows:\s*0fr;/);
   assert.match(dockHeaderCss, /\.tide-nav-clip\s*\{\s*overflow:\s*hidden;\s*min-height:\s*0;\s*\}/);
   assert.doesNotMatch(dockHeaderCss, /flex:\s*0\s+0\s+0\s*!important/);
   assert.match(dockHeaderCss, /\.nav-btn-action\s*\{[^}]*transition:[^}]*flex-grow\s+280ms[^}]*max-width\s+280ms/);

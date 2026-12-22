@@ -21,9 +21,19 @@
 .char-scroll-nav.is-dragging { cursor: grabbing; }
 .char-scroll-nav.is-dragging .char-pill { pointer-events: none; }
 .char-nav-shell.is-expanded .char-scroll-nav { flex-wrap: wrap; overflow-x: hidden; overflow-y: auto; max-height: 170px; cursor: default; }
-.char-nav-shell:not(.is-expanded) #char-nav.is-overflowing,
-.char-nav-shell:not(.is-expanded) .char-scroll-nav.is-overflowing {
-  padding-right: 18px; -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 22px), transparent 100%); mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 22px), transparent 100%);
+.char-nav-shell:not(.is-expanded) :is(#char-nav, .char-scroll-nav).is-overflowing { padding-right: 18px; }
+.char-nav-shell:not(.is-expanded) :is(#char-nav, .char-scroll-nav).is-overflowing:not(.is-scrolled-left),
+.char-nav-shell:not(.is-expanded) :is(#char-nav, .char-scroll-nav).is-scrolled-right:not(.is-scrolled-left) {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 22px), transparent 100%);
+}
+.char-nav-shell:not(.is-expanded) :is(#char-nav, .char-scroll-nav).is-scrolled-left.is-scrolled-right {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 18px, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 18px, #000 calc(100% - 22px), transparent 100%);
+}
+.char-nav-shell:not(.is-expanded) :is(#char-nav, .char-scroll-nav).is-scrolled-left:not(.is-scrolled-right) {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 18px, #000 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 18px, #000 100%);
 }
 .char-nav-expand-btn { flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; padding: 0; background: var(--panel-sub-bg); border: 1px solid var(--border-mid); color: var(--text-sub); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: 180ms ease; }
 .char-nav-expand-btn:hover, .char-nav-shell.is-expanded .char-nav-expand-btn { color: var(--accent-bright); border-color: var(--accent-color); background: var(--accent-dim); }
@@ -49,7 +59,7 @@
   background: linear-gradient(135deg, var(--char-name-start, #fff2f8) 0%, var(--char-name-mid, #ffb6d8) 55%, var(--char-name-end, #f792c2) 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-.sb-root.light-mode .giant-name { background: none; -webkit-background-clip: initial; background-clip: initial; color: var(--char-name-color, #2e1f29); }
+.sb-root.light-mode .giant-name { background: linear-gradient(135deg, var(--char-name-start, #8c1d4f) 0%, var(--char-name-mid, #c93472) 55%, var(--char-name-end, #e66798) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .sub-title { font-size: 11px; font-weight: 500; color: var(--accent-bright); padding: 2px 7px; background: var(--accent-dim); border-radius: 999px; }
 .header-heart-container { margin-left: auto; display: flex; align-items: center; }
 

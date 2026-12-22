@@ -210,7 +210,12 @@ export function createRadioHost({ disposables, callbacks = {} } = {}) {
       return true;
     }
     if (getRouteDef('radio:main') && (getCurrentRoute()?.routeId !== 'radio:main' || (parsed.root && getNavStack().length > 1))) {
-      navigateTo('radio:main', { source, ...(parsed.root ? { root: true } : {}) });
+      navigateTo('radio:main', {
+        source,
+        ...(parsed.openNP ? { openNP: true, mode: parsed.mode || 'cover' } : (parsed.mode ? { mode: parsed.mode } : {})),
+        ...(parsed.skipEnterAnim || (source === 'island' && parsed.openNP) ? { skipEnterAnim: true } : {}),
+        ...(parsed.root ? { root: true } : {}),
+      });
       return true;
     }
     panelEl.dataset.radioOpen = '1';

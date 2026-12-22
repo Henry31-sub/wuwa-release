@@ -148,7 +148,7 @@ export function createRadioNowPlayingUI(opts) {
       uiKit.setMarqueeText(els.npTitle, audio.getCurrentTrack()?.title || '先约电台');
       if (mode === 'lyrics' && sheetOpen) lyricsUI.scrollToCurrent(true);
     });
-    morph.animateOpen({ animate, fromIsland, onComplete: () => { if (mode === 'lyrics') lyricsUI.scrollToCurrent(true); } });
+    morph.animateOpen({ animate, fromIsland, onComplete: () => { if (mode === 'lyrics') lyricsUI.scrollToCurrent(true); callbacks.onOpenComplete?.(); } });
     callbacks.onStateChange?.();
   }
 
@@ -341,7 +341,8 @@ export function createRadioNowPlayingUI(opts) {
   gestures = bindRadioSheetGestures({
     els, sheetEl, viewEl, appEl, store, hw, doc, audio, morph, lyricsUI, uiKit,
     getScale: callbacks.getScale, isSheetOpen: () => sheetOpen, setSheetOpen: (v) => { sheetOpen = Boolean(v); syncPanelNpOpen(sheetOpen); },
-    getMode: () => mode, isMoreOpen, applyModeClasses, scheduleAutoHide, wakeControls, open, close, onStateChange: callbacks.onStateChange,
+    getMode: () => mode, isMoreOpen, applyModeClasses, scheduleAutoHide, wakeControls, open, close,
+    onDismissDragStart: callbacks.onDismissDragStart, onStateChange: callbacks.onStateChange,
   });
   bindControls();
   updateVolumeUI(audio.getVolume());

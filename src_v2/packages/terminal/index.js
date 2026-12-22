@@ -42,11 +42,11 @@ import { disposePaymentTimers } from './core/payment-engine.js';
 import { revokeAllMomentBlobs } from './core/moments-media.js';
 import { handleMainlineBountyDones } from './core/bounty-engine.js';
 import { syncOracleGuardInjection } from './core/oracle-engine.js';
-import {
-  handleTerminalShieldSettingsReady, getInFlightMarkers, findMatchingInFlightEntry, resolveFallbackChannelInfo, applyShieldToOutgoingMessages,
-} from './core/prompt-shield.js';
+import { handleTerminalShieldSettingsReady, getInFlightMarkers, findMatchingInFlightEntry, resolveFallbackChannelInfo, applyShieldToOutgoingMessages } from './core/prompt-shield.js';
 import { installToolCallFetchBridge } from './core/tool-call-bridge.js';
 import { mountRadioIntegration } from './core/radio-wiring.js';
+import { initMiniappsWiring, teardownMiniappsWiring } from './core/miniapps-wiring.js';
+import { attachDialogueMvuListener } from './core/dialogue-beautify.js';
 
 import {
   isPanelVisible, openTerminalPanel, updateFloatingBallBadge, applyUnifiedTheme,
@@ -55,7 +55,7 @@ import {
   markTabsDirty, clearDirtyTabs,
 } from './ui/shell-layout.js';
 import { createLazyMountController } from './ui/shell/lazy-mount.js';
-import { applyLiveAvatarSrc, renderContactList, buildContactList, bindContactAndAddCharEvents } from './ui/contact-list-ui.js';
+import { applyLiveAvatarSrc, renderContactList, buildContactList, syncContactSelection, bindContactAndAddCharEvents } from './ui/contact-list-ui.js';
 import {
   openChat, renderChatMessages, fxSyncTypingBubbleUI, triggerPokeShake,
   updateSendButtonIcon, fxRestoreDraftFromMessages, bindChatViewEvents,
@@ -94,7 +94,6 @@ import { renderMobileHome, updateHomeArt, updateHomeRecord, updateHomeMessages }
 import { resolveNavTopology } from './ui/shell/nav-topology.js';
 
 void FEIXUN_DB;
-
 let activeLazyMount = null;
 const ensureApp = (appKey) => activeLazyMount?.ensureAppMounted(appKey);
 const openCGGallerySafe = (charName) => { stylesBundle.ensureSubAppStyle?.('cg'); return openCGGallery(charName); };
@@ -116,7 +115,7 @@ function openDiscoverEntry(appKey, openFn, opts = {}) {
 registerTerminalUiHooks({
   renderMobileHome, updateHomeArt, updateHomeRecord, updateHomeMessages,
   updateGlobalBannerUI, updateCurrentTimeBarUI, updateFloatingBallBadge,
-  buildContactList, renderContactList, openChat, renderChatMessages, updateChatRelBarUI,
+  buildContactList, syncContactSelection, renderContactList, openChat, renderChatMessages, updateChatRelBarUI,
   syncTypingBubbleUI: fxSyncTypingBubbleUI, triggerPokeShake, updateSendButtonIcon,
   setPendingAttachment, restoreDraftFromMessages: fxRestoreDraftFromMessages, renderEmojiPanel: fxRenderEmojiPanel,
   applyLiveAvatarSrc, renderCgTab, renderMeTab, renderDiscoverTab,
@@ -180,7 +179,7 @@ function flushVisibleTurnUi() {
   updateDiscoverBadge();
   if (!uiState.activeOverlayView && uiState.activeRootTab === 'discover') {
     if (!uiState.activeDiscoverSubView) { renderDiscoverTab(); markTabsDirty(...inactiveTabs.filter((k) => k !== 'discover')); return; }
-    const subRenderers = { oracle: renderOracleView, moments: renderMomentsView, forum: renderForumView, bounty: renderBountyView };
+    const subRenderers = { oracle: renderOracleView, moments: renderMomentsView, forum: renderForumView, bounty: renderBountyView, miniapps: () => uiHooks.renderMiniappsView?.({ preserveScroll: true }) };
     subRenderers[uiState.activeDiscoverSubView]?.();
     markTabsDirty(...inactiveTabs.filter((k) => k !== uiState.activeDiscoverSubView));
     return;
@@ -218,11 +217,11 @@ async function bootTerminalRuntime() {
       clearDirtyTabs();
       uiState.currentChatChar = null;
       uiState.activeDiscoverSubView = null;
+      teardownMiniappsWiring();
       disposePaymentTimers();
       stopEmojiAnchorTracker();
       revokeAllMomentBlobs();
-      disposeImageCache();
-      disposeEmojiLoader();
+      disposeImageCache(); disposeEmojiLoader();
       closeAllIdbStores();
       runAllRuntimeResets('teardown');
       disposables.dispose();
@@ -273,6 +272,7 @@ async function bootTerminalRuntime() {
   initCgHostObservers(disposables);
   initMainlineSmsCardObserver(disposables);
   initMainlineCoordinator(disposables, registerHostEvent, myProactiveVer);
+  initMiniappsWiring({ disposables, ensureApp, openDiscoverEntry });
   applyUnifiedTheme(initialTheme, false);
   registerNotifyHandler(createPanelNotifyBridge(isPanelVisible));
   disposables.add(() => registerNotifyHandler(null));
@@ -370,6 +370,7 @@ async function bootTerminalRuntime() {
 
     const mvu = hw?.Mvu || globalThis.Mvu;
     radioWiring.attachMvuListener(mvu);
+    attachDialogueMvuListener(mvu);
     if (mvu?.events?.VARIABLE_UPDATE_ENDED) {
       registerHostEvent(mvu.events.VARIABLE_UPDATE_ENDED, () => {
         if (uiState.disposed) return;

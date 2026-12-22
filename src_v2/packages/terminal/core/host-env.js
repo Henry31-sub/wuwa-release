@@ -4,6 +4,9 @@
  */
 
 import { getHostWindow } from '../../../shared/bridge/host.js';
+import { CHAT_PROTAGONIST_PROFILE_KEY } from '../../../shared/contracts/mvu-keys.js';
+
+const DEFAULT_ST_USER_AVATAR_RE = /(?:^|\/)(?:user-default|default-user|ai4)\.(?:png|webp|jpe?g)$/i;
 
 export function getHostWin() {
   return getHostWindow();
@@ -124,6 +127,57 @@ export function getPlayerName() {
   return '{{user}}';
 }
 
+/**
+ * 安全探测酒馆当前用户 Persona 头像路径（自动过滤默认占位图）
+ * @returns {string}
+ */
+export function getTavernUserPersonaAvatar() {
+  const hw = getHostWin();
+  try {
+    const fn = resolveApiFn('getPersonaAvatarPath');
+    const raw = typeof fn === 'function' ? String(fn('current') || '').trim() : '';
+    if (raw && !DEFAULT_ST_USER_AVATAR_RE.test(raw)) {
+      return raw.startsWith('/') || /^https?:\/\//i.test(raw) ? raw : `/${raw.replace(/^\/+/, '')}`;
+    }
+  } catch {
+    // ignore
+  }
+  try {
+    const st = globalThis.SillyTavern || hw?.SillyTavern;
+    const ctx = st && typeof st.getContext === 'function' ? st.getContext() : null;
+    const file = String(ctx?.user_avatar || '').trim();
+    if (file && !DEFAULT_ST_USER_AVATAR_RE.test(file)) {
+      if (file.startsWith('/') || /^https?:\/\//i.test(file)) return file;
+      return `/User Avatars/${encodeURIComponent(file)}`;
+    }
+  } catch {
+    // ignore
+  }
+  try {
+    const src = String(
+      getHostDoc()?.querySelector?.('#user_avatar_block .avatar.selected img')?.getAttribute?.('src') || ''
+    ).trim();
+    if (src && !DEFAULT_ST_USER_AVATAR_RE.test(src)) return src;
+  } catch {
+    // ignore
+  }
+  return '';
+}
+
+/**
+ * 安全读取当前聊天的「主角档案」变量（区分原著漂泊者 / 自定义漂泊者 / 共鸣者 / 完全自定义）
+ * @returns {Record<string, any> | null}
+ */
+export function getChatProtagonistProfile() {
+  try {
+    const vars = apiGetVariables({ type: 'chat' });
+    const raw = vars && typeof vars === 'object' ? vars[CHAT_PROTAGONIST_PROFILE_KEY] : null;
+    return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
 export function getNextMsgId(logsArray) {
   if (!Array.isArray(logsArray) || logsArray.length === 0) return 'No.001';
   let maxNo = 0;
@@ -219,4 +273,84 @@ export function hostPrompt(message, defaultVal = '') {
   const hw = getHostWin();
   const fn = hw?.prompt || (typeof prompt === 'function' ? prompt : null);
   return fn ? fn.call(hw || globalThis, message, defaultVal) : null;
+}
+
+function parseCssColorRgba(raw) {
+  const s = String(raw || '').trim().toLowerCase();
+  if (!s || s === 'transparent' || s === 'none' || s === 'inherit' || s === 'initial' || s === 'unset') return null;
+  if (s.startsWith('#')) {
+    const h = s.slice(1);
+    const short = h.length === 3 || h.length === 4;
+    if (!short && h.length !== 6 && h.length !== 8) return null;
+    const hex = (i) => parseInt(short ? h[i] + h[i] : h.slice(i * 2, i * 2 + 2), 16);
+    const hasAlpha = h.length === 4 || h.length === 8;
+    const c = { r: hex(0), g: hex(1), b: hex(2), a: hasAlpha ? hex(3) / 255 : 1 };
+    return [c.r, c.g, c.b, c.a].every(Number.isFinite) ? c : null;
+  }
+  const m = s.match(/^rgba?\(\s*([\d.]+%?)\s*[,\s]\s*([\d.]+%?)\s*[,\s]\s*([\d.]+%?)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/);
+  if (!m) return null;
+  const ch = (v) => (v.endsWith('%') ? (parseFloat(v) / 100) * 255 : parseFloat(v));
+  const c = { r: ch(m[1]), g: ch(m[2]), b: ch(m[3]), a: m[4] !== undefined ? (m[4].endsWith('%') ? parseFloat(m[4]) / 100 : parseFloat(m[4])) : 1 };
+  return [c.r, c.g, c.b, c.a].every(Number.isFinite) ? c : null;
+}
+
+const calcRec709Luminance = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+const readStyleSafe = (win, el) => {
+  if (!el || typeof win?.getComputedStyle !== 'function') return null;
+  try { return win.getComputedStyle(el); } catch { return null; }
+};
+const readRootCssVar = (doc, win, name) => {
+  const root = doc?.documentElement;
+  if (!root) return '';
+  return readStyleSafe(win, root)?.getPropertyValue?.(name) || root.style?.getPropertyValue?.(name) || '';
+};
+
+/** 探测酒馆聊天宿主昼夜主题（L0 预览钩子 → L1 正文文字 Rec.709 亮度 → L2 底色 → L3 防哑 matchMedia 兜底 dark） */
+export function detectHostChatTheme(doc = getHostDoc(), win = null) {
+  const targetDoc = doc || getHostDoc();
+  const targetWin = win || targetDoc?.defaultView || getHostWin();
+
+  const previewAttr = String(targetDoc?.documentElement?.getAttribute?.('data-preview-theme') || '').trim().toLowerCase();
+  if (previewAttr === 'dark' || previewAttr === 'light') return previewAttr;
+
+  let fgColor = null;
+  for (const el of [targetDoc?.querySelector?.('#chat .mes_text'), targetDoc?.querySelector?.('#chat .mes'), targetDoc?.getElementById?.('chat'), targetDoc?.body]) {
+    const parsed = parseCssColorRgba(readStyleSafe(targetWin, el)?.color);
+    if (parsed && parsed.a > 0.05) { fgColor = parsed; break; }
+  }
+  if (!fgColor) {
+    const parsed = parseCssColorRgba(readRootCssVar(targetDoc, targetWin, '--SmartThemeBodyColor'));
+    if (parsed && parsed.a > 0.05) fgColor = parsed;
+  }
+  if (fgColor) {
+    const y = calcRec709Luminance(fgColor);
+    if (y >= 140) return 'dark';
+    if (y <= 115) return 'light';
+  }
+
+  for (const el of [targetDoc?.querySelector?.('#chat .mes'), targetDoc?.getElementById?.('chat'), targetDoc?.body]) {
+    const parsed = parseCssColorRgba(readStyleSafe(targetWin, el)?.backgroundColor);
+    if (parsed && parsed.a >= 0.35) return calcRec709Luminance(parsed) >= 135 ? 'light' : 'dark';
+  }
+  for (const varName of ['--SmartThemeBlurTintColor', '--SmartThemeChatTintColor']) {
+    const parsed = parseCssColorRgba(readRootCssVar(targetDoc, targetWin, varName));
+    if (parsed && parsed.a >= 0.35) return calcRec709Luminance(parsed) >= 135 ? 'light' : 'dark';
+  }
+
+  try {
+    const mm = targetWin?.matchMedia;
+    if (typeof mm === 'function') {
+      const prefersLight = Boolean(mm.call(targetWin, '(prefers-color-scheme: light)')?.matches);
+      const prefersDark = Boolean(mm.call(targetWin, '(prefers-color-scheme: dark)')?.matches);
+      if (prefersLight && !prefersDark) return 'light';
+    }
+  } catch { /* ignore */ }
+  return 'dark';
+}
+
+/** 解析正文美化最终昼夜主题（explicit > cfg.themeMode > 酒馆宿主主题） */
+export function resolveDialogueTheme(cfg, { doc = getHostDoc(), win = null, explicit = '' } = {}) {
+  if (explicit === 'dark' || explicit === 'light') return explicit;
+  if (cfg?.themeMode === 'dark' || cfg?.themeMode === 'light') return cfg.themeMode;
+  return detectHostChatTheme(doc, win);
 }

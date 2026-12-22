@@ -5,6 +5,7 @@
 
 import { canHandlePanelKeyboard } from '../../../shared/utils/panel-keyboard.js';
 import { uiState } from '../core/state.js';
+import { deriveRadioPalette, applyRadioPaletteTokens } from '../core/radio-palette.js';
 import { showToast } from './kit/toast.js';
 import { hasAnyOpenOverlay } from './kit/overlay.js';
 import { getDefaultOverlayStack, ownsTerminalKey } from './kit/overlay-stack.js';
@@ -87,16 +88,14 @@ export function isTypingTarget(el) {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(el.isContentEditable) || Boolean(el.closest?.('[contenteditable]'));
 }
 
-export function applyTrackAccent(track, { hostPanelEl, viewEl, islandRootEl, utils }) {
-  const rgb = (Array.isArray(track?.accent) && track.accent.length >= 3)
+export function applyTrackAccent(track, { hostPanelEl, viewEl, islandRootEl, utils } = {}) {
+  const seed = (Array.isArray(track?.accent) && track.accent.length >= 3)
     ? track.accent.slice(0, 3)
-    : (track?.albumId ? utils.getAlbumAccent(track.albumId) : [250, 45, 72]);
-  const hex = `#${rgb.map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+    : (track?.albumId && typeof utils?.getAlbumAccent === 'function' ? utils.getAlbumAccent(track.albumId) : null);
+  const palette = deriveRadioPalette(seed, { isIdle: !seed });
   const targets = hostPanelEl ? [hostPanelEl] : [viewEl, islandRootEl].filter(Boolean);
-  targets.forEach((el) => {
-    el.style.setProperty('--album-accent', hex);
-    el.style.setProperty('--album-accent-rgb', rgb.join(', '));
-  });
+  targets.forEach((el) => applyRadioPaletteTokens(el, palette));
+  return palette;
 }
 
 export function buildRadioStateSnapshot({ audio, catalogApi, configApi, libraryUI, nowPlayingUI, islandUI, appOpen, theme, activeLyric }) {

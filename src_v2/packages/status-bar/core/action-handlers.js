@@ -103,7 +103,7 @@ function handleSelectChar(el) {
   el.classList.add('active');
   state.currentActiveChar = charName;
   const sd = mvuMain.getData();
-  void renderCharDetail(charName, sd?.角色?.[charName]);
+  void renderCharDetail(charName, sd?.角色?.[charName], sd);
 }
 
 function handleExpandCharNav(e, el) {

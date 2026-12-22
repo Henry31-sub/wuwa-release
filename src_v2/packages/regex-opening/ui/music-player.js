@@ -5,6 +5,7 @@
 
 import { escHtml } from '../../../shared/utils/dom.js';
 import {
+  WW_DEFAULT_THEME,
   WW_MUSIC_BASE,
   WW_MUSIC_BY_THEME,
   WW_MUSIC_LS_KEY,
@@ -45,7 +46,7 @@ export function initMusicPlayer(disposables) {
 
   let musicOn = true;
   try { musicOn = localStorage.getItem(WW_MUSIC_LS_KEY) !== '0'; } catch { /* ignore */ }
-  let curTheme = $('#ww-app').attr('data-theme') || 'v35';
+  let curTheme = $('#ww-app').attr('data-theme') || WW_DEFAULT_THEME;
   let stopped = false;
   let loaderDone = false;
 
@@ -57,8 +58,8 @@ export function initMusicPlayer(disposables) {
   }
 
   const musicUrl = (t) =>
-    WW_MUSIC_BASE + encodeURIComponent(WW_MUSIC_BY_THEME[t] || WW_MUSIC_BY_THEME.v35);
-  let desiredFile = WW_MUSIC_BY_THEME[curTheme] || WW_MUSIC_BY_THEME.v35;
+    WW_MUSIC_BASE + encodeURIComponent(WW_MUSIC_BY_THEME[t] || WW_MUSIC_BY_THEME[WW_DEFAULT_THEME]);
+  let desiredFile = WW_MUSIC_BY_THEME[curTheme] || WW_MUSIC_BY_THEME[WW_DEFAULT_THEME];
 
   const audio = new Audio();
   audio.preload = 'none';

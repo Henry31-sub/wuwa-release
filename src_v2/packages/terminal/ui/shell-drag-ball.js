@@ -92,7 +92,7 @@ export function fxApplyTerminalIcon(override) {
 export { syncFloatingBallElevation, getSafeBallViewport, getSafeBallBounds, clampBallElPosition };
 function syncBadgeEl($el, total, label) { if ($el?.length) (total > 0 ? $el.text(label).show() : $el.hide()); }
 
-export function updateFloatingBallBadge() {
+export function updateFloatingBallBadge(opts = {}) {
   const p$ = getJQ();
   try {
     let total = 0;
@@ -105,7 +105,7 @@ export function updateFloatingBallBadge() {
       if (railBadge) { railBadge.hidden = total <= 0; railBadge.textContent = label; }
     }
     if (uiState.activeRootTab === 'home') uiHooks.updateHomeMessages?.();
-    else if (p$?.('#fx-main-panel.fx-split.fx-in-chat').length) uiHooks.buildContactList?.();
+    else if (!opts?.skipContactList && p$?.('#fx-main-panel.fx-split.fx-in-chat').length) uiHooks.buildContactList?.();
   } catch { /* ignore */ }
 }
 

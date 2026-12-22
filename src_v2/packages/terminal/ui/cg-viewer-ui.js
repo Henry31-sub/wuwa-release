@@ -116,15 +116,8 @@ async function cgViewerShowPos() {
     img.src = cached;
     cgViewerPreloadNeighbors(cgViewerList, cgViewerPos);
   } else {
-    if (loading) {
-      try {
-        const r = img.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) {
-          Object.assign(loading.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
-        }
-      } catch { /* ignore */ }
-      loading.classList.add('show');
-    }
+    cgViewerResetZoom();
+    loading?.classList.add('show');
     let latestPct = 0;
     const flushPct = () => {
       progressRafId = 0;
@@ -156,6 +149,7 @@ async function cgViewerShowPos() {
           if (viewerTransformState.blobUrl === blobUrl) viewerTransformState.blobUrl = null;
           try { URL.revokeObjectURL(blobUrl); } catch { /* ignore */ }
           void deleteCgCached(url);
+          cgViewerResetZoom();
           loading?.classList.add('show');
           if (spinner) spinner.style.background = '';
           if (loadText) loadText.textContent = '加载失败，请重新打开';
@@ -165,6 +159,7 @@ async function cgViewerShowPos() {
         cgViewerPreloadNeighbors(cgViewerList, cgViewerPos);
       } else {
         revokeViewerBlob();
+        cgViewerResetZoom();
         if (loading) loading.classList.add('show');
         if (spinner) spinner.style.background = '';
         if (loadText) loadText.textContent = '加载失败，请重新打开';
@@ -298,7 +293,8 @@ function ensureCgViewerDom() {
   let overlay = doc.getElementById('cg-viewer');
   if (overlay) {
     if (overlay.parentElement !== mountHost && mountHost?.appendChild) mountHost.appendChild(overlay);
-    if (overlay.style) overlay.style.zIndex = '10200';
+    overlay.inert = false;
+    if (overlay.style) overlay.style.zIndex = '2147483646';
     syncViewerFontScale(doc, overlay);
     if (!domDisposables || domDisposables._disposed) {
       const existingImg = /** @type {HTMLImageElement | null} */ (doc.getElementById('cg-viewer-img'));
@@ -309,11 +305,12 @@ function ensureCgViewerDom() {
 
   overlay = doc.createElement('div');
   overlay.id = 'cg-viewer';
-  if (overlay.style) overlay.style.zIndex = '10200';
+  overlay.inert = false;
+  if (overlay.style) overlay.style.zIndex = '2147483646';
   syncViewerFontScale(doc, overlay);
   overlay.innerHTML =
-    '<img id="cg-viewer-img" decoding="async" alt=""><div id="cg-v-scene-name"></div>' +
-    '<div id="cg-v-hint" aria-hidden="true">← → 切换 · + / - 缩放 · Esc 关闭</div><div class="cg-v-nav">' +
+    '<div class="cg-v-stage"><img id="cg-viewer-img" decoding="async" alt=""><div id="cg-v-loading"><div class="cg-v-loading-mask"></div><div class="cg-v-loading-pill"><span class="cg-v-spinner"></span><span class="cg-v-loading-text">加载中…</span></div></div></div>' +
+    '<div id="cg-v-scene-name"></div><div id="cg-v-hint" aria-hidden="true">← → 切换 · + / - 缩放 · Esc 关闭</div><div class="cg-v-nav">' +
     `<button type="button" id="cg-v-scene-prev" data-action="scene-prev" title="上一场景">${CG_ICONS.scenePrev}</button>` +
     `<button type="button" id="cg-v-zoom-out" data-action="zoom-out" class="cg-v-zoom-btn" title="缩小">${CG_ICONS.zoomOut}</button>` +
     `<button type="button" id="cg-v-prev" data-action="prev" title="上一张">${CG_ICONS.prev}</button>` +
@@ -322,8 +319,7 @@ function ensureCgViewerDom() {
     `<button type="button" id="cg-v-zoom-in" data-action="zoom-in" class="cg-v-zoom-btn" title="放大">${CG_ICONS.zoomIn}</button>` +
     `<button type="button" id="cg-v-zoom-reset" data-action="zoom-reset" class="cg-v-zoom-btn" title="还原缩放">${CG_ICONS.zoomReset}</button>` +
     `<button type="button" id="cg-v-scene-next" data-action="scene-next" title="下一场景">${CG_ICONS.sceneNext}</button>` +
-    '</div><div id="cg-v-loading"><div class="cg-v-loading-mask"></div><div class="cg-v-loading-pill"><span class="cg-v-spinner"></span><span class="cg-v-loading-text">加载中…</span></div></div>' +
-    `<button type="button" id="cg-v-close" data-action="close" aria-label="关闭">${CG_ICONS.close}</button>`;
+    `</div><button type="button" id="cg-v-close" data-action="close" aria-label="关闭">${CG_ICONS.close}</button>`;
   mountHost.appendChild(overlay);
   bindViewerDomListeners(overlay, /** @type {HTMLImageElement} */ (doc.getElementById('cg-viewer-img')));
   return overlay;
@@ -380,8 +376,9 @@ export function showCgViewer(src) {
     isActive: () => overlay.classList.contains('open') && canHandlePanelKeyboard(overlay) && getDefaultOverlayStack().getTop()?.id === 'cg-viewer',
   });
 
+  overlay.inert = false;
   pushOverlay({
-    id: 'cg-viewer', el: overlay, kind: 'lightbox', layer: 'host-viewer', openClass: 'open',
+    id: 'cg-viewer', el: overlay, kind: 'lightbox', layer: 'host-viewer', zIndex: 2147483646, openClass: 'open',
     removeOnClose: false, lockScrollEl: doc.body, disposables: sessionStore,
     onClose: () => cleanupViewerSession(overlay),
   });

@@ -1,34 +1,54 @@
 # terminal / wallet-mainline — 贝币钱包与正文联动
 
-> 贝币账本、转账、红包引擎、支付页与正文飞讯联动调度（自动生成，勿手改；返回总览见 [../INDEX.md](../INDEX.md)）。
+> 贝币账本、转账、红包引擎、支付页、正文飞讯联动、小程序与正文美化（自动生成，勿手改；返回总览见 [../INDEX.md](../INDEX.md)）。
 
 <!-- AUTO-GEN:START -->
-## JS 模块 (25)
+## JS 模块 (45)
 | 文件(行) | 职责摘要 | 导出/顶层符号(:行号) | 依赖与契约 |
 |---|---|---|---|
-| `core/economy-wallet.js` (379L) | 贝币原子读写、MVU 只读账本 `_贝币账本` 滚动维护、本地完整流水… | `applyWalletTransaction:66, emitTerminalMvuUpdated:39, ensureTerminalMvuUpdatedListener:20, getPlayerBalance:43, getPlayerDebts:47, getWalletLedger:52, grantBountyBonusItems:299, rollbackAndEraseLedgerEntries:206` (+2) | shared:contracts/economy-constants |
-| `core/mainline-chat-scope.js` (28L) | 正文联动异步工作绑定原生聊天身份，切聊天或重载后取消旧工作。 | `assertMainlineChatScope:21, captureMainlineChatScope:9, invalidateMainlineChatScope:8, isMainlineChatScopeCurrent:16` | — |
-| `core/mainline-coordinator.js` (402L) | 正文 ↔ 飞讯联动总协调器（生命周期监听、同楼先建群后入库、独立 剧情… | `checkAndFireDueCheckpoints:137, deleteCheckpointById:192, dispatchDirectedFeixunTask:77, initMainlineCoordinator:317, publishMainlineBridge:309, syncMainlineWorldbookToggle:33, triggerCheckpointNow:171` | shared:contracts/feixun-mainline |
-| `core/mainline-parser.js` (326L) | 酒馆正文 ↔ 飞讯终端联动标签解析器（<fx_msg> / <fx_c… | `computeMainlineHash:41, decodeXmlEntities:19, extractFloorStatData:68, formatMinutesToSolaris:17, isPlayerIdentity:86, normalizeSolarisMsgTime:17, parseMainlineGroups:152, parseMainlineProtocols:178` (+6) | — |
-| `core/mainline-sms-cards.js` (310L) | 酒馆正文 <fx_msg> 内联飞讯对话卡编排与监听（同对象邻接合并、… | `initMainlineSmsCardObserver:224, renderAllMainlineSmsCards:187` | shared:utils/dom |
-| `core/mainline-sms-render.js` (245L) | 正文 <fx_msg> / <fx_transfer> / <fx_b… | `createBountyDonePill:48, createTransferPill:32, invalidateRenderedSlot:17, renderCardGroup:177, renderInlineBubbleHtml:164, upgradeRawEconomyNodes:57, upgradeRawFxMsgNodes:122` | shared:utils/dom,contracts/economy-constants,contracts/economy-icons |
-| `core/mainline-sync-helpers.js` (253L) | 正文联动世界书开关、联系人解锁、自动建群与正文注入上下文构建辅助 | `applyMainlineGroups:110, ensureMainlineCharsUnlocked:42, readMainlineContextForPrompt:182, syncMainlineWorldbookToggle:26` | — |
-| `core/mainline-sync-store.js` (269L) | 正文联动数据同步层：消息入库、双向幂等对账与联动导出汇总 | `applyMainlineGroups:24, backfillMainlineMessages:246, ensureMainlineCharsUnlocked:24, importMainlineMessages:28, readMainlineContextForPrompt:24, reconcileMainlineWindow:104, syncMainlineWorldbookToggle:24` | — |
-| `core/mainline-time.js` (242L) | 索拉里斯历法分钟换算、正文消息时间补全与时间检查点相对/绝对时间解析 | `formatMinutesToSolaris:15, normalizeSolarisMsgTime:56, parsePlotAppointments:203, resolveCheckpointDueTime:95` | — |
-| `core/payment-engine.js` (29L) | 转账与群聊红包引擎统一出口 | `advancePendingRedPackets:21, applyAiTransferActions:6, cancelOutgoingTransfer:6, claimIncomingRedPacket:21, clearRedPacketTimersForGroup:14, createIncomingGroupRedPacket:21, createIncomingTransfer:6, disposePaymentTimers:14` (+7) | — |
-| `core/redpacket-claim-task.js` (142L) | 群聊红包主队列领取任务调度（可唤醒等待、统一停止/清理、AI 支付标签… | `clearRedPacketTimersForGroup:31, disposePaymentTimers:26, enqueueRedPacketClaimTask:53, extractAiRedPacketTags:123, extractAiTransferTags:108, processRedPacketClaimTask:83, wakeAllRedPacketClaimTasks:19, wakeRedPacketClaimTask:14` | shared:contracts/economy-constants |
-| `core/redpacket-engine.js` (428L) | 飞讯私聊与群聊统一红包分发（50,000上限、私聊盲拆自动反应、群聊延… | `activateRedPacketClaimSchedule:43, advancePendingRedPackets:400, claimIncomingRedPacket:276, clearRedPacketTimersForGroup:31, createIncomingGroupRedPacket:188, createIncomingPrivateRedPacket:30, disposePaymentTimers:31, markRedPacketScreenFailed:66` (+3) | shared:contracts/feixun-log-format,contracts/economy-constants |
-| `core/redpacket-helpers.js` (361L) | 红包校验、日志落盘与回滚辅助、私聊盲拆 AI 指令执行及群聊过期抢领时… | `appendRedPacketLogEntry:251, appendRedPacketMvuLine:214, applyAiRedPacketOpenActions:136, applyDueRedPacketClaims:312, buildPrivateRedPacketObject:42, createIncomingPrivateRedPacket:55, enqueuePrivateRedPacketTask:96, markPrivateClaimReactionTriggered:82` (+8) | shared:contracts/feixun-log-format,contracts/economy-constants |
-| `core/redpacket-reaction.js` (193L) | 群聊红包缓慢抢领时间线生成、上下文实时详情序列化、手气最佳统计与随机顺… | `buildPendingScheduleForRedPacket:40, computeBestLuckyClaim:25, formatRedPacketContextLine:124, formatRedPacketDetailParts:56, formatRedPacketDetailSuffix:140, isRedPacketClaimNotice:19, isRedPacketReadyForReaction:30, triggerRedPacketGroupReaction:154` | shared:contracts/economy-constants |
-| `core/time-quote.js` (330L) | 索拉里斯游戏内时间解析/分隔/校验、引用标记解析与角色状态查询辅助 | `buildFeixunIdentitySuffix:305, buildFeixunUserIdentityBlock:317, fxFindLastValidTime:123, fxFormatQuoteForPrompt:186, fxFormatShortGameTime:102, fxParseAiQuotePrefix:198, fxParseGameTime:101, fxResolveAiExtractedTime:132` (+14) | shared:contracts/actor-identity |
-| `core/transfer-engine.js` (394L) | 飞讯私聊与群聊定向双向转账（玩家转出、正文/AI 转入待收、角色 AI… | `appendPaymentSystemNotice:35, applyAiTransferActions:35, cancelOutgoingTransfer:351, createIncomingGroupTransfer:256, createIncomingTransfer:173, sendPlayerTransfer:39, settleIncomingTransfer:261` | shared:contracts/feixun-log-format,contracts/economy-constants |
-| `core/transfer-helpers.js` (206L) | 飞讯收付款系统提示、表情清单与 AI 转账动作标签解析执行辅助 | `appendPaymentSystemNotice:23, applyAiTransferActions:57, dispatchGroupTransferReplyTasks:140, getEmojiListText:19, parseAiTransferDirectives:39, settleAiTransfers:63` | shared:contracts/feixun-log-format,contracts/economy-constants |
-| `ui/mainline-settings-ui.js` (121L) | 飞讯设置内「正文联动」分组渲染与独立「剧情.约定」监视器交互 | `bindMainlineSettingsEvents:69, fillMainlineSettingsUI:51, readMainlineSettingsFromDOM:60, renderCheckpointsMonitor:21` | shared:utils/dom |
-| `ui/payment-form-core.js` (304L) | 共享转账与发红包表单核心（PC 紧凑弹窗 / 移动端全屏页共用，支持钱… | `bindDigitsOnly:32, formatThousandsDigits:24, mountPaymentForm:129, parseDigits:23` | shared:utils/dom,contracts/economy-constants,contracts/economy-icons · act:pay-target-change:102,pay-target-tab:110,pay-target-tab:111(+1) |
-| `ui/payment-icons.js` (75L) | 微信风精绘矢量 SVG 图标库（红包、转账、指纹、手气最佳皇冠、钱包与… | `COMPOSER_REDPACKET_SVG:47, COMPOSER_TRANSFER_SVG:40, CROWN_BEST_SVG:72, WECHAT_FINGERPRINT_SVG:55, WECHAT_PAY_BADGE_SVG:65, buildWechatRedPacketSvg:7, buildWechatTransferSvg:18` | — |
-| `ui/payment-modals-ui.js` (251L) | 转账收退弹窗（含群聊三态权限矩阵）、拆红包弹窗（私聊未拆防泄密）与红包… | `openRedPacketDetailView:169, openRedPacketModal:107, openTransferActionModal:31` | shared:utils/dom,contracts/economy-constants,contracts/economy-icons · act:refund:73,accept:73,cancel:74(+5) |
-| `ui/payment-pages-ui.js` (265L) | 指纹验证、统一转账与发红包入口（PC 宽屏走紧凑弹窗 + 高层级指纹确… | `disposePaymentViewStores:26, ensurePaymentOverlayView:49, isPcWideModalMode:44, openFingerprintVerifyModal:70, openRedPacketFlow:251, openRedPacketPage:261, openTransferFlow:246, openTransferPage:256` (+1) | shared:utils/dom,contracts/economy-constants |
-| `ui/payment-ui.js` (25L) | 飞讯转账、红包、指纹验证与贝币钱包视图统一出口 | `isPcWideModalMode:6, openFingerprintVerifyModal:6, openRedPacketDetailView:15, openRedPacketFlow:6, openRedPacketModal:15, openRedPacketPage:6, openTransferActionModal:15, openTransferFlow:6` (+3) | — |
-| `ui/redpacket-toast.js` (86L) | 红包提醒统一兼容出口：桌面收起态委托悬浮球气泡，面板开启态使用 kit… | `dismissBallNotify:17, dismissRedPacketToast:43, showBallNotify:17, showRedPacketToast:49` | shared:utils/dom |
-| `ui/wallet-view-ui.js` (228L) | 贝币钱包工作区（PC 宽屏双栏 @container 响应式 + 移动… | `openWalletView:56, renderWalletView:78` | shared:utils/dom,contracts/economy-constants,contracts/economy-icons · act:wallet-transfer:126,wallet-redpacket:130,wallet-filter:141(+2) |
+| `core/dialogue-avatar-presets.js` (276L) | 角色与「我（主角）」可视化头像预设… | `buildCharacterAvatarPresets:73, buildManageableDialogueActors:190` | sh:actor-identity(+1) |
+| `core/dialogue-avatar-resolver.js` (391L) | 正文美化发言人头像解析器（五拓扑漂… | `PLAYER_DIALOGUE_KEY:42, ROVER_KEY_FEMALE:42` (+12) | sh:actor-identity(+1) |
+| `core/dialogue-beautify.js` (398L) | 酒馆正文对话 DOM 增强引擎（微… | `attachDialogueMvuListener:286, buildDialogueVideoElement:23` (+7) | sh:events(+2)·ev:DIALOGUE_BEAUTIFY_CHANGED(+1) |
+| `core/dialogue-card-renderer.js` (385L) | 正文美化卡片 DOM 渲染器（3 … | `buildDialogueVideoElement:68, computeUtterancesTextSig:267` (+5) | — |
+| `core/dialogue-dom-nodes.js` (374L) | 正文美化深层 DOM 遍历、DAL… | `EXCLUDED_SLOT_SEL:13, PROTECTED_SEL:20` (+14) | sh:dom |
+| `core/dialogue-media-cache.js` (395L) | 正文美化动态头像视频非阻塞 Ind… | `clearVideoCache:281, deleteDialogueAvatarBlob:323` (+12) | sh:image-validation |
+| `core/dialogue-media-decision.js` (327L) | 正文美化 5 处单一真源头像媒体与… | `ALT1_STATIC_RE:9, ALT2_STATIC_RE:10` (+11) | sh:character-assets |
+| `core/dialogue-parser.js` (276L) | 正文中文对白高容错语法解析与同角色… | `groupConsecutiveDialogues:251, isValidSpeakerName:43` (+1) | — |
+| `core/dialogue-rover-context.js` (299L) | 漂泊者 / 玩家 / NPC漂泊者… | `DEFAULT_ST_PERSONA_AVATAR_RE:18, ROVER_SPEAKER_ALIASES:20` (+5) | sh:actor-identity |
+| `core/dialogue-stream-cache.js` (213L) | 正文美化流式零闪烁活体卡片复用池、… | `CONTENT_CONTAINER_SEL:10, clearAllFloorCardCaches:208` (+11) | sh:dom |
+| `core/economy-wallet.js` (379L) | 贝币原子读写、MVU 只读账本 `… | `applyWalletTransaction:66, emitTerminalMvuUpdated:39` (+8) | sh:economy-constants |
+| `core/mainline-chat-scope.js` (28L) | 正文联动异步工作绑定原生聊天身份，… | `assertMainlineChatScope:21, captureMainlineChatScope:9` (+2) | — |
+| `core/mainline-coordinator.js` (402L) | 正文 ↔ 飞讯联动总协调器（生命周… | `checkAndFireDueCheckpoints:137, deleteCheckpointById:192` (+5) | sh:feixun-mainline |
+| `core/mainline-parser.js` (334L) | 酒馆正文 ↔ 飞讯终端联动标签解析… | `computeMainlineHash:42, decodeXmlEntities:20` (+12) | sh:actor-identity |
+| `core/mainline-sms-cards.js` (310L) | 酒馆正文 <fx_msg> 内联飞… | `initMainlineSmsCardObserver:224, renderAllMainlineSmsCards:187` | sh:dom |
+| `core/mainline-sms-render.js` (245L) | 正文 <fx_msg> / <fx… | `createBountyDonePill:48, createTransferPill:32` (+5) | sh:dom(+2) |
+| `core/mainline-sync-helpers.js` (253L) | 正文联动世界书开关、联系人解锁、自… | `applyMainlineGroups:110, ensureMainlineCharsUnlocked:42` (+2) | — |
+| `core/mainline-sync-store.js` (278L) | 正文联动数据同步层：消息入库、双向… | `applyMainlineGroups:25, backfillMainlineMessages:255` (+5) | — |
+| `core/mainline-time.js` (242L) | 索拉里斯历法分钟换算、正文消息时间… | `formatMinutesToSolaris:15, normalizeSolarisMsgTime:56` (+2) | — |
+| `core/miniapps-store.js` (388L) | 终端小程序配置持久化（酒馆全局变量… | `DEFAULT_DIALOGUE_BEAUTIFY_CFG:20, DIALOGUE_WORLDBOOK_ENTRY_NAME:16` (+19) | sh:actor-identity(+2)·ev:DIALOGUE_BEAUTIFY_CHANGED |
+| `core/miniapps-wiring.js` (210L) | 小程序运行时装配、世界书开关对账、… | `initMiniappsWiring:73, teardownMiniappsWiring:202` | sh:events(+1)·ev:WORLDBOOK_SYNCED(+1) |
+| `core/payment-engine.js` (29L) | 转账与群聊红包引擎统一出口 | `advancePendingRedPackets:21, applyAiTransferActions:6` (+13) | — |
+| `core/redpacket-claim-task.js` (142L) | 群聊红包主队列领取任务调度（可唤醒… | `clearRedPacketTimersForGroup:31, disposePaymentTimers:26` (+6) | sh:economy-constants |
+| `core/redpacket-engine.js` (428L) | 飞讯私聊与群聊统一红包分发（50,… | `activateRedPacketClaimSchedule:43, advancePendingRedPackets:400` (+9) | sh:feixun-log-format(+1) |
+| `core/redpacket-helpers.js` (361L) | 红包校验、日志落盘与回滚辅助、私聊… | `appendRedPacketLogEntry:251, appendRedPacketMvuLine:214` (+14) | sh:feixun-log-format(+1) |
+| `core/redpacket-reaction.js` (193L) | 群聊红包缓慢抢领时间线生成、上下文… | `buildPendingScheduleForRedPacket:40, computeBestLuckyClaim:25` (+6) | sh:economy-constants |
+| `core/time-quote.js` (333L) | 索拉里斯游戏内时间解析/分隔/校验… | `buildFeixunIdentitySuffix:308, buildFeixunUserIdentityBlock:320` (+20) | sh:actor-identity(+1) |
+| `core/transfer-engine.js` (394L) | 飞讯私聊与群聊定向双向转账（玩家转… | `appendPaymentSystemNotice:35, applyAiTransferActions:35` (+5) | sh:feixun-log-format(+1) |
+| `core/transfer-helpers.js` (206L) | 飞讯收付款系统提示、表情清单与 A… | `appendPaymentSystemNotice:23, applyAiTransferActions:57` (+4) | sh:feixun-log-format(+1) |
+| `data/dialogue-avatars-data.js` (311L) | 正文美化角色头像静态字典（动态 M… | `DEFAULT_ACTOR_ACCENT_RGB:309, DEFAULT_PLAYER_ACCENT_RGB:310` (+17) | sh:actor-identity(+1) |
+| `data/dialogue-dynamic-videos.js` (99L) | 正文美化动态头像 MP4 自托管路… | `WUWA_DYNAMIC_VIDEO_SLUG_MAP:9, buildWuwaDynamicVideoUrls:94` | sh:github-assets |
+| `data/miniapps-registry.js` (100L) | 终端「小程序」插件注册表（每个小程… | `MINI_APPS:42, getEnabledMiniAppsCount:89` (+1) | — |
+| `ui/features/dialogue-avatar-cropper.js` (387L) | 头像弹窗内嵌交互式 Canvas … | `buildAvatarModalDialogHtml:61, buildAvatarTileMediaHtml:11` (+4) | sh:dom·act:avm-pick-fav:55(+5) |
+| `ui/features/dialogue-avatar-editor.js` (391L) | 正文美化头像选择器（双模式：终端内… | `closeDialogueAvatarModal:263, isDialogueAvatarModalOpen:260` (+2) | sh:dom(+2)·act:avm-color-input:323(+1) |
+| `ui/features/dialogue-beautify-panel.js` (395L) | 「正文美化」设置面板（复用原生 .… | `cleanupDialoguePanelPage:39, handleDialoguePanelAction:306` (+5) | sh:dom(+1)·act:db-edit-actor:169(+15) |
+| `ui/features/dialogue-thumb-viewport.js` (325L) | 角色头像网格 WYSIWYG 视口… | `captureVideoFramePoster:57, mountActorThumbViewport:117` | — |
+| `ui/features/miniapps-hub.js` (370L) | 终端「小程序」通用容器控制器：纯插… | `cleanupMiniappsView:43, getMiniappsHeaderTitle:64` (+6) | sh:dom·act:ma-open-app:104(+3) |
+| `ui/mainline-settings-ui.js` (121L) | 飞讯设置内「正文联动」分组渲染与独… | `bindMainlineSettingsEvents:69, fillMainlineSettingsUI:51` (+2) | sh:dom |
+| `ui/payment-form-core.js` (304L) | 共享转账与发红包表单核心（PC 紧… | `bindDigitsOnly:32, formatThousandsDigits:24` (+2) | sh:dom(+2)·act:pay-target-change:102(+3) |
+| `ui/payment-icons.js` (75L) | 微信风精绘矢量 SVG 图标库（红… | `COMPOSER_REDPACKET_SVG:47, COMPOSER_TRANSFER_SVG:40` (+5) | — |
+| `ui/payment-modals-ui.js` (251L) | 转账收退弹窗（含群聊三态权限矩阵）… | `openRedPacketDetailView:169, openRedPacketModal:107` (+1) | sh:dom(+2)·act:refund:73(+7) |
+| `ui/payment-pages-ui.js` (265L) | 指纹验证、统一转账与发红包入口（P… | `disposePaymentViewStores:26, ensurePaymentOverlayView:49` (+7) | sh:dom(+1) |
+| `ui/payment-ui.js` (25L) | 飞讯转账、红包、指纹验证与贝币钱包… | `isPcWideModalMode:6, openFingerprintVerifyModal:6` (+9) | — |
+| `ui/redpacket-toast.js` (86L) | 红包提醒统一兼容出口：桌面收起态委… | `dismissBallNotify:17, dismissRedPacketToast:43` (+2) | sh:dom |
+| `ui/wallet-view-ui.js` (228L) | 贝币钱包工作区（PC 宽屏双栏 @… | `openWalletView:56, renderWalletView:78` | sh:dom(+2)·act:wallet-transfer:126(+4) |
 <!-- AUTO-GEN:END -->

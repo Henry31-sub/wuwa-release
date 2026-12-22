@@ -21,6 +21,7 @@ export const WUWA_EVENTS = Object.freeze({
   TERMINAL_RETURN: 'wuwa:terminal-return',
   V1_MIGRATED: 'wuwa:v1-migrated',
   WB_TEMP_SUMMARIES_CHANGED: 'wuwa:wb-temp-summaries-changed',
+  DIALOGUE_BEAUTIFY_CHANGED: 'wuwa:dialogue-beautify-changed',
 });
 
 /**

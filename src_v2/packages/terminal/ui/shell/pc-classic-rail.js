@@ -30,6 +30,7 @@ export function resolveActiveRailKey(state = uiState, panel = getHostDoc()?.getE
     if (state.activeDiscoverSubView === 'forum') return 'forum';
     if (state.activeDiscoverSubView === 'bounty') return 'bounty';
     if (state.activeDiscoverSubView === 'oracle') return 'oracle';
+    if (state.activeDiscoverSubView === 'miniapps') return 'miniapps';
     return 'moments';
   }
   if (state.activeRootTab === 'cg') return 'cg';
@@ -126,9 +127,10 @@ export function bindPcClassicRail(disposables, panel, { switchRootTab, openOverl
       (action === 'forum' && atDiscoverRoot && curRoute === 'discover:forum' && !uiState.activeOverlayView) ||
       (action === 'bounty' && atDiscoverRoot && curRoute === 'discover:bounty' && !uiState.activeOverlayView) ||
       (action === 'oracle' && atDiscoverRoot && curRoute === 'discover:oracle' && !uiState.activeOverlayView) ||
+      (action === 'miniapps' && atDiscoverRoot && curRoute === 'discover:miniapps' && !uiState.activeOverlayView && !panel.querySelector?.('#fx-view-miniapps.fx-ma-in-detail')) ||
       (action === 'me' && atRoot && curRoute === 'me:main' && !uiState.activeOverlayView);
     if (isSameRailTarget) return;
-    if (['feixun', 'cg', 'me', 'moments', 'forum', 'radio', 'bounty', 'oracle'].includes(action)) {
+    if (['feixun', 'cg', 'me', 'moments', 'forum', 'radio', 'bounty', 'oracle', 'miniapps'].includes(action)) {
       uiState.pendingRailSwitch = true;
     }
     if (action === 'feixun') return switchRootTab?.('feixun', { root: true });
@@ -147,6 +149,9 @@ export function bindPcClassicRail(disposables, panel, { switchRootTab, openOverl
     if (action === 'oracle') {
       uiHooks.ensureRouteMounted?.('discover:oracle');
       return navigateTo('discover:oracle', { root: true });
+    }
+    if (action === 'miniapps') {
+      return uiHooks.openMiniappsSubView?.({ root: true });
     }
     if (action === 'plot') {
       return dispatchTerminalHandoff('plot', btn, { returnTab: uiState.activeRootTab || 'feixun' });

@@ -213,7 +213,7 @@ test('Region 相册堆叠折叠、v3.3 向下展开 7 幕及 9 伴星/5 支线�
   const activeInfo = makeActiveInfo('1.3', 3, { isPostScript: true });
   const compList = getCompanionStatusList('1.3', LOCAL_COMPANION_MAP, { 吟霖: true });
   const { groups } = buildVersionGroups(rows, compList, activeInfo, null);
-  assert.equal(groups.length, 20);
+  assert.equal(groups.length, 21);
   const g33 = groups.find((g) => g.version === '3.3');
   assert.equal(g33.acts.length, 7);
   assert.equal(g33.forks.length, 0);
@@ -258,7 +258,7 @@ test('简洁模式三视图分化、0 张 img 零头图与多幕支线卷宗精�
   assertNoNestedButtons(root);
   assert.equal(scene.dataset.displayMode, 'minimal');
   assert.ok(root.querySelector('.minimal-stage.is-minimal-atlas'));
-  assert.equal(root.querySelectorAll('.min-atlas-card[data-action="select-region"]').length, 4);
+  assert.equal(root.querySelectorAll('.min-atlas-card[data-action="select-region"]').length, 5);
   assert.equal(root.querySelectorAll('.minimal-stage img').length, 0);
   assert.doesNotMatch(root.querySelector('.minimal-stage').textContent, /\b(?:null|undefined)\b/);
   renderMapStage({ shadowRoot: root, hostWin, view: 'atlas', regionId: 'jin', rows: [], companionList: compList, activeMainRow: null, focusKey: '', roverVariant: 'm', isReducedMotion: () => true, isStale: () => false, stageDisposables: disposables, displayMode: 'minimal', expandedVersions: new Set(), minimalRegionFilter: 'all', statData: {}, activeInfo: null, depth: 0 });

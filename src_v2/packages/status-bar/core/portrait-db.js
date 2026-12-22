@@ -6,7 +6,7 @@
 import { getHostWindow } from '../../../shared/bridge/host.js';
 import { buildAssetFallbackChain } from '../../../shared/utils/cdn-image.js';
 import { validatePortraitImage } from './portrait-image-validation.js';
-import { PORTRAIT_MAP, OFFICIAL_ALT_PORTRAITS } from '../data/portraits.js';
+import { PORTRAIT_MAP, OFFICIAL_ALT_PORTRAITS, ROVER_GENDER_PORTRAITS } from '../data/portraits.js';
 import {
   deleteCustomPortraitWithDb,
   getCustomPortraitArrayWithDb,
@@ -25,9 +25,21 @@ const inFlightFetches = new Map();
 const activeControllers = new Set();
 let cachingEpoch = 0;
 
-const getOfficialPortraitUrls = () => [
-  ...new Set([...Object.values(PORTRAIT_MAP), ...Object.values(OFFICIAL_ALT_PORTRAITS)]),
-];
+const getOfficialPortraitUrls = () => {
+  const nonRoverUrls = Object.entries(PORTRAIT_MAP)
+    .filter(([key]) => key !== '漂泊者')
+    .map(([, url]) => url);
+  return [
+    ...new Set(
+      [
+        ...nonRoverUrls,
+        ROVER_GENDER_PORTRAITS.m,
+        ROVER_GENDER_PORTRAITS.f,
+        ...Object.values(OFFICIAL_ALT_PORTRAITS),
+      ].filter(Boolean)
+    ),
+  ];
+};
 
 const isBlobLike = (val) =>
   Boolean(val && typeof val === 'object' && typeof val.size === 'number' && typeof val.slice === 'function');
@@ -76,7 +88,7 @@ export function closePortraitDB() {
   inFlightFetches.clear();
 }
 
-/** 立即中止全部进行中的立绘缓存抓取与 47 张批量下载循环（供 `teardown()` 调用） */
+/** 立即中止全部进行中的立绘缓存抓取与官方立绘批量下载循环（供 `teardown()` 调用） */
 export function abortAllPortraitCaching() {
   cachingEpoch += 1;
   for (const ctrl of [...activeControllers]) {
@@ -209,18 +221,19 @@ export async function clearPortraitCache() {
   } catch { /* ignore */ }
 }
 
-/** 统计已缓存的官方立绘数量（排除 `custom_*` 自定义立绘键） */
+/** 统计已缓存的当前官方立绘数量（仅计入官方立绘全集，排除自定义与旧版冗余键） */
 export async function countCachedPortraits() {
   try {
     const db = await ensurePortraitDb();
     if (!db) return 0;
+    const officialSet = new Set(getOfficialPortraitUrls());
     return await new Promise((resolve) => {
       const store = db.transaction([PORTRAIT_STORE], 'readonly').objectStore(PORTRAIT_STORE);
       if (typeof store.getAllKeys === 'function') {
         const req = store.getAllKeys();
         req.addEventListener('success', () => {
           const keys = Array.isArray(req.result) ? req.result : [];
-          resolve(keys.filter((k) => typeof k === 'string' && !k.startsWith('custom_')).length);
+          resolve(keys.filter((k) => typeof k === 'string' && officialSet.has(k)).length);
         });
         req.addEventListener('error', () => resolve(0));
         return;
@@ -230,7 +243,7 @@ export async function countCachedPortraits() {
       req.addEventListener('success', (e) => {
         const cursor = /** @type {IDBRequest<IDBCursor | null>} */ (e.target).result;
         if (cursor) {
-          if (typeof cursor.key === 'string' && !cursor.key.startsWith('custom_')) count++;
+          if (typeof cursor.key === 'string' && officialSet.has(cursor.key)) count++;
           cursor.continue();
         } else resolve(count);
       });

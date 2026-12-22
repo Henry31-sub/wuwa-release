@@ -217,17 +217,19 @@ export function syncDesktopChat(panel, desktop) {
       }
     }
   }
+  const prevKey = pages.dataset.chat || '';
   const key = chat ? uiState.currentChatChar : '';
-  if (key && pages.dataset.chat !== key) {
+  const chatChanged = Boolean(key && prevKey !== key);
+  if (chatChanged) {
     syncPaymentTile(pages, key);
-    uiHooks.buildContactList?.();
+    if (!uiHooks.syncContactSelection?.(key, prevKey)) uiHooks.buildContactList?.();
   }
-  if ((changed && split) || (key && pages.dataset.chat !== key)) {
+  if (changed && split) {
     fxPreloadImages();
     uiHooks.applyLiveAvatarSrc?.();
   }
   pages.dataset.chat = key || '';
   syncPcInfoDrawer(panel, splitAllowed);
-  syncPcComposerResize(panel, splitAllowed);
+  if (changed || !splitAllowed) syncPcComposerResize(panel, splitAllowed);
   return changed;
 }

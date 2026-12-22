@@ -25,6 +25,7 @@ const BADGE_SELECTORS = {
   oracle: '#fx-app-oracle-dot',
 };
 let home;
+const resolvedIconUrls = new Map();
 
 export function isIosHomeMode(panel) {
   if (!panel || panel.classList?.contains('fx-classic')) return false;
@@ -54,27 +55,45 @@ export function resolveDevIosIconUrl(relKey, fullPath = `TerminalIcons/${relKey}
   return devIcons[relKey] || devIcons[fullPath] || '';
 }
 
+function bindIconImgEvents(img) {
+  if (img._iosImgBound) return;
+  img._iosImgBound = true;
+  img.addEventListener('error', () => { img.dataset.failed = '1'; img.hidden = true; });
+  img.addEventListener('load', () => { delete img.dataset.failed; img.hidden = false; });
+}
+
 function iconImage(img, id, theme, gender) {
   const file = id === 'me' ? `09_me_${gender}` : IOS_APPS[id][0];
   const relKey = `ios/${theme}/${file}.svg`;
   const path = `TerminalIcons/${relKey}`;
-  if (img.dataset.path === path) return;
-  if (!img.dataset.path) {
-    img.hidden = true;
-    img.addEventListener('error', () => { img.hidden = true; });
-    img.addEventListener('load', () => { img.hidden = false; });
-  }
+  const curSrc = img.getAttribute?.('src') || img.src || '';
+  if (img.dataset.path === path && (img.dataset.failed === '1' || (!img.hidden && curSrc))) return;
+  bindIconImgEvents(img);
+  delete img.dataset.failed;
   img.dataset.path = path;
   img.alt = '';
   img.draggable = false;
-  const devUrl = resolveDevIosIconUrl(relKey, path);
-  if (devUrl) img.src = devUrl;
-  else if (img.ownerDocument.location?.protocol === 'file:') img.src = '../' + path;
-  else loadReliableBgUrl(path).then(url => {
+  const syncUrl = resolveDevIosIconUrl(relKey, path)
+    || (img.ownerDocument.location?.protocol === 'file:' ? '../' + path : '')
+    || resolvedIconUrls.get(path)
+    || '';
+  if (syncUrl) {
+    if (curSrc !== syncUrl) img.src = syncUrl;
+    img.hidden = false;
+    return;
+  }
+  if (!curSrc || img.hidden) img.hidden = true;
+  loadReliableBgUrl(path).then(url => {
+    if (url) resolvedIconUrls.set(path, url);
     if (img.dataset.path !== path) return;
-    if (url) img.src = url;
-    else img.hidden = true;
-  }).catch(() => { if (img.dataset.path === path) img.hidden = true; });
+    if (url) {
+      img.src = url;
+      if (img.complete && img.naturalWidth > 0) img.hidden = false;
+    } else {
+      img.dataset.failed = '1';
+      img.hidden = true;
+    }
+  }).catch(() => { if (img.dataset.path === path) { img.dataset.failed = '1'; img.hidden = true; } });
 }
 
 function makeTile(doc, id, zone) {
@@ -178,11 +197,17 @@ export function bindIosHome(store, panel, switchTab, openApp, editWorld, close, 
     if (preview && current()) {
       const stamp = [theme, gender, ...layout.grid, '/', ...layout.dock].join(',');
       if (preview.dataset.ios !== stamp || preview.dataset.style !== 'ios') {
+        const existing = new Map([...preview.querySelectorAll('img')].filter(n => n.dataset?.id).map(n => [n.dataset.id, n]));
         preview.dataset.style = 'ios';
         preview.dataset.ios = stamp;
         preview.replaceChildren(...[layout.grid, layout.dock].map(ids => {
           const row = doc.createElement('div');
-          for (const id of ids) { const img = doc.createElement('img'); iconImage(img, id, theme, gender); row.append(img); }
+          for (const id of ids) {
+            let img = existing.get(id);
+            if (!img) { img = doc.createElement('img'); img.dataset.id = id; }
+            iconImage(img, id, theme, gender);
+            row.append(img);
+          }
           return row;
         }));
       }
@@ -225,6 +250,7 @@ export function bindIosHome(store, panel, switchTab, openApp, editWorld, close, 
     clearTimeout(timer);
     if (cc?.isOpen?.()) cc.syncRadio();
     if (!active()) return false;
+    if (root?.classList?.contains('is-dragging')) return true;
     if (paintPlayer(root) && panel.style.display !== 'none') timer = setTimeout(player, 1000);
     return true;
   }
@@ -237,8 +263,8 @@ export function bindIosHome(store, panel, switchTab, openApp, editWorld, close, 
       if (find('.fx-ios-pager')) pages = createHomePages(root, store, makeTile, persistLayout);
       if (pages) cancel = bindIosGestures(store, root, {
         edit, page, inLibrary: pages.library, state: pages.state,
-        begin: pages.begin, canTurn: pages.canTurn,
-        preview: pages.preview, finish: pages.finish, turn: pages.go,
+        begin: pages.begin, canTurn: pages.canTurn, pagerRect: pages.pagerRect,
+        preview: pages.preview, finish: pages.finish, turn: pages.go, onDragEnd: player,
       });
       const badgeHost = panel.querySelector('.fx-ios-badge-bridge, .fx-app-home');
       if (badgeHost && win?.MutationObserver) {

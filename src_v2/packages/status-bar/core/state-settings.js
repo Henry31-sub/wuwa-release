@@ -17,7 +17,7 @@ export const state = {
   targetMessageId: -1,
   isFloorDeferred: false,
   isFloatHudOpen: false,
-  tabRendered: { 'page-user': false, 'page-story': false, 'page-chars': false, 'page-opt': false, 'page-settings': false },
+  tabRendered: { 'page-user': false, 'page-story': false, 'page-records': false, 'page-chars': false, 'page-opt': false, 'page-settings': false },
 
   // 设置面板持久化字段（共 15 项）
   optTagOpen: '<selection>',
@@ -43,6 +43,8 @@ const SAVE_DEBOUNCE_MS = 250;
 
 /** @type {null | ((forcedData?: Record<string, any> | null) => void)} */
 let rerenderHook = null;
+/** @type {null | (() => void)} */
+let minimalChangeHook = null;
 /** @type {ReturnType<typeof setTimeout> | null} */
 let saveSettingsTimer = null;
 let settingsDirty = false;
@@ -52,6 +54,10 @@ let profileRevision = 0;
 
 export function registerRerenderHook(fn) {
   rerenderHook = typeof fn === 'function' ? fn : null;
+}
+
+export function registerMinimalChangeHook(fn) {
+  minimalChangeHook = typeof fn === 'function' ? fn : null;
 }
 
 export function triggerRerender(forcedData = null) {
@@ -68,7 +74,7 @@ export function getProfileRevision() {
 }
 
 export function markAllTabsDirty() {
-  state.tabRendered = { 'page-user': false, 'page-story': false, 'page-chars': false, 'page-opt': false, 'page-settings': false };
+  state.tabRendered = { 'page-user': false, 'page-story': false, 'page-records': false, 'page-chars': false, 'page-opt': false, 'page-settings': false };
 }
 
 /**
@@ -215,6 +221,7 @@ export function applyActionUiNav() {
 export function applyMinimal() {
   const sbRoot = getSbRoot();
   if (sbRoot) sbRoot.classList.toggle('mvu-minimal-active', Boolean(state.minimalMode));
+  minimalChangeHook?.();
 }
 
 export function applyViewportHeight() {

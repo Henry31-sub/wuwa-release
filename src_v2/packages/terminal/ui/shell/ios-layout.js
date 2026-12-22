@@ -18,6 +18,8 @@ export const IOS_APPS = {
   api: ['11_api', '独立 API'],
   plot: ['12_plot_trail', '漂泊行迹'],
   book: ['13_worldbook', '世界书'],
+  miniapps: ['14_miniapps', '小程序'],
+  'dialogue-beautify': ['15_dialogue_beautify', '正文美化'],
 };
 
 export const DEFAULT_DIM_OPACITY = 65;
@@ -25,13 +27,15 @@ export function normalizeDimOpacity(value) {
   return Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value))) : DEFAULT_DIM_OPACITY;
 }
 
-export const IOS_LAYOUT_SCHEMA = 3;
+export const IOS_LAYOUT_SCHEMA = 5;
 export const WIDGETS = { world: '时间与天气', player: '音乐播放' };
 const DEFAULT_DOCK = ['feixun', 'cg', 'me', 'settings'];
-const DEFAULT_GRID = ['moments', 'forum', 'bounty', 'oracle', 'wallet', 'plot', 'book'];
+const DEFAULT_GRID = ['moments', 'forum', 'bounty', 'oracle', 'wallet', 'miniapps'];
 const LEGACY_DEFAULTS = [
   { dock: ['feixun', 'moments', 'forum', 'plot'], grid: ['book', 'cg', 'bounty', 'oracle', 'wallet', 'settings'] },
   { dock: ['feixun', 'plot', 'cg', 'settings'], grid: ['moments', 'forum', 'bounty', 'oracle', 'radio', 'wallet', 'book', 'me'] },
+  { dock: ['feixun', 'cg', 'me', 'settings'], grid: ['moments', 'forum', 'bounty', 'oracle', 'wallet', 'plot', 'book'] },
+  { dock: ['feixun', 'cg', 'me', 'settings'], grid: ['moments', 'forum', 'bounty', 'oracle', 'wallet', 'plot', 'book', 'miniapps'] },
 ];
 
 const sameList = (a, b) => Array.isArray(a) && a.length === b.length && a.every((v, i) => v === b[i]);
@@ -53,9 +57,11 @@ export function iosLayout(raw) {
     ? [...new Set(raw.widgets.filter(id => typeof id === 'string' && Object.hasOwn(WIDGETS, id)))]
     : (raw?.reverse ? ['player', 'world'] : ['world', 'player']);
   const cells = {};
-  for (const id of [...widgets, ...grid]) {
-    const cell = raw?.cells?.[id];
-    if (Number.isInteger(cell) && cell >= 0 && cell < 120) cells[id] = cell;
+  if (!useDefault) {
+    for (const id of [...widgets, ...grid]) {
+      const cell = raw?.cells?.[id];
+      if (Number.isInteger(cell) && cell >= 0 && cell < 120) cells[id] = cell;
+    }
   }
   return {
     widgets, cells,

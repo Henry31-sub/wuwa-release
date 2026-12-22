@@ -1,0 +1,196 @@
+/* ===== 风格 3：鸣潮轻前端（bubble · Regex #29 正圆双光环 + 淡彩气泡，左对齐无玩家翻转） ===== */
+.wuwa-dlg-card[data-style="bubble"] {
+  --role: rgb(var(--wuwa-c-rgb));
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 14px;
+  width: min(100%, 760px);
+  margin: 18px 0;
+  color: #eef2f8;
+  font-family: inherit;
+}
+.wuwa-dlg-card[data-style="bubble"][data-wuwa-dlg-theme="light"] {
+  color: #2f3542;
+}
+
+/* 76×76 正圆 + 3px 角色色渐变环 + 双层光晕（方案 2A 锁定正圆，无底渐隐） */
+.wuwa-dlg-card[data-style="bubble"] .wuwa-dlg-avatar-btn {
+  position: relative;
+  flex: 0 0 76px;
+  width: 76px;
+  height: 76px;
+  margin: 0;
+  padding: 0;
+}
+.wuwa-dlg-card[data-style="bubble"] .wuwa-dlg-avatar-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 3px solid transparent;
+  overflow: hidden;
+  border-radius: 50%;
+  background:
+    linear-gradient(#161b26, #161b26) padding-box,
+    linear-gradient(145deg, var(--role), color-mix(in srgb, var(--role) 32%, #2a3242)) border-box;
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--role) 16%, transparent),
+    0 7px 20px rgba(0, 0, 0, 0.36);
+}
+.wuwa-dlg-card[data-style="bubble"][data-wuwa-dlg-theme="light"] .wuwa-dlg-avatar-frame {
+  background:
+    linear-gradient(#f5f7fb, #f5f7fb) padding-box,
+    linear-gradient(145deg, var(--role), color-mix(in srgb, var(--role) 32%, #fff)) border-box;
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--role) 14%, transparent),
+    0 7px 20px color-mix(in srgb, var(--role) 27%, transparent);
+}
+.wuwa-dlg-card[data-style="bubble"] .wuwa-dlg-monogram,
+.wuwa-dlg-card[data-style="bubble"] .wuwa-dlg-avatar-video,
+.wuwa-dlg-card[data-style="bubble"] .wuwa-dlg-avatar-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--wuwa-dlg-focal-x, 50%) var(--wuwa-dlg-focal-y, 12%);
+  border-radius: 0;
+  background: transparent;
+}
+.wuwa-dlg-card[data-style="bubble"][data-avatar-ratio="portrait"] .wuwa-dlg-avatar-btn { flex: 0 0 76px; width: 76px; height: 102px; }
+.wuwa-dlg-card[data-style="bubble"][data-avatar-ratio="portrait"] .wuwa-dlg-avatar-frame { border-radius: 14px; }
+.wuwa-dlg-card[data-style="bubble"][data-cutout-box="1"] .wuwa-dlg-avatar-frame {
+  background:
+    radial-gradient(circle at 50% 25%, color-mix(in srgb, var(--role) 20%, #222938), #161b26 88%) padding-box,
+    linear-gradient(145deg, var(--role), color-mix(in srgb, var(--role) 32%, #2a3242)) border-box;
+}
+.wuwa-dlg-card[data-style="bubble"][data-wuwa-dlg-theme="light"][data-cutout-box="1"] .wuwa-dlg-avatar-frame {
+  background:
+    radial-gradient(circle at 50% 25%, color-mix(in srgb, var(--role) 15%, #ffffff), #edf1f7 88%) padding-box,
+    linear-gradient(145deg, var(--role), color-mix(in srgb, var(--role) 32%, #fff)) border-box;
+}
+.wuwa-dlg-card[data-style="bubble"] .wuwa-dlg-monogram {
+  padding: 0 5px;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: color-mix(in srgb, var(--role) 84%, #eef2f8);
+  background: color-mix(in srgb, var(--role) 16%, #1c2230);
+}
+.wuwa-dlg-card[data-style="bubble"][data-wuwa-dlg-theme="light"] .wuwa-dlg-monogram {
+  color: color-mix(in srgb, var(--role) 80%, #273142);
+  background: color-mix(in srgb, var(--role) 12%, #fff);
+}
+
+/* 角色名栏（全员左排，严禁 is-player 右对齐） */
+.wuwa-dlg-card[data-style="bubble"] .wuwa-dlg-col { flex: 1; min-width: 0; }
+.wuwa-dlg-card[data-style="bubble"] .wuwa-dlg-crest {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 24px;
+  margin: 0 0 7px 5px;
+}
+.wuwa-dlg-card[data-style="bubble"] .wuwa-dlg-name {
+  font-family: inherit;
+  font-size: calc(15px * var(--wuwa-dlg-scale, 1));
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  color: color-mix(in srgb, var(--role) 84%, #eef2f8);
+}
+.wuwa-dlg-card[data-style="bubble"][data-wuwa-dlg-theme="light"] .wuwa-dlg-name {
+  color: color-mix(in srgb, var(--role) 82%, #273142);
+}
+
+/* 旧楼层前置表情胶囊（无前置动作时不渲染） */
+.wuwa-dlg-card[data-style="bubble"] .wuwa-dlg-crest-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 21px;
+  padding: 2px 9px;
+  border: 1px solid color-mix(in srgb, var(--role) 42%, #2e3748);
+  border-radius: 999px;
+  color: color-mix(in srgb, var(--role) 86%, #eef2f8);
+  background: color-mix(in srgb, var(--role) 15%, #1c2230);
+  font-size: calc(12px * var(--wuwa-dlg-scale, 1));
+  line-height: 1.4;
+}
+.wuwa-dlg-card[data-style="bubble"][data-wuwa-dlg-theme="light"] .wuwa-dlg-crest-pill {
+  border-color: color-mix(in srgb, var(--role) 55%, #fff);
+  color: color-mix(in srgb, var(--role) 82%, #273142);
+  background: color-mix(in srgb, var(--role) 13%, #fff);
+}
+
+/* 4px 18px 18px 18px 气泡（无描边断缝）+ hover 上浮光晕 */
+.wuwa-dlg-card[data-style="bubble"] .wuwa-dlg-curtain {
+  --b-tip: color-mix(in srgb, var(--role) 15%, #1c2230);
+  position: relative;
+  display: block;
+  padding: 13px 16px;
+  border: 1px solid color-mix(in srgb, var(--role) 36%, #2b3444);
+  border-radius: 4px 18px 18px 18px;
+  background: linear-gradient(135deg, var(--b-tip), rgba(24, 30, 42, 0.94) 60%);
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.26);
+  color: #eef2f8;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+.wuwa-dlg-card[data-style="bubble"][data-wuwa-dlg-theme="light"] .wuwa-dlg-curtain {
+  --b-tip: color-mix(in srgb, var(--role) 14%, #fff);
+  border-color: color-mix(in srgb, var(--role) 52%, #fff);
+  background: linear-gradient(135deg, var(--b-tip), rgba(255, 255, 255, 0.96) 60%);
+  box-shadow: 0 5px 18px rgba(35, 42, 55, 0.06);
+  color: #2f3542;
+}
+@media (hover: hover) {
+  .wuwa-dlg-card[data-style="bubble"] .wuwa-dlg-curtain:hover {
+    border-color: var(--role);
+    box-shadow: 0 7px 22px color-mix(in srgb, var(--role) 25%, transparent);
+    transform: translateY(-1px);
+  }
+}
+.wuwa-dlg-card[data-style="bubble"] .wuwa-dlg-speech {
+  margin: 0;
+  padding: 0;
+  font-family: inherit;
+  font-weight: 400;
+  font-size: calc(15px * var(--wuwa-dlg-scale, 1));
+  line-height: 1.8;
+  letter-spacing: 0;
+  text-align: left;
+  text-indent: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.wuwa-dlg-card[data-style="bubble"] .wuwa-dlg-act {
+  font-family: inherit;
+  font-size: calc(13px * var(--wuwa-dlg-scale, 1));
+  line-height: 1.65;
+  text-align: left;
+  opacity: 0.78;
+}
+.wuwa-dlg-card[data-style="bubble"][data-wuwa-dlg-theme="light"] .wuwa-dlg-utt + .wuwa-dlg-utt {
+  border-top-color: color-mix(in srgb, var(--role) 24%, rgba(15, 23, 42, 0.08));
+}
+
+/* 响应式：<=600px（58×58 正圆，逐字对齐 Regex #29 L100） */
+@media (max-width: 600px) {
+  .wuwa-dlg-card[data-style="bubble"] { gap: 10px; margin: 14px 0; }
+  .wuwa-dlg-card[data-style="bubble"] .wuwa-dlg-avatar-btn { flex-basis: 58px; width: 58px; height: 58px; }
+  .wuwa-dlg-card[data-style="bubble"][data-avatar-ratio="portrait"] .wuwa-dlg-avatar-btn { flex-basis: 58px; width: 58px; height: 78px; }
+  .wuwa-dlg-card[data-style="bubble"][data-avatar-ratio="portrait"] .wuwa-dlg-avatar-frame { border-radius: 11px; }
+  .wuwa-dlg-card[data-style="bubble"] .wuwa-dlg-curtain { padding: 11px 13px; }
+  .wuwa-dlg-card[data-style="bubble"] .wuwa-dlg-speech { font-size: calc(14px * var(--wuwa-dlg-scale, 1)); }
+}
+
+@container (max-width: 520px) {
+  .fx-ma-preview-stage .wuwa-dlg-card[data-style="bubble"] { gap: 10px; }
+  .fx-ma-preview-stage .wuwa-dlg-card[data-style="bubble"] .wuwa-dlg-avatar-btn { flex-basis: 58px; width: 58px; height: 58px; }
+  .fx-ma-preview-stage .wuwa-dlg-card[data-style="bubble"][data-avatar-ratio="portrait"] .wuwa-dlg-avatar-btn { flex-basis: 58px; width: 58px; height: 78px; }
+  .fx-ma-preview-stage .wuwa-dlg-card[data-style="bubble"][data-avatar-ratio="portrait"] .wuwa-dlg-avatar-frame { border-radius: 11px; }
+  .fx-ma-preview-stage .wuwa-dlg-card[data-style="bubble"] .wuwa-dlg-curtain { padding: 11px 13px; }
+  .fx-ma-preview-stage .wuwa-dlg-card[data-style="bubble"] .wuwa-dlg-speech { font-size: calc(14px * var(--wuwa-dlg-scale, 1)); }
+}

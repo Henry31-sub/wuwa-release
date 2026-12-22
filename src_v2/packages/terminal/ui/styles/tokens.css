@@ -120,6 +120,22 @@
   --fx-toast-text: #f8fafc;
   --fx-toast-border: rgba(255, 255, 255, 0.12);
   --fx-toast-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
+  /* 先约电台动态专辑色板（空态默认索拉里斯清蓝灰；JS 仅更新底层色值，表面解析由纯 CSS 完成） */
+  --radio-accent-dark: #96bdff;
+  --radio-accent-dark-rgb: 150, 189, 255;
+  --radio-accent-dark-hi: #c2d1ff;
+  --radio-accent-light: #1c53b1;
+  --radio-accent-light-rgb: 28, 83, 177;
+  --radio-accent-light-hi: #5067c5;
+  --radio-accent-tint-rgb: 76, 116, 183;
+  --radio-accent-on-solid-dark: #14161c;
+  --radio-accent-on-solid-light: #ffffff;
+  --radio-accent: var(--radio-accent-light);
+  --radio-accent-rgb: var(--radio-accent-light-rgb);
+  --radio-accent-hi: var(--radio-accent-light-hi);
+  --radio-accent-on-solid: var(--radio-accent-on-solid-light);
+  --album-accent: #4c74b7;
+  --album-accent-rgb: 76, 116, 183;
 }
 
 #fx-main-panel[data-theme="dark"] {
@@ -164,6 +180,10 @@
   --fx-toast-text: #f1f5f9;
   --fx-toast-border: rgba(255, 255, 255, 0.14);
   --fx-toast-shadow: 0 6px 24px rgba(0, 0, 0, 0.48);
+  --radio-accent: var(--radio-accent-dark);
+  --radio-accent-rgb: var(--radio-accent-dark-rgb);
+  --radio-accent-hi: var(--radio-accent-dark-hi);
+  --radio-accent-on-solid: var(--radio-accent-on-solid-dark);
 }
 
 /* 中西文混排只调整排版间距，保留消息与输入的原始文本。 */

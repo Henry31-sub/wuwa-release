@@ -9,6 +9,7 @@ import { setDesktopHome, setPhoneHome, usesClassicHome } from './mobile-home.js'
 import { syncDesktopChat } from './desktop-chat.js';
 import { fxBallViewport } from './panel-geometry.js';
 import { bindMorphGuard, cancelPanelMorph, isPanelMorphing, morphPanelGeometry, shouldMorphPanelRoute } from './pc-window-morph.js';
+import { computePcWideIslandAnchor } from './pc-island-anchor.js';
 import {
   applyPcCompanionSheldDock, beginPcBackdropScrimExit, bindPcCompanionControls, bindTerminalReturnHandoff,
   clearPcCompanionSheldDock, getNextPcWindowMode, getPcCompanionMode, isPcCompactMode, isPcCompanionActive,
@@ -28,7 +29,7 @@ export { getNavStackFlags, shouldShowHeaderBack };
 
 const PC_PEER_ROUTES = new Set([
   'mobile:home', 'mobile:settings', 'feixun:list', 'cg:main',
-  'discover:main', 'discover:moments', 'discover:forum', 'discover:bounty', 'discover:oracle',
+  'discover:main', 'discover:moments', 'discover:forum', 'discover:bounty', 'discover:oracle', 'discover:miniapps',
   'me:main', 'radio:main',
 ]);
 
@@ -135,26 +136,9 @@ export function syncPcCompactBar(panel, compact, { mobileClose = false } = {}) {
   return false;
 }
 
-/** 同步 PC 宽屏灵动岛左侧锚点（紧贴 #fx-pc-win-profile 右侧 +8px，并严格避让居中标题与右边界） */
-export function syncPcWideIslandAnchor(panel = getHostDoc()?.getElementById?.('fx-main-panel')) {
-  if (!panel?.style || isPanelMorphing(panel)) return 0;
-  if (!panel.classList?.contains?.('fx-pc-wide')) { panel.style.removeProperty?.('--fx-island-left'); return 0; }
-  const classic = panel.classList.contains('fx-pc-classic');
-  const [minLeft, fallback] = [classic ? 72 : 12, classic ? 168 : 136];
-  const pRect = panel.getBoundingClientRect?.();
-  const pProf = panel.querySelector?.('#fx-pc-win-profile')?.getBoundingClientRect?.();
-  const aRect = pProf && pProf.width > 0 ? pProf : panel.querySelector?.('#fx-pc-win-left')?.getBoundingClientRect?.();
-  if (!pRect || !aRect || pRect.width <= 0 || aRect.width <= 0) { panel.style.setProperty('--fx-island-left', `${fallback}px`); return fallback; }
-  let left = Math.round(aRect.right - pRect.left + 8);
-  const cRect = panel.querySelector?.('#fx-pc-titlebar .fx-header-center')?.getBoundingClientRect?.();
-  if (cRect && cRect.width > 0) {
-    const maxBeforeTitle = Math.floor(cRect.left - pRect.left - 92 - 10);
-    if (maxBeforeTitle >= minLeft) left = Math.min(left, maxBeforeTitle);
-  }
-  const expW = Math.min(340, Math.max(240, Math.round(pRect.width - 20)));
-  left = Math.max(minLeft, Math.min(left, Math.max(minLeft, Math.floor(pRect.width - expW - 12))));
-  panel.style.setProperty('--fx-island-left', `${left}px`);
-  return left;
+/** 同步 PC 宽屏灵动岛左侧锚点（委托 pc-island-anchor.js 计算） */
+export function syncPcWideIslandAnchor(panel = getHostDoc()?.getElementById?.('fx-main-panel'), opts = {}) {
+  return computePcWideIslandAnchor(panel, opts);
 }
 
 /** 判断当前设备/面板是否启用经典桌面 */
@@ -198,7 +182,8 @@ export function runPanelRouteMorph(panel, mutateFn, opts = {}) {
   const settle = () => { syncPanelHeaderHeight(); syncPcWideIslandAnchor(panel); syncPcUnifiedRightActions(panel); };
   const started = morphPanelGeometry(panel, mutateFn, {
     contracting: Boolean(!opts.prevHome && opts.home), anchorLeft: Boolean(opts.prevHome && !opts.home),
-    hasCustomPos: Boolean(uiState.panelCustomPos), vp: fxBallViewport(), contentFade: Boolean(opts.viewChanged && !opts.home), onFinish: settle,
+    hasCustomPos: Boolean(uiState.panelCustomPos), vp: fxBallViewport(), contentFade: Boolean(opts.viewChanged && !opts.home),
+    onLastMeasured: (el) => syncPcWideIslandAnchor(el, { force: true }), onFinish: settle,
   });
   if (!started) settle();
   return started;
@@ -215,14 +200,32 @@ function syncHomeSubGroup(panel, show, immediate) {
   if (!show && sub.style?.display === 'none') collapseAppPaper(paper);
 }
 
+function syncDeepStackFlag(panel, { curRouteId, classic, settingsSplit, navStackLen }) {
+  if (!panel?.classList) return;
+  const stack = getNavStack();
+  const { hasNonSettingsCaller, hasPushedChatCaller, isStackedClassicRoot } = getNavStackFlags(stack, curRouteId);
+  const radioRoot = curRouteId === 'radio:main' && !panel.querySelector?.('#fx-view-radio.fx-radio-detail-open');
+  const deepStack = !radioRoot && Boolean(uiState.chatReturnTarget || hasPushedChatCaller || (settingsSplit ? hasNonSettingsCaller : (classic && isStackedClassicRoot) || navStackLen > 2));
+  panel.classList.toggle('fx-has-deep-stack', deepStack);
+}
+
 /** 同步 PC 外壳状态（宽屏标记、经典三栏、统一顶栏、窗口模式控件、分栏布局、深栈返回标记与居中遮罩） */
-export function syncPcShellState(panel, { desktop = !isPhoneViewport(), home = Boolean(panel?.classList?.contains?.('fx-phone-home')), visible = false, updateScrim = false, navStackLen = getNavStack().length, routeId = '', immediate = false } = {}) {
+export function syncPcShellState(panel, { desktop = !isPhoneViewport(), home = Boolean(panel?.classList?.contains?.('fx-phone-home')), visible = false, updateScrim = false, navStackLen = getNavStack().length, routeId = '', prevRouteId = '', immediate = false } = {}) {
   const classic = resolveIsClassicMode(panel, desktop);
   const companion = isPcCompanionActive(panel, desktop);
   const compact = isPcCompactMode(panel, desktop);
   const mergedBar = Boolean(desktop && (compact || (home && !classic)));
   const pcWide = Boolean(desktop && !home && !compact);
   const curRouteId = routeId || getCurrentRoute()?.routeId || '';
+  if (pcWide && prevRouteId === 'feixun:chat' && curRouteId === 'feixun:chat' && panel?.classList?.contains?.('fx-split')) {
+    const splitChanged = syncDesktopChat(panel, true);
+    if (!splitChanged) {
+      syncDeepStackFlag(panel, { curRouteId, classic, settingsSplit: false, navStackLen });
+      if (updateScrim) { syncPcBackdropScrim(panel, { desktop, home, visible }); syncMobileBackdropScrim(panel, { visible }); }
+      fxSyncResetPill();
+      return { classic, companion, compact, pcWide, unifiedBar: false, splitChanged: false, settingsSplit: false };
+    }
+  }
   panel?.classList?.toggle?.('fx-pc-wide', pcWide);
   syncHomeSubGroup(panel, !classic && panel?.dataset?.homeMode === 'ios', immediate);
   syncPcCompanionUi(panel, desktop); syncMobileModeUi(panel, desktop);
@@ -234,13 +237,7 @@ export function syncPcShellState(panel, { desktop = !isPhoneViewport(), home = B
   const unifiedBar = syncPcUnifiedBar(panel, pcWide && !split, { split });
   if (mergedBar) syncPcCompactBar(panel, true);
   if (!isPanelMorphing(panel)) { syncPcWideIslandAnchor(panel); syncPanelHeaderHeight(); }
-  if (panel?.classList) {
-    const stack = getNavStack();
-    const { hasNonSettingsCaller, hasPushedChatCaller, isStackedClassicRoot } = getNavStackFlags(stack, curRouteId);
-    const radioRoot = curRouteId === 'radio:main' && !panel.querySelector?.('#fx-view-radio.fx-radio-detail-open');
-    const deepStack = !radioRoot && Boolean(uiState.chatReturnTarget || hasPushedChatCaller || (settingsSplit ? hasNonSettingsCaller : (classic && isStackedClassicRoot) || navStackLen > 2));
-    panel.classList.toggle('fx-has-deep-stack', deepStack);
-  }
+  syncDeepStackFlag(panel, { curRouteId, classic, settingsSplit, navStackLen });
   if (updateScrim) { syncPcBackdropScrim(panel, { desktop, home, visible }); syncMobileBackdropScrim(panel, { visible }); }
   fxSyncResetPill();
   return { classic, companion, compact, pcWide, unifiedBar, splitChanged, settingsSplit };
@@ -264,7 +261,7 @@ export function resolvePcEscapeAction(panel) {
 export function onPcPanelOpened(panel, targetTab) {
   applyPcCompanionSheldDock(panel);
   syncPcBackdropScrim(panel, { desktop: !isPhoneViewport(), home: targetTab === 'home', visible: true });
-  syncMobileBackdropScrim(panel, { visible: true }); fxSyncResetPill();
+  syncMobileBackdropScrim(panel, { visible: true }); syncPcWideIslandAnchor(panel); fxSyncResetPill();
 }
 
 /** 面板开始关闭（t=0ms）：立即收起快捷菜单、取消变形、释放 #sheld 停靠并启动居中/手机遮罩同步淡出 */
@@ -319,7 +316,7 @@ export function bindPcShellFeatures(disposables, panelEl, handlers) {
   const runWithMorph = (fn) => {
     stripStalePanelAnimations(panelEl);
     if (isPanelVisible() && !isPhoneViewport()) {
-      if (!morphPanelGeometry(panelEl, fn, { vp: fxBallViewport(), contentFade: false, onFinish: settleAfterMorph })) settleAfterMorph();
+      if (!morphPanelGeometry(panelEl, fn, { vp: fxBallViewport(), contentFade: false, onLastMeasured: (el) => syncPcWideIslandAnchor(el, { force: true }), onFinish: settleAfterMorph })) settleAfterMorph();
     } else fn();
   };
   const onModeChanged = () => {

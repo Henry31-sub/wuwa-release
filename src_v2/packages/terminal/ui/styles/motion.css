@@ -356,7 +356,7 @@
   #fx-main-panel,
   #fx-main-panel :is(.fx-view, .fx-modal, .fx-modal-content, .fx-sheet-mask, .fx-sheet-card,
     .fx-toast-pill, .fx-lock-ring, .fx-fab-stack, .fx-fab-btn, .fx-fab-mini, .fx-msg-bubble,
-    .fx-mom-card, .fx-frm-card, .fx-bty-card, .cg-item, .fx-hdr-popover, .fx-slider,
+    .fx-mom-card, .fx-frm-card, .fx-bty-card, .fx-ma-card, .fx-ma-actor-card, .cg-item, .fx-hdr-popover, .fx-slider,
     #fx-emoji-panel, #fx-mention-panel, #fx-mom-mention-panel, #fx-plus-drawer, .fx-plus-drawer-inner, #fx-pc-rail, #fx-bottom-tabs),
   #fx-main-panel :is(.fx-lock-ring, .fx-frm-guess-q, .fx-frm-hero-avatar)::after,
   #fx-main-panel .fx-ci-avatar-wrap.is-typing::after,

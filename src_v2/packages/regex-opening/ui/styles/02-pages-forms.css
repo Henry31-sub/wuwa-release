@@ -101,7 +101,7 @@
 .switch-track {
     width: 42px; height: 22px; flex: none;
     border-radius: 99px;
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--step-idle);
     border: 1px solid var(--line-soft);
     position: relative;
     transition: all var(--ww-t-fast) var(--ww-ease);
@@ -160,7 +160,7 @@
 .form-input::placeholder, .form-textarea::placeholder { color: rgba(107, 115, 133, 0.7); }
 .form-input[readonly] { opacity: 0.75; cursor: not-allowed; border-bottom-style: dashed; }
 .form-select { appearance: none; -webkit-appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--gold) 50%), linear-gradient(135deg, var(--gold) 50%, transparent 50%); background-position: right 16px center, right 11px center; background-size: 5px 5px; background-repeat: no-repeat; cursor: pointer; }
-.form-select option { background: #10141f; color: #e8edf5; }
+.form-select option { background: var(--bg1); color: var(--text); }
 .form-textarea { resize: vertical; min-height: 64px; line-height: 1.65; }
 .field-hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
 .field-hint .warn { color: var(--gold); }
@@ -274,7 +274,7 @@
     transition: all var(--ww-t-fast) var(--ww-ease);
 }
 .wuwa-select:focus { border-bottom-color: var(--gold); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 10%, transparent); }
-.wuwa-select option { background: #10141f; color: #e8edf5; }
+.wuwa-select option { background: var(--bg1); color: var(--text); }
 .autofill-btn {
     margin-top: 4px;
     padding: 7px 18px;
@@ -312,6 +312,24 @@
     font-weight: 700;
 }
 .summary-val .tag.cy { background: linear-gradient(135deg, #9fe4ff, #4db8e8); }
+.ww-app[data-theme="v40"] .summary-val .tag.cy,
+.ww-app[data-theme="jinhsi"] .summary-val .tag.cy,
+.ww-app[data-theme="shouanren"] .summary-val .tag.cy,
+.ww-app[data-theme="katixiya"] .summary-val .tag.cy,
+.ww-app[data-theme="aimisi"] .summary-val .tag.cy {
+    background: linear-gradient(135deg, var(--cyan), var(--purple));
+}
+:where(.ww-app[data-theme="v40"]) :is(.form-input, .form-select, .form-textarea, .wuwa-select) {
+    background-color: rgba(255, 255, 255, 0.64);
+    border: 1px solid color-mix(in srgb, var(--acc) 14%, transparent);
+    border-bottom-color: color-mix(in srgb, var(--acc) 26%, transparent);
+}
+:where(.ww-app[data-theme="v40"]) :is(.credits-chip, .g-text-btn, .gender-card, .submode-card) {
+    background-color: rgba(255, 255, 255, 0.64);
+}
+:where(.ww-app[data-theme="v40"]) :is(.form-input, .form-select, .form-textarea, .wuwa-select):focus {
+    background-color: rgba(255, 255, 255, 0.88);
+}
 .final-btn-wrap { text-align: center; margin: 26px 0 8px; }
 .final-btn {
     display: inline-block;

@@ -45,47 +45,50 @@
 
 | 子域 | 索引文档 | 文件数 | 总行数 | 职责范围 |
 |---|---|---:|---:|---|
-| `feixun-chat` | [./index/feixun-chat.md](./index/feixun-chat.md) | 56 | 14210L | 私聊/群聊消息收发、联系人解锁、表情包、主动消息、外观与角色标签 |
-| `radio` | [./index/radio.md](./index/radio.md) | 28 | 8908L | 电台曲库、音频播放引擎、自动 BGM、歌词同步、灵动岛与播放页 |
+| `feixun-chat` | [./index/feixun-chat.md](./index/feixun-chat.md) | 56 | 14301L | 私聊/群聊消息收发、联系人解锁、表情包、主动消息、外观与角色标签 |
+| `radio` | [./index/radio.md](./index/radio.md) | 29 | 9115L | 电台曲库、音频播放引擎、自动 BGM、歌词同步、灵动岛与播放页 |
 | `forum` | [./index/forum.md](./index/forum.md) | 18 | 5078L | 论坛帖子引擎、列表/详情/发帖/猜测弹窗与论坛设置 |
 | `moments` | [./index/moments.md](./index/moments.md) | 15 | 4657L | 朋友圈动态生成、媒体附件、评论互动与设置页 |
 | `bounty-oracle` | [./index/bounty-oracle.md](./index/bounty-oracle.md) | 20 | 5575L | 地区悬赏委托引擎与故事神谕支线推演/世界书安全写入 |
-| `cg-gallery` | [./index/cg-gallery.md](./index/cg-gallery.md) | 8 | 2161L | CG 解锁记录、图库预缓存、楼层图卡交互与全屏看图 |
-| `wallet-mainline` | [./index/wallet-mainline.md](./index/wallet-mainline.md) | 25 | 5892L | 贝币账本、转账、红包引擎、支付页与正文飞讯联动调度 |
-| `me-settings` | [./index/me-settings.md](./index/me-settings.md) | 18 | 3797L | 「我」标签页、全局设置弹窗、图标管理、聊天总结与存储配置 |
-| `shell-kit-infra` | [./index/shell-kit-infra.md](./index/shell-kit-infra.md) | 102 | 24408L | 入口装配、Services、AI/任务队列、UI Kit、Shell 路由与 uiHooks 映射 |
-| `styles-map` | [./index/styles-map.md](./index/styles-map.md) | 38 | 11114L | 全量 27 份 CSS 样式表的密度警告、区块行号与类前缀速查 |
+| `cg-gallery` | [./index/cg-gallery.md](./index/cg-gallery.md) | 8 | 2181L | CG 解锁记录、图库预缓存、楼层图卡交互与全屏看图 |
+| `wallet-mainline` | [./index/wallet-mainline.md](./index/wallet-mainline.md) | 45 | 12222L | 贝币账本、转账、红包引擎、支付页、正文飞讯联动、小程序与正文美化 |
+| `me-settings` | [./index/me-settings.md](./index/me-settings.md) | 18 | 3847L | 「我」标签页、全局设置弹窗、图标管理、聊天总结与存储配置 |
+| `shell-kit-infra` | [./index/shell-kit-infra.md](./index/shell-kit-infra.md) | 104 | 24952L | 入口装配、Services、AI/任务队列、UI Kit、Shell 路由与 uiHooks 映射 |
+| `styles-map` | [./index/styles-map.md](./index/styles-map.md) | 44 | 12596L | 全量 27 份 CSS 样式表的密度警告、区块行号与类前缀速查 |
 
 ### 高 Token 禁全读黑名单（请用行号切片或 `--find`）
 - `data/ai-prompts-data.js` (312L, 22.8 KB) `[DATA]`
-- `data/cg-embedded-map.js` (79L, 5.4 KB) `[DATA]`
-- `data/feixun-db.js` (161L, 14.1 KB) `[DATA]`
+- `data/cg-embedded-map.js` (81L, 5.6 KB) `[DATA]`
+- `data/feixun-db.js` (170L, 14.1 KB) `[DATA]`
 - `data/radio-curated-catalog.js` (482L, 120.3 KB) `[DATA]`
 - `ui/styles/bounty.css` (250L, 17.7 KB) `[DENSE]`
-- `ui/styles/cg-gallery.css` (201L, 20.9 KB) `[DENSE]`
-- `ui/styles/desktop-chat.css` (400L, 40.9 KB) `[DENSE]`
+- `ui/styles/cg-gallery.css` (202L, 21.2 KB) `[DENSE]`
+- `ui/styles/desktop-chat.css` (400L, 41.0 KB) `[DENSE]`
+- `ui/styles/dialogue-avatar-modal.css` (270L, 17.4 KB) `[DENSE]`
 - `ui/styles/forum-detail.css` (370L, 32.9 KB) `[DENSE]`
 - `ui/styles/forum.css` (329L, 23.0 KB) `[DENSE]`
-- `ui/styles/ios-control-center.css` (247L, 17.1 KB) `[DENSE]`
-- `ui/styles/ios-home.css` (378L, 30.1 KB) `[DENSE]`
-- `ui/styles/kit-shared.css` (392L, 28.0 KB) `[DENSE]`
-- `ui/styles/me-tab.css` (342L, 25.2 KB) `[DENSE]`
+- `ui/styles/ios-control-center.css` (249L, 17.2 KB) `[DENSE]`
+- `ui/styles/ios-home.css` (395L, 32.4 KB) `[DENSE]`
+- `ui/styles/kit-shared.css` (394L, 28.4 KB) `[DENSE]`
+- `ui/styles/me-tab.css` (348L, 25.7 KB) `[DENSE]`
 - `ui/styles/modals-settings.css` (381L, 33.5 KB) `[DENSE]`
 - `ui/styles/moments.css` (361L, 29.8 KB) `[DENSE]`
 - `ui/styles/pc-modals-dialogs.css` (227L, 15.9 KB) `[DENSE]`
 - `ui/styles/radio-discovery.css` (279L, 18.4 KB) `[DENSE]`
-- `ui/styles/radio-island.css` (222L, 15.1 KB) `[DENSE]`
-- `ui/styles/radio-library.css` (344L, 26.4 KB) `[DENSE]`
-- `ui/styles/radio-now-playing.css` (371L, 36.1 KB) `[DENSE]`
-- `ui/styles/settings-tabs-extra.css` (318L, 26.7 KB) `[DENSE]`
-- `ui/styles/shell-chat.css` (400L, 52.5 KB) `[DENSE]`
+- `ui/styles/radio-island.css` (245L, 16.8 KB) `[DENSE]`
+- `ui/styles/radio-library.css` (348L, 26.6 KB) `[DENSE]`
+- `ui/styles/radio-now-playing.css` (373L, 36.4 KB) `[DENSE]`
+- `ui/styles/settings-tabs-extra.css` (319L, 26.8 KB) `[DENSE]`
+- `ui/styles/shell-chat.css` (400L, 52.6 KB) `[DENSE]`
 
 ### 关联单测
-- `src_v2/tests/actor-identity-avatar.test.mjs` (219L)
+- `src_v2/tests/actor-identity-avatar.test.mjs` (461L)
 - `src_v2/tests/asset-cg-reliability.test.mjs` (108L)
 - `src_v2/tests/asset-render-routing.test.mjs` (22L)
 - `src_v2/tests/asset-terminal-proxy.test.mjs` (245L)
 - `src_v2/tests/asset-terminal-reliability.test.mjs` (182L)
+- `src_v2/tests/dialogue-avatar-resolver.test.mjs` (1482L)（聚合测试段：`host-env: detectHostCha…:1156`）
+- `src_v2/tests/dialogue-beautify-engine.test.mjs` (1865L)（聚合测试段：`dialogue-parser: 严格拦截旁白…:328`, `dialogue-parser: groupC…:352`, `dialogue-beautify: 裸「心」…:1090`）
 - `src_v2/tests/index-gen.test.mjs` (251L)
 - `src_v2/tests/oracle-sidequest-adapt.test.mjs` (942L)
 - `src_v2/tests/pr-audit-fixes.test.mjs` (316L)
@@ -93,23 +96,25 @@
 - `src_v2/tests/radio-media-session.test.mjs` (408L)
 - `src_v2/tests/radio-shuffle-and-cover.test.mjs` (301L)
 - `src_v2/tests/sidequest-rename-migration.test.mjs` (637L)
+- `src_v2/tests/statusbar-male-rover-portraits.test.mjs` (492L)
 - `src_v2/tests/terminal-advice-physical.test.mjs` (105L)
 - `src_v2/tests/terminal-ai-task.test.mjs` (487L)
 - `src_v2/tests/terminal-app-home.test.mjs` (396L)
 - `src_v2/tests/terminal-chat-motion.test.mjs` (174L)
 - `src_v2/tests/terminal-chat-mutation.test.mjs` (657L)
 - `src_v2/tests/terminal-chat-wallpapers.test.mjs` (145L)
-- `src_v2/tests/terminal-conditional-fold.test.mjs` (332L)
+- `src_v2/tests/terminal-conditional-fold.test.mjs` (358L)
 - `src_v2/tests/terminal-core-fixes.test.mjs` (722L)
 - `src_v2/tests/terminal-core-services.test.mjs` (379L)
 - `src_v2/tests/terminal-delete-floor-sync.test.mjs` (905L)
 - `src_v2/tests/terminal-font-settings.test.mjs` (91L)
 - `src_v2/tests/terminal-fonts.test.mjs` (124L)
-- `src_v2/tests/terminal-ios-home-swap.test.mjs` (461L)
-- `src_v2/tests/terminal-ios-home.test.mjs` (1253L)（聚合测试段：`iOS 桌面在手机与桌面（居中/伴随）均启用，…:37`, `主屏和底栏共十一个应用，电台与独立 API 保…:50`, `拖入已满的底栏时末位回主屏，移入应用库、放回、…:70`, `忽略损坏的桌面位置，允许空主屏，不接受重复和未…:85`, `FLIP 偏移计算精确过滤微抖动并保留真实位移:93`, `浅色和深色共 30 个图标一一对应，含显式 1…:98` (+7)）
+- `src_v2/tests/terminal-ios-home-swap.test.mjs` (464L)
+- `src_v2/tests/terminal-ios-home.test.mjs` (1514L)（聚合测试段：`iOS 桌面在手机与桌面（居中/伴随）均启用，…:37`, `拖入已满的底栏时末位回主屏，移入应用库、放回、…:77`, `忽略损坏的桌面位置，允许空主屏，不接受重复和未…:92`, `FLIP 偏移计算精确过滤微抖动并保留真实位移:100`, `浅色和深色共 34 个图标一一对应，含显式 1…:105`, `开发测试卡内嵌 iOS 图标映射与 __WUW…:125` (+8)）
 - `src_v2/tests/terminal-ios-pages.test.mjs` (303L)
 - `src_v2/tests/terminal-konata-prompts.test.mjs` (205L)
 - `src_v2/tests/terminal-mainline-contact-repair.test.mjs` (337L)
+- `src_v2/tests/terminal-miniapps-ui.test.mjs` (1016L)（聚合测试段：`三套导航拓扑均接入「小程序」入口，且发现页入口…:20`, `所有权文件满足行数上限、零内联事件、完全解耦与…:62`, `运行时集成：原地弹窗单步保存、收藏切换与删除、…:308`）
 - `src_v2/tests/terminal-mobile-home.test.mjs` (485L)
 - `src_v2/tests/terminal-moments-mention.test.mjs` (295L)
 - `src_v2/tests/terminal-nav-stack.test.mjs` (739L)
@@ -118,15 +123,15 @@
 - `src_v2/tests/terminal-pc-apps-responsive.test.mjs` (112L)
 - `src_v2/tests/terminal-pc-drawer-bounty-oracle.test.mjs` (341L)
 - `src_v2/tests/terminal-pc-forum-moments.test.mjs` (454L)
-- `src_v2/tests/terminal-pc-modes.test.mjs` (1529L)（聚合测试段：`1. 双桌面模式归一化：仅保留 ios / c…:215`, `3. PC 伴随模式：三档 #sheld 协调…:349`, `4. 跨包挂起/返回生命周期与 ESC 守卫：…:474`, `5. 工程铁律审计：所有本任务编辑/新建文件 …:569`, `6. PC 窗口几何平滑变形（向右展开与收缩）…:623`, `9. R5 Issue 2：杜绝视图未切换时的…:768` (+2)）
-- `src_v2/tests/terminal-pc-radio-cg.test.mjs` (592L)
+- `src_v2/tests/terminal-pc-modes.test.mjs` (1687L)（聚合测试段：`1. 双桌面模式归一化：仅保留 ios / c…:215`, `3. PC 伴随模式：三档 #sheld 协调…:349`, `4. 跨包挂起/返回生命周期与 ESC 守卫：…:474`, `5. 工程铁律审计：所有本任务编辑/新建文件 …:569`, `6. PC 窗口几何平滑变形（向右展开与收缩）…:623`, `9. R5 Issue 2：杜绝视图未切换时的…:768` (+2)）
+- `src_v2/tests/terminal-pc-radio-cg.test.mjs` (642L)
 - `src_v2/tests/terminal-pc-settings-chrome.test.mjs` (644L)
 - `src_v2/tests/terminal-pc-swipe-guard.test.mjs` (471L)
 - `src_v2/tests/terminal-pc-wallet-payment.test.mjs` (119L)
-- `src_v2/tests/terminal-perf-motion.test.mjs` (561L)
+- `src_v2/tests/terminal-perf-motion.test.mjs` (576L)
 - `src_v2/tests/terminal-perf-runtime.test.mjs` (753L)
 - `src_v2/tests/terminal-preset-dispatch.test.mjs` (675L)
-- `src_v2/tests/terminal-preset-settings-ui.test.mjs` (952L)
+- `src_v2/tests/terminal-preset-settings-ui.test.mjs` (956L)
 - `src_v2/tests/terminal-prompt-shield.test.mjs` (985L)
 - `src_v2/tests/terminal-r1-polish.test.mjs` (445L)
 - `src_v2/tests/terminal-r19-settings-morph.test.mjs` (1205L)
@@ -136,8 +141,9 @@
 - `src_v2/tests/terminal-r8-cc-opacity-ball.test.mjs` (1439L)（聚合测试段：`6. Round 8 Polish 回归：移动…:590`, `5. 共享字号缩放令牌、门户传播与全文件严守行…:638`, `8. 控制中心「独立 API」「自动控灯」长按…:966`, `9. 控制中心呼出隔离背景交互 + 点击顶部通…:1055`）
 - `src_v2/tests/terminal-r8-chat-sidebar.test.mjs` (612L)
 - `src_v2/tests/terminal-r8-font-scale.test.mjs` (332L)
-- `src_v2/tests/terminal-r9-ux-anim.test.mjs` (570L)
-- `src_v2/tests/terminal-radio-lyrics.test.mjs` (486L)
+- `src_v2/tests/terminal-r9-ux-anim.test.mjs` (749L)
+- `src_v2/tests/terminal-radio-lyrics.test.mjs` (578L)
+- `src_v2/tests/terminal-radio-palette.test.mjs` (227L)
 - `src_v2/tests/terminal-radio-tags.test.mjs` (397L)
 - `src_v2/tests/terminal-radio-unification.test.mjs` (268L)
 - `src_v2/tests/terminal-redpacket-unified.test.mjs` (255L)
@@ -155,5 +161,5 @@
 - `src_v2/tests/terminal-ui-kit.test.mjs` (481L)
 - `src_v2/tests/terminal-ux-backdrop-delights.test.mjs` (779L)
 - `src_v2/tests/terminal-web-fonts.test.mjs` (68L)
-- `src_v2/tests/ui-p1-fixes.test.mjs` (3191L)（聚合测试段：`终端 chat-appearance.css …:152`, `楼层小手机 03-chat-appearanc…:225`, `chat-appearance.js 保留写入…:239`, `settings-modals-ui.js 清…:313`, `header-dock.js 地域风物识别与去…:1342`, `所有已修改文件满足 <=500 行、零内联事件…:1702` (+5)）
+- `src_v2/tests/ui-p1-fixes.test.mjs` (3194L)（聚合测试段：`终端 chat-appearance.css …:152`, `楼层小手机 03-chat-appearanc…:225`, `chat-appearance.js 保留写入…:239`, `settings-modals-ui.js 清…:313`, `header-dock.js 地域风物识别与去…:1342`, `所有已修改文件满足 <=500 行、零内联事件…:1702` (+5)）
 <!-- AUTO-GEN:END -->

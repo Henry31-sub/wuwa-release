@@ -11,6 +11,8 @@ export const TERMINAL_IDB_STORES = Object.freeze({
   CG_IMAGES: Object.freeze({ dbName: 'wuwa_cg_cache', version: 1, storeName: 'imgs' }),
   MOMENTS_MEDIA: Object.freeze({ dbName: 'feixunMomentsMediaDB', version: 1, storeName: 'media' }),
   RADIO_CATALOG: Object.freeze({ dbName: 'wuwa_radio_catalog_db', version: 1, storeName: 'catalog' }),
+  DIALOGUE_VIDEOS: Object.freeze({ dbName: 'wuwaDialogueVideoCacheDB', version: 2, storeName: 'videos' }),
+  DIALOGUE_AVATARS: Object.freeze({ dbName: 'wuwaDialogueAvatarsDB', version: 1, storeName: 'avatars' }),
 });
 
 /** @type {Map<string, { idb: IDBFactory, db: IDBDatabase | null, promise: Promise<IDBDatabase | null> }>} */

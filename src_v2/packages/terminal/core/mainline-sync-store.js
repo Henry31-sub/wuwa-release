@@ -5,9 +5,10 @@
 
 import { generateUUID, getNextMsgId, apiGetChatMessages, apiGetLastMessageId, apiInsertOrAssignVariables, resolveApiFn } from './host-env.js';
 import { sharedQueue, uiState, uiHooks, withStoreLock, isWatchingChat } from './state.js';
+import { withDomainLock } from './services/store-kit.js';
 import {
   getFxGlobalConfig, getFeixunLogs, saveFeixunLogs, getFeixunGroups, saveFeixunGroups,
-  getUnreadCounts, saveUnreadCounts,
+  getUnreadCounts, saveUnreadCounts, noteUnreadIncoming,
 } from './storage-config.js';
 import { getCurrentGameTime, getDisplayName, fxWashEmojiTags } from './time-quote.js';
 import { dispatchFeixunSync } from './worldbook-sync.js';
@@ -63,9 +64,17 @@ export async function importMainlineMessages(messages, { silentUnread = false } 
       }
     }
     if (importedCount > 0) {
-      const unreads = { ...getUnreadCounts() };
-      for (const [key, count] of Object.entries(unreadDelta)) unreads[key] = (Number(unreads[key]) || 0) + count;
-      await apiInsertOrAssignVariables({ feixun_logs: allLogs, fx_unread: unreads }, { type: 'chat' });
+      if (Object.keys(unreadDelta).length > 0) {
+        noteUnreadIncoming(unreadDelta);
+        await withDomainLock('fx_unread', async () => {
+          noteUnreadIncoming(unreadDelta);
+          const unreads = { ...getUnreadCounts() };
+          for (const [key, count] of Object.entries(unreadDelta)) unreads[key] = (Number(unreads[key]) || 0) + count;
+          await apiInsertOrAssignVariables({ feixun_logs: allLogs, fx_unread: unreads }, { type: 'chat' });
+        });
+      } else {
+        await apiInsertOrAssignVariables({ feixun_logs: allLogs }, { type: 'chat' });
+      }
     }
   });
   assertMainlineChatScope(scope);

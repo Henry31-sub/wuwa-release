@@ -1,7 +1,7 @@
 <div id="sb-root" class="sb-root theme-blue" data-swipe-ignore="true">
   <div class="tide-card-shell">
     <div class="tide-card" id="tide-card">
-      <div class="tide-header ww-dock-header" id="sb-header">
+      <div class="tide-header ww-dock-header" id="sb-header" aria-expanded="false">
         <div class="ww-compass" aria-hidden="true"></div>
         <div class="ww-header-main">
           <div class="tide-header-row1" id="head-row1">
@@ -64,6 +64,8 @@
         <div id="page-user" class="tab-page active"></div>
 
         <div id="page-story" class="tab-page"></div>
+
+        <div id="page-records" class="tab-page"></div>
 
         <div id="page-chars" class="tab-page">
           <div id="char-nav" class="char-scroll-nav"></div>
@@ -236,45 +238,58 @@
 
     <div class="tide-nav-wrap">
       <div class="tide-nav-clip">
-        <div class="tide-nav">
+        <div class="tide-nav" role="tablist" aria-label="状态栏页签">
           <div class="nav-indicator" aria-hidden="true"></div>
-          <div class="nav-btn" data-action="switch-tab" data-tab="page-user" data-theme="theme-blue">
-            <div class="nav-icon">
+          <button type="button" class="nav-btn" data-action="switch-tab" data-tab="page-user" data-theme="theme-blue" role="tab" aria-selected="false" aria-controls="page-user">
+            <span class="nav-icon">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="8" r="4"></circle>
                 <path d="M4 20c0-3.8 3.6-6.5 8-6.5s8 2.7 8 6.5"></path>
               </svg>
-            </div>
-            <div>状态</div>
-          </div>
-          <div class="nav-btn" data-action="switch-tab" data-tab="page-story" data-theme="theme-purple">
-            <div class="nav-icon">
+            </span>
+            <span>状态</span>
+          </button>
+          <button type="button" class="nav-btn" data-action="switch-tab" data-tab="page-story" data-theme="theme-purple" role="tab" aria-selected="false" aria-controls="page-story">
+            <span class="nav-icon">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H12v17H6.5A2.5 2.5 0 0 0 4 21.5z"></path>
                 <path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H12v17h5.5a2.5 2.5 0 0 1 2.5 1.5z"></path>
               </svg>
-            </div>
-            <div>剧情</div>
-          </div>
-          <div class="nav-btn" data-action="switch-tab" data-tab="page-chars" data-theme="theme-pink">
-            <div class="nav-icon">
+            </span>
+            <span>剧情</span>
+          </button>
+          <button type="button" class="nav-btn" id="nav-records" data-action="switch-tab" data-tab="page-records" data-theme="theme-amber" role="tab" aria-selected="false" aria-controls="page-records">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="6" cy="6" r="3"></circle>
+                <circle cx="18" cy="6" r="3"></circle>
+                <circle cx="6" cy="18" r="3"></circle>
+                <path d="M6 9v6"></path>
+                <path d="M18 9a9 9 0 0 1-9 9"></path>
+              </svg>
+            </span>
+            <span>记录</span>
+            <span class="nav-badge" id="nav-records-badge" hidden></span>
+          </button>
+          <button type="button" class="nav-btn" data-action="switch-tab" data-tab="page-chars" data-theme="theme-pink" role="tab" aria-selected="false" aria-controls="page-chars">
+            <span class="nav-icon">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="9" cy="8.5" r="3.2"></circle>
                 <path d="M3 19.5c0-3.1 2.7-5 6-5s6 1.9 6 5"></path>
                 <circle cx="16.5" cy="9.5" r="2.5"></circle>
                 <path d="M16.5 14.5c2.4 0 4.5 1.4 4.5 4"></path>
               </svg>
-            </div>
-            <div>角色</div>
-          </div>
-          <div class="nav-btn nav-btn-action" id="nav-action" data-action="switch-tab" data-tab="page-opt" data-theme="theme-green">
-            <div class="nav-icon">
+            </span>
+            <span>角色</span>
+          </button>
+          <button type="button" class="nav-btn nav-btn-action" id="nav-action" data-action="switch-tab" data-tab="page-opt" data-theme="theme-green" role="tab" aria-selected="false" aria-controls="page-opt">
+            <span class="nav-icon">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polygon points="13 2 4 14 12 14 11 22 20 10 12 10 13 2"></polygon>
               </svg>
-            </div>
-            <div>行动</div>
-          </div>
+            </span>
+            <span>行动</span>
+          </button>
         </div>
       </div>
     </div>

@@ -53,7 +53,7 @@
 | `core/state.js` (341L) | 世界书控制运行态单例、设置持久化（… | `OTHER_ENTRIES_STATE:97, SWITCHER_STATE:54, TEMP_JUMP_BLUE_VAR_KEY:19` (+23) | sh:host(+2) |
 | `core/worldbook-ops.js` (398L) | 世界书条目开关/策略写入、轮末合并… | `applyChanges:43, applyStrategyChanges:69, applyVirginUpdate:330` (+6) | sh:common |
 | `core/wuwa-meta.js` (8L) | 世界书标题解析与跨版本跳转选择器的… | — | — |
-| `data/config.js` (197L) | 世界书控制静态配置、配色表、分类映… | `DETAIL_TEXT:135, OTHER_ENTRIES_CONFIG:50, SWITCHER_CONFIG:12` (+7) | sh:registry(+1)·gk:SWITCHER_CONFIG |
+| `data/config.js` (198L) | 世界书控制静态配置、配色表、分类映… | `DETAIL_TEXT:136, OTHER_ENTRIES_CONFIG:50, SWITCHER_CONFIG:12` (+7) | sh:registry(+1)·gk:SWITCHER_CONFIG |
 | `data/styles-components.js` (203L) | 世界书控制面板内部组件样式（角色卡… | `WB_COMPONENTS_CSS:6` | — |
 | `data/styles.js` (351L) | 世界书控制 iOS 18 Liqu… | `ensureWbStyles:329, removeWbStyles:343` | sh:tavern-api |
 | `index.js` (212L) | WuWa 世界书控制 V2 主装配… | `bootWorldbookCtrl:193` | sh:host(+5)·ev:WORLDBOOK_OPEN(+1) |
@@ -72,5 +72,5 @@
 - `src_v2/tests/side-gating-force-advance.test.mjs` (194L)
 - `src_v2/tests/terminal-pc-wallet-payment.test.mjs` (119L)
 - `src_v2/tests/terminal-ux-backdrop-delights.test.mjs` (779L)
-- `src_v2/tests/worldbook-ios-ui.test.mjs` (1550L)（聚合测试段：`R10: 世界书面板窄屏免疫 html 0px…:1532`）
+- `src_v2/tests/worldbook-ios-ui.test.mjs` (1551L)（聚合测试段：`R10: 世界书面板窄屏免疫 html 0px…:1533`）
 <!-- AUTO-GEN:END -->

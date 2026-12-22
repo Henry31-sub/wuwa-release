@@ -247,6 +247,7 @@ export function morphPanelGeometry(panel, mutateStateAndPosition, opts = {}) {
   panel.style.height = '';
   const targetRect = panel.getBoundingClientRect();
   if (!targetRect || !targetRect.width || !targetRect.height) return endImmediate();
+  opts.onLastMeasured?.(panel, targetRect);
 
   const vpW = vp?.w || win?.innerWidth || 1280;
   const vpH = vp?.h || win?.innerHeight || 720;

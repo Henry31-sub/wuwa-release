@@ -21,9 +21,16 @@ export function syncWaveformPaused(waveEl, nextPaused, { animate = false, win = 
   const paused = Boolean(nextPaused);
   const wasPaused = waveEl.classList.contains('paused');
   if (wasPaused === paused) return;
-  if (paused && animate) {
+  const bars = waveEl.querySelectorAll?.(`.${WAVEFORM_BAR_CLASS}`);
+  if (!paused) {
+    bars?.forEach?.((b) => {
+      try { b.getAnimations?.().forEach((a) => a.cancel()); } catch { /* ignore */ }
+    });
+    waveEl.classList.remove('paused');
+    return;
+  }
+  if (animate) {
     const hw = win || getHostWin() || globalThis;
-    const bars = waveEl.querySelectorAll?.(`.${WAVEFORM_BAR_CLASS}`);
     const snaps = bars ? Array.from(bars, (b) => [b, hw.getComputedStyle?.(b)?.transform || '']) : [];
     waveEl.classList.add('paused');
     snaps.forEach(([b, tf]) => {
@@ -38,5 +45,5 @@ export function syncWaveformPaused(waveEl, nextPaused, { animate = false, win = 
     });
     return;
   }
-  waveEl.classList.toggle('paused', paused);
+  waveEl.classList.add('paused');
 }

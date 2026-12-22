@@ -1241,7 +1241,8 @@ test('PLOT_OPEN (openPlotTrail) → enter transition + sub-view ESC unwind → r
   assert.equal(returns.length, 3, 'open-statusbar-story must emit TERMINAL_RETURN with navigate-statusbar reason');
   assert.deepEqual(returns[2], { from: 'plot', returnTab: 'feixun', reason: 'navigate-statusbar' });
   assert.equal(sbCalls.length, 1);
-  assert.equal(sbCalls[0][0], 'page-story');
+  assert.equal(sbCalls[0][0], 'page-records');
+  assert.equal(sbCalls[0][2], 'theme-amber');
   delete dom.win[ALLOWED_GLOBAL_KEYS.WUWA_STATUS_BAR_READY];
 });
 

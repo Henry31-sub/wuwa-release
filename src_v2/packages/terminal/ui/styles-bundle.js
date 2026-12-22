@@ -36,6 +36,12 @@ import paymentCss from './styles/payment.css';
 import paymentDetailCss from './styles/payment-detail.css';
 import bountyCss from './styles/bounty.css';
 import oracleCss from './styles/oracle.css';
+import miniappsCss from './styles/miniapps.css';
+import dialogueAvatarModalCss from './styles/dialogue-avatar-modal.css';
+import dialogueBaseCss from './styles/dialogue-beautify-base.css';
+import dialogueFolioCss from './styles/dialogue-beautify-folio.css';
+import dialogueTheaterCss from './styles/dialogue-beautify-theater.css';
+import dialogueBubbleCss from './styles/dialogue-beautify-bubble.css';
 import motionCss from './styles/motion.css';
 import radioTokensCss from './styles/radio-tokens.css';
 import radioLibraryCss from './styles/radio-library.css';
@@ -80,6 +86,7 @@ const SUB_APP_CSS_MAP = {
   forum: [regionImmersiveCss, forumCss, forumDetailCss],
   bounty: [regionImmersiveCss, bountyCss],
   oracle: [oracleCss],
+  miniapps: [miniappsCss],
   cg: [cgGalleryCss],
   radio: [radioTokensCss, radioLibraryCss, radioDiscoveryCss, radioNowPlayingCss, radioIslandCss],
 };
@@ -88,7 +95,7 @@ const SUB_STYLE_ID_PREFIX = 'fx-style-sub-';
 
 const TERMINATE_DOM_SELECTOR =
   '#fx-main-panel, #fx-backdrop, .fx-modal, #fx-style, #fx-floating-ball, ' +
-  '#cg-phone, .cg-shell, #cg-fx-style, .cg-fx-entry, #fx-view-radio, #dynamicIsland, #islandBackdrop';
+  '#cg-phone, .cg-shell, #cg-fx-style, .cg-fx-entry, #fx-view-radio, #dynamicIsland, #islandBackdrop, #wuwa-dlg-avatar-modal';
 
 /**
  * 向宿主文档注入正文 CG 图卡公共样式表
@@ -163,6 +170,121 @@ export function injectTerminalStyles(doc = getHostDoc(), extraCssChunks = []) {
   injectCgCardStyles(doc);
 }
 
+const DIALOGUE_STYLE_ID = 'wuwa-dialogue-beautify-style';
+const DIALOGUE_MODAL_STYLE_ID = 'wuwa-dialogue-modal-style';
+const DIALOGUE_CSS_CHUNKS = [
+  dialogueBaseCss,
+  dialogueFolioCss,
+  dialogueTheaterCss,
+  dialogueBubbleCss,
+];
+
+const DIALOGUE_FONT_SPECS = Object.freeze([
+  Object.freeze({
+    id: 'wuwa-dlg-font-zhenkai',
+    urls: Object.freeze([
+      'https://fontsapi.zeoseven.com/2/main/result.css',
+      'https://testingcf.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/lxgwwenkaigbscreen.css',
+      'https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/lxgwwenkaigbscreen.css',
+    ]),
+  }),
+  Object.freeze({
+    id: 'wuwa-dlg-font-noto-serif',
+    urls: Object.freeze([
+      'https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@200..900&display=swap',
+      'https://fontsapi.zeoseven.com/285/main/result.css',
+      'https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@200..900&display=swap',
+    ]),
+  }),
+]);
+
+function attachFontLinkWithFallback(doc, hostContainer, spec, idx = 0) {
+  const url = spec.urls[idx];
+  if (!url) return null;
+  const link = doc.createElement('link');
+  link.id = spec.id;
+  link.rel = 'stylesheet';
+  link.referrerPolicy = 'no-referrer';
+  link.crossOrigin = 'anonymous';
+  link.setAttribute('data-wuwa-dlg-font', spec.id);
+  link.setAttribute('data-wuwa-dlg-font-idx', String(idx));
+  if (idx + 1 < spec.urls.length) {
+    link.addEventListener('error', () => {
+      if (!link.isConnected) return;
+      link.remove();
+      attachFontLinkWithFallback(doc, hostContainer, spec, idx + 1);
+    }, { once: true });
+  }
+  link.href = url;
+  hostContainer.appendChild(link);
+  return link;
+}
+
+/** 幂等挂载正文美化外链字体（unicode-range 按需分片，零阻塞且 100% 兼容 127.0.0.1 / LAN） */
+export function ensureDialogueBeautifyFonts(doc = getHostDoc()) {
+  if (!doc || typeof doc.createElement !== 'function') return;
+  const hostContainer = doc.head || doc.body;
+  if (!hostContainer) return;
+  for (const spec of DIALOGUE_FONT_SPECS) {
+    if (doc.getElementById?.(spec.id)) continue;
+    try { attachFontLinkWithFallback(doc, hostContainer, spec, 0); } catch { /* ignore */ }
+  }
+}
+
+/** 移除正文美化挂载的外链字体节点 */
+export function removeDialogueBeautifyFonts(doc = getHostDoc()) {
+  const docs = new Set([doc, typeof document !== 'undefined' ? document : null].filter(Boolean));
+  for (const targetDoc of docs) {
+    for (const spec of DIALOGUE_FONT_SPECS) {
+      try { targetDoc.getElementById?.(spec.id)?.remove?.(); } catch { /* ignore */ }
+    }
+  }
+}
+
+/** 向宿主文档幂等注入正文头像弹窗独立样式表（独立 CSS 模块，终端关闭与压缩构建均完整生效） */
+export function injectDialogueAvatarModalStyles(doc = getHostDoc()) {
+  if (!doc) return null;
+  const hostContainer = doc.head || doc.body;
+  if (!hostContainer) return null;
+  const existing = doc.getElementById(DIALOGUE_MODAL_STYLE_ID);
+  if (existing) return existing;
+  const modalCss = dialogueAvatarModalCss || '';
+  if (!modalCss) return null;
+  const styleEl = doc.createElement('style');
+  styleEl.id = DIALOGUE_MODAL_STYLE_ID;
+  styleEl.textContent = modalCss;
+  hostContainer.appendChild(styleEl);
+  return styleEl;
+}
+
+/** 向宿主文档幂等注入正文美化样式表（同步挂载外链字体并确保弹窗样式可用） */
+export function injectDialogueBeautifyStyles(doc = getHostDoc()) {
+  if (!doc) return null;
+  const hostContainer = doc.head || doc.body;
+  if (!hostContainer) return null;
+  ensureDialogueBeautifyFonts(doc);
+  injectDialogueAvatarModalStyles(doc);
+  const existing = doc.getElementById(DIALOGUE_STYLE_ID);
+  if (existing) return existing;
+  const styleEl = doc.createElement('style');
+  styleEl.id = DIALOGUE_STYLE_ID;
+  styleEl.textContent = DIALOGUE_CSS_CHUNKS.filter(Boolean).join('\n');
+  hostContainer.appendChild(styleEl);
+  return styleEl;
+}
+
+/** 从宿主文档移除正文美化样式表、外链字体与头像弹窗样式表 */
+export function removeDialogueBeautifyStyles(doc = getHostDoc()) {
+  removeDialogueBeautifyFonts(doc);
+  const docs = new Set([doc, typeof document !== 'undefined' ? document : null].filter(Boolean));
+  for (const targetDoc of docs) {
+    try {
+      targetDoc.getElementById?.(DIALOGUE_STYLE_ID)?.remove?.();
+      targetDoc.getElementById?.(DIALOGUE_MODAL_STYLE_ID)?.remove?.();
+    } catch { /* ignore */ }
+  }
+}
+
 /**
  * 清理宿主文档上的残留终端 DOM、样式与悬浮球实例
  */
@@ -176,6 +298,7 @@ export function purgeTerminalHostDom(doc, p$, beforeDone) {
     uiState.floatingBall = null;
   }
   resetSubAppStyles(doc);
+  removeDialogueBeautifyStyles(doc);
   if (p$) { try { p$(TERMINATE_DOM_SELECTOR).remove(); } catch { /* ignore */ } }
   if (doc) { try { doc.querySelectorAll(TERMINATE_DOM_SELECTOR).forEach((el) => el.remove()); } catch { /* ignore */ } }
   if (typeof document !== 'undefined' && document && document !== doc) {

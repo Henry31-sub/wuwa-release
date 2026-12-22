@@ -23,21 +23,24 @@ import classicTabsHtml from './classic-tabs.html';
 import { mountAndBindForumUI, openForumSubView } from '../forum-tab-ui.js';
 import { mountAndBindBountyUI, openBountySubView } from '../bounty-tab-ui.js';
 import { mountAndBindOracleUI, refreshOracleDiscoverDot } from '../oracle-tab-ui.js';
+import { mountAndBindMiniappsUI, syncDiscoverMiniappsPill } from '../features/miniapps-hub.js';
 import { bindMomentsSettingsEvents } from '../moments-settings-ui.js';
 import { bindForumSettingsEvents } from '../forum-settings-ui.js';
 import { bindBountySettingsEvents } from '../bounty-settings-ui.js';
 import { bindOracleSettingsEvents } from '../oracle-settings-ui.js';
 
-const DISCOVER_ORDER = ['.fx-discover-moments-group', '.fx-discover-forum-group', '.fx-discover-bounty-group', '.fx-discover-oracle-group', '.fx-discover-radio-group'];
+const DISCOVER_ORDER = ['.fx-discover-moments-group', '.fx-discover-forum-group', '.fx-discover-bounty-group', '.fx-discover-oracle-group', '.fx-discover-radio-group', '.fx-discover-miniapps-group'];
 const DISCOVER_SUBAPPS = {
   moments: { ph: ['.fx-discover-moments-group'], mount: mountAndBindMomentsUI, bindSet: bindMomentsSettingsEvents },
   forum: { ph: ['.fx-discover-forum-group'], mount: mountAndBindForumUI, bindSet: bindForumSettingsEvents },
   bounty: { ph: ['.fx-discover-bounty-group'], mount: mountAndBindBountyUI, bindSet: bindBountySettingsEvents },
   oracle: { ph: ['.fx-discover-oracle-group', '#fx-me-open-oracle'], mount: mountAndBindOracleUI, bindSet: bindOracleSettingsEvents },
+  miniapps: { ph: ['.fx-discover-miniapps-group'], mount: mountAndBindMiniappsUI, bindSet: () => {} },
 };
 const ROUTE_TO_APP = {
   'discover:moments': 'moments', 'overlay:set-moments': 'moments', 'discover:forum': 'forum', 'overlay:set-forum': 'forum',
   'discover:bounty': 'bounty', 'overlay:set-bounty': 'bounty', 'discover:oracle': 'oracle', 'overlay:set-oracle': 'oracle',
+  'discover:miniapps': 'miniapps',
   'radio:main': 'radio', 'overlay:set-radio': 'radio', 'cg:main': 'cg',
 };
 
@@ -167,12 +170,13 @@ export function createLazyMountController({ disposables, radioWiring, syncHeader
     $disc.find('.fx-discover-empty').remove();
     let $list = $disc.find('.fx-discover-list');
     if (!$list.length) { $disc.append('<div class="fx-discover-list"></div>'); $list = $disc.find('.fx-discover-list'); }
-    for (const [k, btnId] of [['moments', 'fx-discover-open-moments'], ['forum', 'fx-discover-open-forum'], ['bounty', 'fx-discover-open-bounty'], ['oracle', 'fx-discover-open-oracle'], ['radio', 'fx-discover-open-radio']]) {
+    for (const [k, btnId] of [['moments', 'fx-discover-open-moments'], ['forum', 'fx-discover-open-forum'], ['bounty', 'fx-discover-open-bounty'], ['oracle', 'fx-discover-open-oracle'], ['radio', 'fx-discover-open-radio'], ['miniapps', 'fx-discover-open-miniapps']]) {
       if (!doc.getElementById(btnId)) { const h = getDiscoverPlaceholderHtml(k, doc); if (h) $list.append(h); }
     }
     reorderDiscoverList(doc);
     updateDiscoverBadge();
     refreshOracleDiscoverDot();
+    syncDiscoverMiniappsPill(doc);
     if (!mountedApps.has('radio')) {
       const cnt = getCatalogCounts().trackCount;
       const lbl = doc.getElementById('fx-discover-radio-now');
@@ -227,6 +231,7 @@ export function createLazyMountController({ disposables, radioWiring, syncHeader
           ['#fx-discover-open-bounty', () => { ensureAppMounted('bounty'); openBountySubView(); }],
           ['#fx-discover-open-oracle', () => { ensureAppMounted('oracle'); Object.assign(uiState, { activeOverlayView: null, activeRootTab: 'discover', activeDiscoverSubView: 'oracle' }); syncHeaderAndViews(); }],
           ['#fx-discover-open-radio', () => { ensureAppMounted('radio'); uiHooks.openRadioView?.('discover'); }],
+          ['#fx-discover-open-miniapps', () => { ensureAppMounted('miniapps'); uiHooks.openMiniappsSubView?.(); }],
           ['#fx-me-open-oracle', () => { ensureAppMounted('oracle'); uiHooks.openOracleSettingsView?.(); }],
           ['#fx-me-open-radio', () => { ensureAppMounted('radio'); uiHooks.openRadioSettingsView?.({ from: 'settings' }); }],
         ];

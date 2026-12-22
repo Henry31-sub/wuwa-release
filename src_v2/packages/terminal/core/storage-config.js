@@ -29,6 +29,7 @@ import {
   withDomainLock,
   patchGlobalConfig,
   patchGlobalConfigSlice,
+  registerRuntimeResettable,
 } from './services/store-kit.js';
 
 export function getFeixunLogs() {
@@ -153,10 +154,49 @@ export async function sanitizeGroup(groupId) {
   return g;
 }
 
-export function getUnreadCounts() { return apiGetVariables({ type: 'chat' })?.fx_unread || {}; }
+const UNREAD_LOCK_DOMAIN = 'fx_unread';
+const pendingUnreadClear = new Map();
+let unreadClearSeq = 0;
+
+export function noteUnreadIncoming(dict) {
+  if (!dict || typeof dict !== 'object' || pendingUnreadClear.size === 0) return;
+  for (const [k, v] of Object.entries(dict)) {
+    if (Number(v) > 0) pendingUnreadClear.delete(k);
+  }
+}
+
+export function getUnreadCounts() {
+  const raw = apiGetVariables({ type: 'chat' })?.fx_unread || {};
+  if (pendingUnreadClear.size === 0) return raw;
+  const out = { ...raw };
+  for (const k of pendingUnreadClear.keys()) out[k] = 0;
+  return out;
+}
 
 export async function saveUnreadCounts(dict) {
-  await apiInsertOrAssignVariables({ fx_unread: dict }, { type: 'chat' });
+  noteUnreadIncoming(dict);
+  return withDomainLock(UNREAD_LOCK_DOMAIN, async () => {
+    noteUnreadIncoming(dict);
+    await apiInsertOrAssignVariables({ fx_unread: dict }, { type: 'chat' });
+  });
+}
+
+export function clearUnreadOptimistic(charKey) {
+  if (!charKey) return false;
+  registerRuntimeResettable('terminal:unread-optimistic', () => pendingUnreadClear.clear());
+  const unreads = getUnreadCounts();
+  if (!unreads[charKey]) return false;
+  const seq = ++unreadClearSeq;
+  pendingUnreadClear.set(charKey, seq);
+  withDomainLock(UNREAD_LOCK_DOMAIN, async () => {
+    if (pendingUnreadClear.get(charKey) !== seq) return;
+    const fresh = apiGetVariables({ type: 'chat' })?.fx_unread || {};
+    if (!fresh[charKey]) return;
+    await apiInsertOrAssignVariables({ fx_unread: { ...fresh, [charKey]: 0 } }, { type: 'chat' });
+  }).catch(() => {}).finally(() => {
+    if (pendingUnreadClear.get(charKey) === seq) pendingUnreadClear.delete(charKey);
+  });
+  return true;
 }
 
 export function fxEncodeKey(key) {

@@ -19,8 +19,6 @@
   --am-divider: var(--fx-hairline, rgba(0, 0, 0, 0.06));
   --am-border: var(--fx-border, rgba(200, 200, 200, 0.55));
   --am-hover: var(--fx-list-item-hover, #f0f4ff);
-  --album-accent: #fa2d48;
-  --album-accent-rgb: 250, 45, 72;
   --phone-radius: var(--fx-radius-panel, 16px);
   --spring-snappy: cubic-bezier(0.32, 1.18, 0.36, 1);
   --spring-island: var(--fx-ease-spring, cubic-bezier(0.22, 1.12, 0.32, 1));
@@ -29,6 +27,13 @@
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   user-select: none;
+}
+
+#fx-main-panel #dynamicIsland {
+  --radio-accent: var(--radio-accent-dark);
+  --radio-accent-rgb: var(--radio-accent-dark-rgb);
+  --radio-accent-hi: var(--radio-accent-dark-hi);
+  --radio-accent-on-solid: var(--radio-accent-on-solid-dark);
 }
 
 #fx-main-panel[data-theme="dark"] #fx-view-radio {
@@ -206,6 +211,16 @@
   left: 60px;
   z-index: 35;
   border-bottom-left-radius: 0;
+}
+#fx-main-panel #fx-view-radio.is-exiting.fx-radio-np-open {
+  top: 0;
+  z-index: var(--fx-z-radio-np, 56);
+  border-radius: var(--phone-radius);
+}
+#fx-main-panel.fx-pc-classic #fx-view-radio.is-exiting.fx-radio-np-open {
+  left: 0;
+  z-index: var(--fx-z-radio-np, 56);
+  border-radius: var(--phone-radius);
 }
 #fx-main-panel #fx-view-radio.is-exiting,
 #fx-main-panel #fx-view-radio.is-exiting * { pointer-events: none !important; }

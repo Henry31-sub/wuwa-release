@@ -1526,3 +1526,161 @@ test('14. R18 Round-4 Frame-0 变形延迟契约：deferUntilMorphEnd、电台�
     assert.doesNotMatch(src, /\son(?:click|change|input|keydown|mousedown|pointerdown|submit)\s*=/i, `${rel} must have zero inline event handlers`);
   }
 });
+
+test('15. PC Dynamic Island zero-jump anchor: scaleX/clientLeft, +12px/+8px floor, sig-width guard & morph LAST-phase frame-1 lock', () => {
+  const makeRectPanel = ({ scaleX = 1, borderL = 1, offsetW = 960, profRight = 100, sigW = 0, nameRight = 93, centerLeft = 420 } = {}) => {
+    const pLeft = 100;
+    const props = new Map();
+    const cls = new Set(['fx-desktop', 'fx-pc-wide']);
+    const map = {
+      '#fx-pc-win-profile': { getBoundingClientRect: () => ({ left: pLeft + (borderL + 12) * scaleX, right: pLeft + (borderL + profRight) * scaleX, width: (profRight - 12) * scaleX }) },
+      '#fx-pc-win-sig': { getBoundingClientRect: () => ({ left: pLeft + (borderL + nameRight + 4) * scaleX, right: pLeft + (borderL + profRight) * scaleX, width: sigW * scaleX }) },
+      '#fx-pc-win-name': { getBoundingClientRect: () => ({ left: pLeft + (borderL + 40) * scaleX, right: pLeft + (borderL + nameRight) * scaleX, width: (nameRight - 40) * scaleX }) },
+      '#fx-pc-titlebar .fx-header-center': { getBoundingClientRect: () => ({ left: pLeft + (borderL + centerLeft) * scaleX, right: pLeft + (borderL + centerLeft + 120) * scaleX, width: 120 * scaleX }) },
+    };
+    const panel = {
+      offsetWidth: offsetW,
+      clientWidth: offsetW - borderL * 2,
+      clientLeft: borderL,
+      dataset: {},
+      classList: {
+        contains: (c) => cls.has(c),
+        add: (...cs) => cs.forEach((c) => cls.add(c)),
+        remove: (...cs) => cs.forEach((c) => cls.delete(c)),
+        toggle: (c, f) => (f === undefined ? (cls.has(c) ? cls.delete(c) : cls.add(c)) : f ? cls.add(c) : cls.delete(c)),
+      },
+      style: {
+        setProperty: (k, v) => props.set(k, v),
+        removeProperty: (k) => props.delete(k),
+        getPropertyValue: (k) => props.get(k) || '',
+      },
+      getBoundingClientRect: () => ({ left: pLeft, top: 40, width: offsetW * scaleX, height: 760 }),
+      querySelector: (sel) => map[sel] || null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => true,
+    };
+    return { panel, props };
+  };
+
+  // 1) scaleX = 0.968 + clientLeft = 1 normalizes back to unscaled local anchorRight + 12px
+  const scaled = makeRectPanel({ scaleX: 0.968, borderL: 1, offsetW: 960, profRight: 100, centerLeft: 420 });
+  const left1 = syncPcWideIslandAnchor(scaled.panel);
+  assert.equal(left1, 112, 'unscaled anchorRight(100) + 12px comfortable gap = 112px');
+  assert.equal(scaled.props.get('--fx-island-left'), '112px');
+
+  // 2) Tight center title must never crush island onto profile: holds +8px hard floor (108px)
+  const tight = makeRectPanel({ scaleX: 1, borderL: 0, offsetW: 960, profRight: 100, centerLeft: 180 });
+  const leftTight = syncPcWideIslandAnchor(tight.panel);
+  assert.equal(leftTight, 108, 'maxBeforeTitle(78) must clamp to safeMinLeft(anchorRight + 8 = 108), never crushing profile');
+
+  // 2b) Narrow unified bar uses 6px tight title gap when it fits above safeMinLeft (never overlaps profile)
+  const narrowTitle = makeRectPanel({ scaleX: 1, borderL: 0, offsetW: 780, profRight: 254, centerLeft: 362 });
+  assert.equal(syncPcWideIslandAnchor(narrowTitle.panel), 264, 'tightBeforeTitle(264) >= safeMinLeft(262) gives 6px title clearance without crossing profile');
+
+  // 3) Idle #fx-pc-win-sig visible guard: anchors off #fx-pc-win-name.right + 7px padding so hiding sig causes 0px jump
+  const withSig = makeRectPanel({ scaleX: 1, borderL: 0, offsetW: 960, profRight: 190, sigW: 85, nameRight: 93, centerLeft: 420 });
+  assert.equal(syncPcWideIslandAnchor(withSig.panel), 112, 'with sig visible, anchor uses nameRight(93) + 7 + 12 = 112px');
+
+  // 4) morphPanelGeometry invokes onLastMeasured at LAST phase so --fx-island-left locks on Frame 1
+  const morphTarget = makeRectPanel({ scaleX: 1, borderL: 0, offsetW: 960, profRight: 100, centerLeft: 420 });
+  morphTarget.panel.classList.remove('fx-pc-wide');
+  morphTarget.panel.classList.add('fx-phone-home');
+  let widePhase = false;
+  morphTarget.panel.getBoundingClientRect = () => (widePhase
+    ? { left: 100, top: 40, width: 960, height: 760 }
+    : { left: 240, top: 40, width: 680, height: 760 });
+  let frame1LeftDuringPlay = '';
+  const origAdd = morphTarget.panel.classList.add;
+  morphTarget.panel.classList.add = (...cs) => {
+    origAdd(...cs);
+    if (cs.includes('fx-panel-morphing')) frame1LeftDuringPlay = morphTarget.props.get('--fx-island-left') || '';
+  };
+  const started = morphPanelGeometry(
+    morphTarget.panel,
+    () => {
+      widePhase = true;
+      morphTarget.panel.classList.remove('fx-phone-home');
+      morphTarget.panel.classList.add('fx-pc-wide');
+      // Default syncPcWideIslandAnchor still returns 0 while fxMorphing==='1'
+      assert.equal(syncPcWideIslandAnchor(morphTarget.panel), 0);
+    },
+    {
+      vp: { w: 1280, h: 900 },
+      onLastMeasured: (el) => syncPcWideIslandAnchor(el, { force: true }),
+    }
+  );
+  assert.equal(started, true);
+  assert.equal(frame1LeftDuringPlay, '112px', '--fx-island-left must be locked BEFORE .fx-panel-morphing PLAY starts');
+  cancelPanelMorph(morphTarget.panel, { settle: false });
+
+  // 5) radio-island.css suppresses transitions during morph and scopes .dynamic-island transform transition
+  const islandCss = fs.readFileSync(path.join(ROOT, 'packages/terminal/ui/styles/radio-island.css'), 'utf8');
+  assert.match(islandCss, /#fx-main-panel:is\(\[data-fx-morphing="1"\],\s*\.fx-panel-morphing\)\s*:is\(\.dynamic-island,\s*\.island-compact-view,\s*\.island-expanded-view\)\s*\{\s*transition:\s*none !important;\s*\}/);
+  assert.match(islandCss, /#fx-main-panel \.dynamic-island\.state-expanded:not\(\.is-swiping\)\s*\{\s*transition:\s*transform 0\.3s var\(--spring-snappy\);\s*\}/);
+  assert.match(islandCss, /#fx-main-panel\.fx-pc-wide \.island-expanded-view\s*\{\s*left:\s*0;\s*top:\s*0;\s*transform-origin:\s*0 0;\s*\}/);
+});
+
+test('16. P0-1: sameSplitChat fast path preserves centered scrim on mode switch and keeps .fx-has-deep-stack accurate', (t) => {
+  const { panel, backdrop } = makeMockHost(t, { vpW: 1440, vpH: 900 });
+  const prevReturnTarget = uiState.chatReturnTarget;
+  const prevSubView = uiState.activeSubView;
+  const prevCurChar = uiState.currentChatChar;
+  t.after(() => {
+    resetRouter();
+    uiState.chatReturnTarget = prevReturnTarget;
+    uiState.activeSubView = prevSubView;
+    uiState.currentChatChar = prevCurChar;
+  });
+  resetRouter();
+  registerRoute('feixun:list', { kind: 'tab', rootTab: 'feixun', subView: 'list', domId: 'fx-view-list', depth: 0 });
+  registerRoute('feixun:chat', { kind: 'subview', rootTab: 'feixun', subView: 'chat', domId: 'fx-view-chat', depth: 1 });
+
+  const viewChat = { id: 'fx-view-chat', classList: makeClassList(['fx-view', 'active']) };
+  const pages = {
+    classList: makeClassList(),
+    dataset: {},
+    querySelector: (s) => (s === '#fx-view-chat.active' ? viewChat : null),
+  };
+  panel.dataset.desktopHome = 'classic';
+  panel.dataset.homeMode = 'classic';
+  panel.dataset.pcCompanion = 'off';
+  panel.classList.add('fx-pc-wide', 'fx-split', 'fx-in-chat', 'fx-pc-classic');
+  panel.querySelector = (s) => (s === '.fx-thread-pages' ? pages : null);
+  uiState.activeSubView = 'chat';
+  uiState.currentChatChar = '今汐';
+
+  // Case A: float/companion -> centered switch while in feixun:chat (panel already has .fx-split, scrim absent)
+  navigateTo('feixun:list');
+  navigateTo('feixun:chat', { charKey: '今汐' });
+  backdrop.classList.remove('fx-pc-scrim', 'fx-pc-ios-scrim');
+  syncPcShellState(panel, {
+    desktop: true, home: false, visible: true, updateScrim: true,
+    navStackLen: getNavStack().length, routeId: 'feixun:chat', prevRouteId: 'feixun:chat',
+  });
+  assert.equal(backdrop.classList.contains('fx-pc-scrim'), true, 'centered scrim must be restored even on sameSplitChat fast path');
+  assert.equal(panel.classList.contains('fx-has-deep-stack'), false, 'normal [feixun:list, feixun:chat] stack must not set fx-has-deep-stack');
+
+  // Case B: Moments -> chat sets .fx-has-deep-stack, then clicking left-list contact clears it on sameSplitChat
+  uiState.chatReturnTarget = { type: 'moments', scrollTop: 80 };
+  syncPcShellState(panel, {
+    desktop: true, home: false, visible: true, updateScrim: true,
+    navStackLen: getNavStack().length, routeId: 'feixun:chat', prevRouteId: 'feixun:chat',
+  });
+  assert.equal(panel.classList.contains('fx-has-deep-stack'), true, 'chatReturnTarget must enable .fx-has-deep-stack');
+
+  uiState.chatReturnTarget = null;
+  syncPcShellState(panel, {
+    desktop: true, home: false, visible: true, updateScrim: true,
+    navStackLen: getNavStack().length, routeId: 'feixun:chat', prevRouteId: 'feixun:chat',
+  });
+  assert.equal(panel.classList.contains('fx-has-deep-stack'), false, 'clearing chatReturnTarget on split switch must remove .fx-has-deep-stack');
+
+  // Case C: Pushing feixun:chat(B) on top of feixun:chat(A) enables .fx-has-deep-stack
+  navigateTo('feixun:chat', { charKey: '长离', push: true });
+  syncPcShellState(panel, {
+    desktop: true, home: false, visible: true, updateScrim: true,
+    navStackLen: getNavStack().length, routeId: 'feixun:chat', prevRouteId: 'feixun:chat',
+  });
+  assert.equal(panel.classList.contains('fx-has-deep-stack'), true, 'pushed chat caller must enable .fx-has-deep-stack');
+});

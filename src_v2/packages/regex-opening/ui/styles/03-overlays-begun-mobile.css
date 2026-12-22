@@ -160,6 +160,8 @@
 @media (max-width: 720px) {
     .ww-app { margin: 6px 2px; padding: 16px 12px 12px; border-radius: 16px; }
     .ww-app::after { display: none; }
+    .page-start { padding-top: 30px; }
+    .start-eyebrow { font-size: 9.5px; letter-spacing: 0.26em; text-indent: 0.26em; white-space: nowrap; }
     .start-title { font-size: clamp(16px, 7vw, 26px); }   /* 移动端窄容器（12px内边距）用更紧的上限，保持单行 */
     .form-grid, .scene-grid { grid-template-columns: 1fr; }
     .dep-list { gap: 6px 12px; }

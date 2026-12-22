@@ -38,6 +38,7 @@ const FLOAT_HTML =
   `<nav class="ww-float-nav" aria-label="状态栏快捷入口">` +
   `<button type="button" data-tab="page-user" data-theme="theme-blue">状态</button>` +
   `<button type="button" data-tab="page-story" data-theme="theme-purple">剧情</button>` +
+  `<button type="button" data-tab="page-records" data-theme="theme-amber">记录<span class="ww-float-dot" id="ww-float-records-dot" aria-hidden="true" hidden></span></button>` +
   `<button type="button" data-tab="page-chars" data-theme="theme-pink">角色</button>` +
   `<button type="button" data-tab="page-opt" data-theme="theme-green">行动</button>` +
   `<button type="button" data-float-action="plot-trail" title="打开漂泊行迹">行迹</button>` +
@@ -57,8 +58,28 @@ export function createFloatingHud({ cssText = '', getStateData, onJumpTab, onOpe
   let panel = null, shadow = null, restoreAnchor = null, cachedActionBtn = null;
   let lastActionUi = null, dragOrigin = null, cleanupSwipeFirewall = null;
   let currentTheme = 'theme-blue', hasExplicitTheme = false, isMini = loadSavedMini(), destroyed = false, lastCreditsStr = '';
+  let activeTabId = '', recordsDotVisible = false;
 
   const isOpen = () => Boolean(panel && panel.isConnected);
+
+  function syncNavChrome() {
+    if (!shadow) return;
+    for (const btn of shadow.querySelectorAll('.ww-float-nav button[data-tab]')) {
+      btn.classList.toggle('is-active', Boolean(activeTabId && btn.getAttribute('data-tab') === activeTabId));
+    }
+    const dot = shadow.getElementById('ww-float-records-dot');
+    if (dot) dot.hidden = !recordsDotVisible;
+  }
+
+  function setActiveTab(tabId) {
+    activeTabId = typeof tabId === 'string' ? tabId : '';
+    if (isOpen()) syncNavChrome();
+  }
+
+  function setRecordsDot(visible) {
+    recordsDotVisible = Boolean(visible);
+    if (isOpen()) syncNavChrome();
+  }
 
   function position(x, y) {
     if (!panel || !panel.isConnected) return;
@@ -155,6 +176,7 @@ export function createFloatingHud({ cssText = '', getStateData, onJumpTab, onOpe
       else if (!wantAction && cachedActionBtn && cachedActionBtn.isConnected) cachedActionBtn.remove();
     }
     applyMiniState();
+    syncNavChrome();
   }
 
   function close(restoreFocus = false) {
@@ -287,5 +309,5 @@ export function createFloatingHud({ cssText = '', getStateData, onJumpTab, onOpe
 
   function toggle(forcedData) { if (isOpen()) { close(false); return false; } return open(forcedData); }
   function destroy() { destroyed = true; close(false); }
-  return { open, close, toggle, update, setTheme, isOpen, destroy };
+  return { open, close, toggle, update, setTheme, setActiveTab, setRecordsDot, isOpen, destroy };
 }

@@ -77,9 +77,9 @@
 .ww-float-root.is-combat .ww-trace::before { animation: ww-trace-combat 1.05s ease-in-out infinite; }
 .ww-float-root.is-combat .ww-trace::after { background: linear-gradient(90deg, transparent, var(--ww-combat-fg), transparent); animation-duration: 1.8s; }
 
-.ww-float-root .ww-float-nav, .ww-float-root nav { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding: 2px 11px 11px; }
+.ww-float-root .ww-float-nav, .ww-float-root nav { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; padding: 2px 11px 11px; }
 .ww-float-root .ww-float-nav button, .ww-float-root nav button {
-  grid-column: span 2; min-height: 34px; padding: 4px 6px; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  grid-column: span 4; min-height: 34px; padding: 4px 6px; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
   border-radius: 10px; border: 1px solid var(--border-soft); background: rgba(12, 20, 29, 0.54); color: var(--text-body-3);
   font-family: var(--ww-sans); font-size: 12px; font-weight: 500; cursor: pointer;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08); transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 90ms ease;
@@ -88,18 +88,41 @@
   background: rgba(255, 255, 255, 0.72); border-color: var(--border-mid); color: var(--text-main);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
+.ww-float-root .ww-float-nav button:nth-child(1):nth-last-child(7),
+.ww-float-root .ww-float-nav button:nth-child(2):nth-last-child(6),
+.ww-float-root .ww-float-nav button:nth-child(3):nth-last-child(5),
+.ww-float-root .ww-float-nav button:nth-child(4):nth-last-child(4),
+.ww-float-root nav button:nth-child(1):nth-last-child(7),
+.ww-float-root nav button:nth-child(2):nth-last-child(6),
+.ww-float-root nav button:nth-child(3):nth-last-child(5),
+.ww-float-root nav button:nth-child(4):nth-last-child(4) { grid-column: span 3; }
 .ww-float-root .ww-float-nav button:nth-child(4):nth-last-child(2),
 .ww-float-root .ww-float-nav button:nth-child(5):last-child,
 .ww-float-root nav button:nth-child(4):nth-last-child(2),
 .ww-float-root nav button:nth-child(5):last-child,
 .ww-float-root .ww-float-nav button:first-child:nth-last-child(4),
-.ww-float-root .ww-float-nav button:first-child:nth-last-child(4) ~ button { grid-column: span 3; }
+.ww-float-root .ww-float-nav button:first-child:nth-last-child(4) ~ button { grid-column: span 6; }
 .ww-float-root .ww-float-nav button:hover, .ww-float-root nav button:hover {
   border-color: var(--accent-color); color: var(--accent-bright); background: color-mix(in srgb, var(--accent-color) 20%, rgba(12, 20, 29, 0.62));
 }
 .ww-float-root.light-mode .ww-float-nav button:hover, .ww-float-root.light-mode nav button:hover {
   color: var(--accent-color); background: color-mix(in srgb, var(--accent-color) 12%, rgba(255, 255, 255, 0.86));
 }
+.ww-float-root .ww-float-nav button.is-active, .ww-float-root nav button.is-active {
+  background: var(--accent-dim); border-color: var(--accent-border); color: var(--accent-bright); font-weight: 600;
+  box-shadow: inset 0 1px 0 var(--tab-rim, rgba(255, 255, 255, 0.20)), 0 0 10px var(--tab-glow, transparent);
+}
+.ww-float-root.light-mode .ww-float-nav button.is-active, .ww-float-root.light-mode nav button.is-active {
+  background: color-mix(in srgb, var(--accent-color) 13%, rgba(255, 255, 255, 0.90)); border-color: var(--accent-border); color: var(--accent-color);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), 0 1px 6px var(--tab-glow, transparent);
+}
+.ww-float-root .ww-float-nav button[data-tab="page-records"], .ww-float-root nav button[data-tab="page-records"] { position: relative; }
+.ww-float-root .ww-float-dot {
+  position: absolute; top: 4px; right: 5px; width: 5px; height: 5px; border-radius: 50%; pointer-events: none;
+  background: #f2a66c; box-shadow: 0 0 0 1.5px var(--tab-card-bg, rgba(19, 31, 45, 0.85)), 0 0 5px rgba(242, 166, 108, 0.55);
+}
+.ww-float-root.light-mode .ww-float-dot { background: #b44a12; box-shadow: 0 0 0 1.5px rgba(255, 253, 248, 0.94), 0 0 4px rgba(180, 74, 18, 0.40); }
+.ww-float-root .ww-float-dot[hidden] { display: none !important; }
 .ww-float-root .ww-float-nav button[data-float-action="plot-trail"] { color: var(--ww-gold-bright); border-color: var(--ww-gold-line); }
 .ww-float-root.light-mode .ww-float-nav button[data-float-action="plot-trail"] { color: var(--ww-gold); border-color: var(--ww-gold-line); }
 .ww-float-root .ww-float-nav button:active, .ww-float-root nav button:active { transform: scale(0.97); }

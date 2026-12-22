@@ -166,7 +166,7 @@
 }
 .fx-ios.ios-edit .ios-transport { pointer-events: none; }
 .fx-ios.ios-edit .fx-ios-track { transition: none; }
-.fx-ios.ios-edit .fx-ios-main[aria-hidden="true"]:not(:has(.ios-lift)) { visibility: hidden; }
+.fx-ios.ios-edit .fx-ios-main[aria-hidden="true"]:not(.is-drag-host) { visibility: hidden; }
 .ios-widget { position: relative; border-radius: 23px; }
 #fx-main-panel .fx-ios .ios-widget .ios-glass {
   width: 100%; height: 100%; display: flex; flex-direction: column;
@@ -196,31 +196,42 @@
 .ios-clock[data-weather-tone="night"] .ios-weather-dot { background: #818cf8; }
 
 /* 先约电台 2×2 播放小组件 */
-#fx-main-panel .fx-ios .ios-widget .ios-player { padding: clamp(9px, 2.8cqw, 12px) clamp(11px, 3.2cqw, 14px) 4px; }
+#fx-main-panel .fx-ios .ios-widget .ios-player.ios-glass {
+  padding: clamp(9px, 2.8cqw, 12px) clamp(11px, 3.2cqw, 14px) 4px;
+  background: linear-gradient(155deg, rgba(var(--radio-accent-tint-rgb, 76, 116, 183), 0.12), rgba(var(--radio-accent-tint-rgb, 76, 116, 183), 0.03) 55%, transparent), rgba(255, 255, 255, 0.68);
+  border-color: rgba(var(--radio-accent-light-rgb, 28, 83, 177), 0.22); transition: border-color 0.36s ease;
+}
+#fx-main-panel[data-theme="dark"] .fx-ios .ios-widget .ios-player.ios-glass {
+  background: linear-gradient(155deg, rgba(var(--radio-accent-tint-rgb, 76, 116, 183), 0.16), rgba(var(--radio-accent-tint-rgb, 76, 116, 183), 0.04) 55%, transparent), var(--ios-glass-bg);
+  border-color: rgba(var(--radio-accent-dark-rgb, 150, 189, 255), 0.24);
+}
 .ios-player-aura {
   position: absolute; inset: -12px; background-size: cover; background-position: center; opacity: 0;
   pointer-events: none; z-index: 0; filter: blur(22px) saturate(140%); transform: scale(1.12); transition: opacity 0.32s ease;
 }
-.ios-player-aura.has-cover { opacity: 0.22; }
+.ios-player-aura.has-cover { opacity: 0.10; }
+#fx-main-panel[data-theme="dark"] .ios-player-aura.has-cover { opacity: 0.18; }
 #fx-main-panel .fx-ios .ios-song { position: relative; z-index: 1; display: flex; flex: 1; flex-direction: column; align-items: stretch; width: 100%; text-align: left; gap: 1px; min-height: 0; }
 .ios-song-head { display: flex; align-items: flex-start; justify-content: space-between; width: 100%; margin-bottom: auto; min-height: 0; }
 .ios-album {
   display: grid; place-items: center; position: relative; width: clamp(32px, calc(46px / var(--fx-font-scale-tight, 1)), 48px); aspect-ratio: 1; flex-shrink: 0; border-radius: 12px; overflow: hidden;
-  background: radial-gradient(circle, #fff 10%, transparent 14% 36%, rgba(255, 255, 255, 0.65) 40%, transparent 46%), linear-gradient(140deg, #ff7897, #fa315b 49%, #a01135);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.26), inset 0 1px 0.5px rgba(255, 255, 255, 0.28);
+  background: radial-gradient(circle, #fff 10%, transparent 14% 36%, rgba(255, 255, 255, 0.65) 40%, transparent 46%), linear-gradient(140deg, var(--radio-accent, #1c53b1), rgba(var(--radio-accent-tint-rgb, 76, 116, 183), 0.92));
+  box-shadow: 0 6px 16px rgba(var(--radio-accent-rgb, 28, 83, 177), 0.22), inset 0 1px 0.5px rgba(255, 255, 255, 0.28); transition: box-shadow 0.36s ease;
 }
 .ios-album img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
-#fx-main-panel .ios-player-wave { margin-left: auto; padding-top: 2px; }
+#fx-main-panel .ios-player-wave { margin-left: auto; margin-top: 2px; }
 #fx-main-panel:not(.fx-phone-home) .ios-player-wave .waveform-bar { animation: none; transform: scaleY(0.18); opacity: 0.52; }
 .ios-song b { max-width: 100%; font-size: calc(12.5px * var(--fx-font-scale-tight, 1)); font-weight: 700; line-height: 1.18; min-height: 0; }
 .ios-song [data-field="artist"] { max-width: 100%; font-size: calc(10.5px * var(--fx-font-scale-tight, 1)); line-height: 1.18; color: var(--ios-sub); }
-.ios-progress { display: block; width: 100%; height: 3px; background: rgba(131, 148, 168, 0.30); border-radius: 999px; overflow: hidden; margin-top: 3px; flex-shrink: 0; }
-.ios-progress i { display: block; background: var(--ios-tint); height: 100%; border-radius: inherit; transition: width 0.4s linear; }
+.ios-progress { display: block; width: 100%; height: 3px; background: rgba(var(--radio-accent-light-rgb, 28, 83, 177), 0.16); border-radius: 999px; overflow: hidden; margin-top: 3px; flex-shrink: 0; transition: background-color 0.36s ease; }
+#fx-main-panel[data-theme="dark"] .ios-progress { background: rgba(255, 255, 255, 0.16); }
+.ios-progress i { display: block; background: linear-gradient(90deg, var(--radio-accent, var(--ios-tint)), var(--radio-accent-hi, var(--radio-accent, var(--ios-tint)))); height: 100%; border-radius: inherit; transition: width 0.4s linear, background-color 0.36s ease; }
 .ios-transport { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin-inline: -4px; flex-shrink: 0; }
 #fx-main-panel .fx-ios .ios-transport button { height: 32px; flex: 1; display: grid; place-items: center; border-radius: 10px; transition: transform 0.16s ease, opacity 0.16s ease; }
 #fx-main-panel .fx-ios .ios-transport button:active { transform: scale(0.88); }
 .ios-transport svg { width: 14px; height: 14px; fill: currentColor; }
-.ios-transport [data-ios="toggle"] svg { width: 28px; height: 28px; padding: 6.5px; border-radius: 50%; fill: var(--ios-tint); background: rgba(254, 49, 89, 0.16); }
+.ios-transport [data-ios="toggle"] svg { width: 28px; height: 28px; padding: 6.5px; border-radius: 50%; fill: var(--radio-accent, var(--ios-tint)); background: rgba(var(--radio-accent-light-rgb, 28, 83, 177), 0.14); box-shadow: inset 0 0 0 1px rgba(var(--radio-accent-light-rgb, 28, 83, 177), 0.22); transition: background-color 0.36s ease, box-shadow 0.36s ease, fill 0.36s ease; }
+#fx-main-panel[data-theme="dark"] .ios-transport [data-ios="toggle"] svg { background: rgba(var(--radio-accent-dark-rgb, 150, 189, 255), 0.20); box-shadow: inset 0 0 0 1px rgba(var(--radio-accent-dark-rgb, 150, 189, 255), 0.28); }
 
 /* 4 列 HIG 图标网格（纯 SVG 超椭圆轮廓阴影，零白边叠加） */
 .ios-grid { display: grid; grid-template-columns: repeat(4, var(--ios-icon)); justify-content: space-between; row-gap: clamp(14px, 2.1cqh, 18px); min-height: 60px; }
@@ -320,11 +331,15 @@
 #fx-main-panel .fx-ios.ios-edit .ios-change, #fx-main-panel .fx-ios [data-zone="more"] .ios-change { display: grid; }
 #fx-main-panel .fx-ios [data-zone="more"] .ios-change { background: #0a84ff; color: #fff; }
 #fx-main-panel .fx-ios.ios-edit button { touch-action: none; }
-.ios-lift { z-index: 12; pointer-events: none; opacity: 0.96; scale: 1.10; }
+.ios-lift { z-index: 12; pointer-events: none; opacity: 0.96; scale: 1.10; will-change: translate, transform; }
 .ios-lift .ios-art { box-shadow: none; }
-.ios-lift .ios-art img { filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.38)) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.22)); }
-.fx-ios:has(.ios-lift) :is(.fx-ios-pager, .fx-ios-main) { overflow: visible; }
-.fx-ios-pager:has(.ios-lift), .ios-dock:has(.ios-lift) { z-index: 8; }
+.ios-lift .ios-art img { filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.34)); }
+.fx-ios.is-dragging :is(.fx-ios-pager, .fx-ios-main) { overflow: visible; }
+.fx-ios-pager.is-drag-host, .ios-dock.is-drag-host { z-index: 8; }
+.fx-ios.is-dragging .ios-tile:not(.ios-lift) .ios-art, .fx-ios.is-dragging .ios-widget:not(.ios-lift) > .ios-glass { animation-play-state: paused; }
+#fx-main-panel .fx-ios.ios-edit .ios-widget > .ios-glass { backdrop-filter: blur(12px) saturate(145%); -webkit-backdrop-filter: blur(12px) saturate(145%); }
+#fx-main-panel .fx-ios.is-dragging .ios-glass { backdrop-filter: blur(8px) saturate(135%); -webkit-backdrop-filter: blur(8px) saturate(135%); }
+.fx-ios.is-dragging .ios-player-aura { filter: none; opacity: 0; }
 .ios-snap-slot { pointer-events: none; z-index: 0; border-radius: 22.4%; justify-self: center; align-self: start; width: min(var(--ios-icon), var(--ios-art-limit, 64px)); height: min(var(--ios-icon), var(--ios-art-limit, 64px)); background: rgba(255, 255, 255, 0.24); border: 1.5px dashed rgba(16, 27, 49, 0.28); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.34); }
 #fx-main-panel[data-theme="dark"] .ios-snap-slot { background: rgba(255, 255, 255, 0.11); border-color: rgba(255, 255, 255, 0.42); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18); }
 .ios-snap-slot.is-widget { width: 100%; height: auto; max-height: min(168px, 100%); aspect-ratio: 1; border-radius: 23px; }
@@ -345,16 +360,18 @@
 #fx-app-paper label.fx-toggle { display: inline-block; width: 44px; height: 24px; margin: 0; flex: none; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .ios-edit .ios-tile:not(.ios-lift) .ios-art, .ios-edit .ios-widget:not(.ios-lift) > .ios-glass { animation: fx-ios-wiggle 0.19s ease-in-out infinite alternate; }
+  .ios-edit .ios-tile:not(.ios-lift) .ios-art { animation: fx-ios-wiggle 0.19s ease-in-out infinite alternate; }
+  .ios-edit .ios-widget:not(.ios-lift) > .ios-glass { animation: fx-ios-wiggle-soft 0.28s ease-in-out infinite alternate; }
   .ios-edit .ios-tile:nth-child(2n) .ios-art { animation-direction: alternate-reverse; }
   .ios-lift.ios-lifting { animation: fx-ios-lift-in 130ms cubic-bezier(0.22, 1, 0.36, 1); }
   .ios-edge-hint:is(.is-left, .is-right) { animation: fx-ios-edge-charge var(--edge-ms, 600ms) ease-out forwards; }
   @keyframes fx-ios-wiggle { from { rotate: -1.5deg; } to { rotate: 1.5deg; } }
+  @keyframes fx-ios-wiggle-soft { from { rotate: -0.6deg; } to { rotate: 0.6deg; } }
   @keyframes fx-ios-lift-in { from { transform: translate3d(0, 10px, 0); scale: 1; } to { transform: translate3d(0, 0, 0); scale: 1.10; } }
   @keyframes fx-ios-edge-charge { from { opacity: 0.18; transform: scaleY(0.5); } to { opacity: 0.96; transform: scaleY(1); } }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fx-ios-track, .ios-dock, .ios-pages, .fx-statusbar::after, .ios-art, .ios-page-dot, .ios-progress i, .ios-player-aura, .ios-transport button, .ios-location .ios-edit-ico, .ios-lift, .ios-edge-hint, .fx-ios-wall .fx-app-wall, .fx-ios-wall::before { transition: none !important; animation: none !important; }
+  .fx-ios-track, .ios-dock, .ios-pages, .fx-statusbar::after, .ios-art, .ios-page-dot, .ios-player.ios-glass, .ios-album, .ios-progress, .ios-progress i, .ios-player-aura, .ios-transport button, .ios-transport [data-ios="toggle"] svg, .ios-location .ios-edit-ico, .ios-lift, .ios-edge-hint, .fx-ios-wall .fx-app-wall, .fx-ios-wall::before { transition: none !important; animation: none !important; }
   .fx-ios-wall .fx-app-wall { filter: none !important; transform: none !important; }
   .fx-ios-wall::before { opacity: 0 !important; }
 }

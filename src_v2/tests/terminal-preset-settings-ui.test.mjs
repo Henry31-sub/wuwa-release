@@ -370,11 +370,15 @@ test('1. 模板双卡片、树形双分支、Izumi/图灵分段器、11处方案
   assert.match(aboutSlice, /id="fx-about-credits"[^>]*>.*致谢与参考/);
   const youxingIdx = creditsSlice.indexOf('@游星');
   const pigeonIdx = creditsSlice.indexOf('@Pigeon(家妻顾清寒)');
+  const huijiuIdx = creditsSlice.indexOf('@灰鸠');
+  const hunziIdx = creditsSlice.indexOf('@我是混子');
   const izumiIdx = creditsSlice.indexOf('@泉此方');
   const langchaoIdx = creditsSlice.indexOf('@⁺✞ʚ界徐盛重度依赖ɞ✟₊');
   const turingIdx = creditsSlice.indexOf('@学徒黛岚');
   const princeIdx = creditsSlice.indexOf('@Prince');
-  assert.ok(youxingIdx > 0 && youxingIdx < pigeonIdx && pigeonIdx < izumiIdx && izumiIdx < langchaoIdx && langchaoIdx < turingIdx && turingIdx < princeIdx);
+  assert.ok(youxingIdx > 0 && youxingIdx < pigeonIdx && pigeonIdx < huijiuIdx && huijiuIdx < hunziIdx && hunziIdx < izumiIdx && izumiIdx < langchaoIdx && langchaoIdx < turingIdx && turingIdx < princeIdx);
+  assert.match(creditsSlice, /href="https:\/\/discord\.com\/channels\/1134557553011998840\/1475468066640105514"/);
+  assert.match(creditsSlice, /href="https:\/\/discord\.com\/channels\/1380075940285124724\/1505050982214533201"/);
   assert.doesNotMatch(creditsSlice, /工具调用|<a[^>]*>[^<]*@/);
   assert.doesNotMatch(oracleHtml, /关于此功能/);
   assert.match(oracleTabJs, /感谢 @Prince 授权「故事神谕」插件/);

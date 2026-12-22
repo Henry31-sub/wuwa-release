@@ -43,6 +43,23 @@ export const PREVIEW_HOST_CSS = String.raw`
     .mes-head { display: flex; justify-content: space-between; font-size: 12px; color: #94a3b8; margin-bottom: 5px; }
     .mes-head b { color: #f1f5f9; font-weight: 600; }
     .mes_text { font-size: 14px; line-height: 1.65; color: #dce4ee; white-space: pre-wrap; word-break: break-word; }
+    .mes_text p { margin: 0 0 8px; }
+    .mes_text p:last-child { margin-bottom: 0; }
+    .mes_text pre {
+      margin: 8px 0; padding: 10px 12px; border-radius: 8px; overflow-x: auto;
+      background: rgba(9, 12, 18, 0.72); border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12.5px; line-height: 1.5; color: #cbd5e1; white-space: pre-wrap;
+    }
+    .mes_text code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; }
+    .mes_text details {
+      margin: 8px 0; padding: 8px 11px; border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 13px; color: #94a3b8;
+    }
+    .mes_text details summary { cursor: pointer; font-weight: 600; color: #cbd5e1; }
+    .mes_text details p { margin: 6px 0 0; }
+    .mes_text q { quotes: "「" "」"; }
+    .mes_text .pv-story-wrap { margin: 6px 0; }
     #form_sheld {
       flex: none; padding: 10px 16px 14px; border-top: 1px solid rgba(255, 255, 255, 0.08);
       background: rgba(16, 20, 28, 0.96); display: flex; gap: 10px; align-items: flex-end;
@@ -57,6 +74,41 @@ export const PREVIEW_HOST_CSS = String.raw`
       border: 1px solid rgba(56, 139, 253, 0.4); background: #1f6feb; color: #fff;
       font-size: 13px; font-weight: 600; cursor: pointer;
     }
+    /* 日间主题仿真 SillyTavern #sheld/#chat/.mes/.mes_text（与 theme=light 同步） */
+    html[data-preview-theme="light"], html[data-preview-theme="light"] body { background: #e8edf4; color: #1e293b; }
+    html[data-preview-theme="light"] #sheld {
+      background: #f8fafc; border-inline-color: rgba(15, 23, 42, 0.10);
+      box-shadow: 0 0 36px rgba(15, 23, 42, 0.08);
+    }
+    html[data-preview-theme="light"] .st-sheld-top {
+      background: rgba(255, 255, 255, 0.94); border-bottom-color: rgba(15, 23, 42, 0.08); color: #64748b;
+    }
+    html[data-preview-theme="light"] .st-sheld-top strong { color: #0f172a; }
+    html[data-preview-theme="light"] .mes {
+      background: #ffffff; border-color: rgba(15, 23, 42, 0.09); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+    html[data-preview-theme="light"] .mes[is_user="true"] { background: #f0f6ff; border-color: rgba(37, 99, 235, 0.18); }
+    html[data-preview-theme="light"] .mes-avatar { background: linear-gradient(145deg, #dbeafe, #e2e8f0); color: #1e293b; }
+    html[data-preview-theme="light"] .mes-head { color: #64748b; }
+    html[data-preview-theme="light"] .mes-head b { color: #0f172a; }
+    html[data-preview-theme="light"] .mes_text { color: #1f2937; }
+    html[data-preview-theme="light"] .mes_text pre {
+      background: #f1f5f9; border-color: rgba(15, 23, 42, 0.10); color: #334155;
+    }
+    html[data-preview-theme="light"] .mes_text details {
+      background: #f8fafc; border-color: rgba(15, 23, 42, 0.10); color: #475569;
+    }
+    html[data-preview-theme="light"] .mes_text details summary { color: #1e293b; }
+    html[data-preview-theme="light"] #form_sheld {
+      background: rgba(248, 250, 252, 0.96); border-top-color: rgba(15, 23, 42, 0.09);
+    }
+    html[data-preview-theme="light"] #send_textarea {
+      background: #ffffff; border-color: rgba(15, 23, 42, 0.16); color: #0f172a;
+    }
+    html[data-preview-theme="light"] .pv-dev-fab {
+      background: rgba(255, 255, 255, 0.92); border-color: rgba(15, 23, 42, 0.14); color: #334155;
+    }
+    html[data-preview-theme="light"] .pv-dev-fab:hover { background: #ffffff; color: #0f172a; }
     /* 低层级可折叠开发诊断角标与抽屉（绝不遮挡 #fx-main-panel / #wb-switcher-panel） */
     .pv-dev-fab {
       position: fixed; left: 12px; bottom: 12px; z-index: 120;
@@ -245,9 +297,35 @@ export function buildPreviewBodyHtml({ bundleSizeKb, wbSizeKb }) {
         <button type="button" class="dock-btn" data-pv-jump="radio-lyrics">电台</button>
         <button type="button" class="dock-btn" data-pv-jump="bounty">委托</button>
         <button type="button" class="dock-btn" data-pv-jump="oracle">神鱼</button>
+        <button type="button" class="dock-btn" data-pv-jump="miniapps">小程序</button>
+        <button type="button" class="dock-btn" data-pv-jump="dialogue-beautify">正文美化</button>
         <button type="button" class="dock-btn" data-pv-jump="settings">设置</button>
         <button type="button" class="dock-btn primary" data-pv-jump="worldbook">世界书</button>
         <button type="button" class="dock-btn" data-pv-jump="plot">漂泊行迹</button>
+      </div>
+    </div>
+    <div class="dock-sec">
+      <div class="dock-sec-title"><span>正文美化验证</span><button type="button" class="dock-btn" id="pv-toggle-dlg-beautify">切换开关</button></div>
+      <div class="dock-row">
+        <button type="button" class="dock-btn" data-pv-dlg-style="theater">剧场光脊</button>
+        <button type="button" class="dock-btn" data-pv-dlg-style="folio">笺页典藏</button>
+        <button type="button" class="dock-btn" data-pv-dlg-style="bubble">轻盈气泡</button>
+      </div>
+      <div class="dock-row">
+        <button type="button" class="dock-btn" id="pv-toggle-dlg-dynamic">动态开关</button>
+        <button type="button" class="dock-btn" id="pv-toggle-dlg-square">强制 1:1</button>
+      </div>
+      <div class="dock-row">
+        <button type="button" class="dock-btn" data-pv-dlg-static="alt1">插图1</button>
+        <button type="button" class="dock-btn" data-pv-dlg-static="alt2">插图2</button>
+        <button type="button" class="dock-btn" data-pv-dlg-static="standing">立绘</button>
+        <button type="button" class="dock-btn" data-pv-dlg-static="avatar">头像</button>
+      </div>
+      <div class="dock-row">
+        <button type="button" class="dock-btn" data-pv-rover="canon-m">原著男漂</button>
+        <button type="button" class="dock-btn" data-pv-rover="canon-f">原著女漂</button>
+        <button type="button" class="dock-btn" data-pv-rover="oc">原创主角</button>
+        <button type="button" class="dock-btn" data-pv-rover="dual">双漂泊者</button>
       </div>
     </div>
     <div class="dock-sec">

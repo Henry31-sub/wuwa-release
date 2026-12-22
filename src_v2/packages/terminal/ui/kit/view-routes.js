@@ -119,6 +119,15 @@ const BASE_ROUTE_DEFS = [
     onBack: () => Boolean(uiHooks.handleOracleBack?.()),
   },
   {
+    id: 'discover:miniapps', aliases: ['miniapps'], domId: 'fx-view-miniapps', kind: 'subview', rootTab: 'discover', discoverSubView: 'miniapps',
+    title: '小程序',
+    getTitle: () => uiHooks.getMiniappsHeaderTitle?.() || '小程序',
+    depth: 1, showTabs: false, hdrBtns: ['#fx-back-btn'],
+    onRender: () => deferWarmRender('discover:miniapps', (p) => hasKids(p, '#fx-view-miniapps'), () => uiHooks.renderMiniappsView?.()),
+    onBack: () => Boolean(uiHooks.handleMiniappsBack?.()),
+    onExit: () => uiHooks.cleanupMiniappsView?.(),
+  },
+  {
     id: 'me:main', aliases: ['me'], domId: 'fx-view-me', kind: 'tab', rootTab: 'me',
     title: '我', depth: 0, showTabs: false, hdrBtns: ['#fx-back-btn'],
     onRender: () => deferWarmRender('me:main', (p) => Boolean(p.querySelector?.('#fx-me-name')?.textContent), () => uiHooks.renderMeTab()),

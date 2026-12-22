@@ -7,7 +7,7 @@
 /* 全屏层只在手机端铺满时占位，透明底板避免关闭动画黑屏；遮罩悬浮单独走 .fx-mobile-scrim。 */
 #fx-backdrop { display: contents; }
 #fx-backdrop.fx-screen {
-  display: block; position: fixed; top: 0; left: 0; z-index: 2147483647;
+  display: block; position: fixed; top: 0; left: 0; z-index: 2147483640;
   width: 100vw; width: 100dvw; height: 100vh; height: 100dvh;
   background: transparent; overflow: hidden; overscroll-behavior: none;
 }
@@ -100,8 +100,6 @@ html.fx-screen-open, html.fx-screen-open body { overflow: hidden !important; ove
 #fx-main-panel:not(.fx-desktop).fx-rp-detail-hdr .fx-statusbar #fx-ios-home-close-btn { color: #ffffff; }
 
 .fx-phone:not(.fx-classic) #fx-view-discover .fx-discover-oracle-group { display: none !important; }
-.fx-phone .fx-discover-list { display: flex; flex-direction: column; }
-.fx-phone .fx-discover-bounty-group { order: 1; }
 #fx-main-panel.fx-phone.fx-me-seamless .fx-header-main { min-height: 38px; }
 
 #fx-view-home { overflow-y: auto; }

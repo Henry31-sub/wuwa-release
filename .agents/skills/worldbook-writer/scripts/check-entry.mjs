@@ -4,16 +4,16 @@
  * 检查项目：
  *   1. 0 破折号（——）、0 中文空格停顿（须用 ·）、0 未替换占位符
  *   2. 禁词表绝对禁词 / 禁用句式 / 禁用比喻 / 禁用动作 / 语气形容（自动豁免逐字原台词区块）
- *   3. 资料库元数据、报告编号、幕后工作流词、冗余不对称/生僻服装黑话、现代角色古风评书词
+ *   3. 资料库元数据、报告编号、幕后工作流词、冗余不对称/生僻服装黑话、现代角色古风评书词、非古风条目半文言缩略腔轻度提醒（WARN）
  *   4. 分区性爱经验禁区（<*_NSFW> 与 <*_Personality> 内严禁写处女/经验词，允许在 YAML 基本信息出现）
  *   5. XML 标签闭合配对与根标签首尾校验、EJS 语法与严禁声明变量校验
  *   6. 直角引号「」/『』配对与嵌套检查
- *   7. 按条目类型（pro / lite / story / normal）做专项结构、四声部 <=3、逐字原台词与体量检查
- *   8. 可选：锁定旧 <*_NSFW> 块 100% 逐字符核验（并跳过块内扫描）
+ *   7. 按条目类型（pro / lite / story / normal）做专项结构、逐字原台词、疑似电报塞砖提醒与纯观测体量参考
+ *   8. 可选：锁定旧 <*_NSFW> 块 100% 逐字符核验（并跳过块内扫描）、增量更新模式（--incremental）
  *
  * 用法：
  *   node check-entry.mjs <成品文件.md> [--type pro|lite|story|normal]
- *     [--paired-lite] [--lite-only] [--corpus <语料库路径>]
+ *     [--paired-lite] [--lite-only] [--incremental] [--corpus <语料库路径>]
  *     [--exempt-classical] [--locked-nsfw <旧Pro路径>] [--locked-nsfw-fix-close]
  */
 
@@ -61,6 +61,8 @@ const STYLE_REDLINES = [
 ];
 
 const CLASSICAL_CLICHE_RE = /便是|倒也|犯不着|照拂|考校|斤两|您留步|不兴|怪乏味|志不在此|讲礼数|拗劲|何妨|莫非|甚是|须知|颇有|总归/g;
+const CLASSICAL_REGION_RE = /瑝珑|今州|乘霄|梦州|玄方/;
+const SEMI_CLASSICAL_RE = /予其|约其于|确系|实为|查知|获知|方知|暗忖|以身殉|残躯|安然长逝|之忌|听罢|破云冲霄/g;
 const VIRGIN_BLOCK_RE = /处女|性爱经验|并无经验|没有经验|第一次/g;
 
 const HESITATION_CLICHES = [
@@ -76,16 +78,20 @@ function parseArgs(argv) {
     type: 'auto',
     pairedLite: false,
     liteOnly: false,
+    incremental: false,
     corpus: '',
     exemptClassical: false,
     lockedNsfw: '',
     lockedNsfwFixClose: false,
+    help: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--type' && argv[i + 1]) opts.type = argv[++i].toLowerCase();
+    if (a === '--help' || a === '-h') opts.help = true;
+    else if (a === '--type' && argv[i + 1]) opts.type = argv[++i].toLowerCase();
     else if (a === '--paired-lite') opts.pairedLite = true;
     else if (a === '--lite-only') opts.liteOnly = true;
+    else if (a === '--incremental') opts.incremental = true;
     else if (a === '--corpus' && argv[i + 1]) opts.corpus = argv[++i];
     else if (a === '--exempt-classical') opts.exemptClassical = true;
     else if (a === '--locked-nsfw' && argv[i + 1]) opts.lockedNsfw = argv[++i];
@@ -200,10 +206,11 @@ function checkEjs(text) {
   return { tagCount: rawTags.length, errors };
 }
 
-function checkFourVoices(bodyText) {
+function checkFourVoices(bodyText, isIncremental = false) {
   const errors = [];
+  const infos = [];
   const m = bodyText.match(/<[^/\s>]+_Personality>([\s\S]*?)<\/[^/\s>]+_Personality>/);
-  if (!m) return { counts: null, errors };
+  if (!m) return { counts: null, errors, infos };
 
   const lines = m[1].replace(/\r\n/g, '\n').split('\n');
   const voiceDefs = [
@@ -237,10 +244,13 @@ function checkFourVoices(bodyText) {
     if (paragraphs.length === 0) {
       errors.push(`[Pro四声部] 声部「${vd.key}」内容为空 (0 条)`);
     } else if (paragraphs.length > 3) {
-      errors.push(`[Pro四声部] 声部「${vd.key}」超出硬上限: 共 ${paragraphs.length} 条（上限 <= 3 条）`);
+      const note = isIncremental
+        ? '增量豁免；老角色既有优质内容请自然保留，切勿为压条数硬删'
+        : '新建推荐 2~3 条；老角色既有优质内容或确有需要可自然保留，切勿为压条数硬删';
+      infos.push(`[Pro四声部参考] 声部「${vd.key}」共 ${paragraphs.length} 条（${note}）`);
     }
   }
-  return { counts, errors };
+  return { counts, errors, infos };
 }
 
 function extractAnyNsfwBlock(text, allowMalformedClose = false) {
@@ -264,11 +274,12 @@ function findFirstDiff(a, b) {
 
 function checkLiteQuotes(bodyText, corpusText, isLiteOnly) {
   const errors = [];
+  const infos = [];
   const lines = bodyText.split(/\r?\n/);
   const startIdx = lines.findIndex(l => /^\s*台词精选:\s*$/.test(l));
   if (startIdx < 0) {
     errors.push('[Lite台词] 缺少「台词精选:」区块');
-    return { total: 0, missing: 0, errors };
+    return { total: 0, missing: 0, errors, infos };
   }
   const quoteLines = [];
   for (let i = startIdx + 1; i < lines.length; i++) {
@@ -279,8 +290,10 @@ function checkLiteQuotes(bodyText, corpusText, isLiteOnly) {
   const quotes = [...quoteLines.join('\n').matchAll(/^\s*-\s*"(.+)"$/gm)].map(m => m[1]);
   const minCount = isLiteOnly ? 5 : 8;
   const maxCount = 10;
-  if (quotes.length < minCount || quotes.length > maxCount) {
-    errors.push(`[Lite台词] 条数为 ${quotes.length}，超出规定区间 ${minCount}~${maxCount} 条`);
+  if (quotes.length === 0) {
+    errors.push('[Lite台词] 「台词精选:」区块为空 (0 条)');
+  } else if (quotes.length < minCount || quotes.length > maxCount) {
+    infos.push(`[Lite台词参考] 共 ${quotes.length} 条（新建推荐 ${minCount}~${maxCount} 条；增量追加或素材有限时允许自然浮动，切勿为凑数注水或删老台词）`);
   }
   let missingCount = 0;
   if (corpusText) {
@@ -292,12 +305,18 @@ function checkLiteQuotes(bodyText, corpusText, isLiteOnly) {
       }
     }
   }
-  return { total: quotes.length, missing: missingCount, errors };
+  return { total: quotes.length, missing: missingCount, errors, infos };
 }
 
+const USAGE = '用法：node check-entry.mjs <成品文件.md> [--type pro|lite|story|normal] [--paired-lite] [--lite-only] [--incremental] [--corpus <语料库路径>] [--exempt-classical] [--locked-nsfw <旧Pro路径>] [--locked-nsfw-fix-close]';
+
 const opts = parseArgs(process.argv.slice(2));
+if (opts.help) {
+  console.log(USAGE);
+  process.exit(0);
+}
 if (!opts.file) {
-  console.log('用法：node check-entry.mjs <成品文件.md> [--type pro|lite|story|normal] [--paired-lite] [--lite-only] [--corpus <语料库路径>] [--exempt-classical] [--locked-nsfw <旧Pro路径>] [--locked-nsfw-fix-close]');
+  console.log(USAGE);
   process.exit(1);
 }
 
@@ -316,9 +335,11 @@ if (bodyStartIdx < 0) bodyStartIdx = 0;
 const bodyLines = allLines.slice(bodyStartIdx);
 const bodyText = bodyLines.join('\n');
 const type = opts.type === 'auto' ? detectType(bodyText) : opts.type;
+const isClassicalRegion = CLASSICAL_REGION_RE.test(path.basename(abs)) || CLASSICAL_REGION_RE.test(bodyText);
 
 const errors = [];
 const warnings = [];
+const infos = [];
 
 // 0. 未替换占位符与锁定 NSFW 块校验
 if (/<!--\s*PERSONALITY_SLOT\s*-->|\bPERSONALITY_SLOT\b/.test(bodyText)) {
@@ -348,6 +369,8 @@ let inLitePersonality = false;
 let inProSelfStatement = false;
 let inProPersonality = false;
 let inNsfwBlock = false;
+let inExperienceBlock = false;
+let experienceBlockIndent = -1;
 let selfStatementChars = 0;
 let personalityChars = 0;
 
@@ -368,6 +391,19 @@ for (let i = 0; i < bodyLines.length; i++) {
   if (type === 'lite') {
     if (/^性格:\s*$/.test(trimmed)) inLitePersonality = true;
     else if (inLitePersonality && /^[^\s-][^:：]*:\s*$/.test(trimmed)) inLitePersonality = false;
+  }
+
+  if (type !== 'story') {
+    const indent = line.search(/\S/);
+    if (/^(?:个人经历|近期经历|近期记忆|过往经历|经历)[:：]\s*$/.test(trimmed)) {
+      inExperienceBlock = true;
+      experienceBlockIndent = indent;
+    } else if (inExperienceBlock && trimmed && !/^<%[\s\S]*%>$/.test(trimmed)) {
+      if (/^<\//.test(trimmed) || /^---+$/.test(trimmed) || (indent >= 0 && indent <= experienceBlockIndent && !/^-/.test(trimmed))) {
+        inExperienceBlock = false;
+        experienceBlockIndent = -1;
+      }
+    }
   }
 
   if (/<[^/\s>]+_NSFW>/.test(trimmed)) { inNsfwBlock = true; continue; }
@@ -415,6 +451,14 @@ for (let i = 0; i < bodyLines.length; i++) {
         } else {
           warnings.push(`L${lineNo} [古风评书词] 命中「${cm.join(' / ')}」 -> ${trimmed.slice(0, 60)}`);
         }
+      }
+    }
+    // 非古风条目半文言缩略腔轻度提醒（仅 WARN，排除古风地区并跳过原台词引号）
+    if (!opts.exemptClassical && !isClassicalRegion && !/^\s*-\s*["「“]/.test(line)) {
+      const lineWithoutQuotes = line.replace(/「[^」]*」|『[^』]*』|"[^"]*"|“[^”]*”/g, '');
+      const scm = lineWithoutQuotes.match(SEMI_CLASSICAL_RE);
+      if (scm) {
+        warnings.push(`L${lineNo} [半文言缩略腔] 命中「${[...new Set(scm)].join(' / ')}」，非古风条目建议改用自然流畅的现代白话 -> ${trimmed.slice(0, 60)}`);
       }
     }
   }
@@ -469,6 +513,14 @@ for (let i = 0; i < bodyLines.length; i++) {
       warnings.push(`L${lineNo} [自述舞台旁白] 第一人称自述建议把动作融进话里，去掉旁白括号「${stage[0]}」`);
     }
   }
+
+  // 7.5 电报塞砖轻度提醒（剧情或经历区块单条 bullet 含 >=4 个中文分号）
+  if ((type === 'story' || inExperienceBlock) && !inQuoteExempt && /^\s*-\s+/.test(line)) {
+    const semiCount = (line.match(/；/g) || []).length;
+    if (semiCount >= 4) {
+      warnings.push(`L${lineNo} [疑似电报塞砖] 单条含 ${semiCount} 个分号，请核查是否因压字数把多件独立事件硬挤成电报句，建议自然拆句补足过渡 -> ${trimmed.slice(0, 60)}`);
+    }
+  }
 }
 
 // 8. XML 标签闭合与 EJS 编译校验
@@ -476,11 +528,12 @@ errors.push(...checkXmlBalance(bodyLines, bodyStartIdx));
 const ejsRes = checkEjs(bodyText);
 errors.push(...ejsRes.errors);
 
-// 9. Pro 四声部硬上限校验 & Lite 台词精选逐字核验
-let voiceRes = { counts: null, errors: [] };
+// 9. Pro 四声部结构校验 & Lite 台词精选逐字核验
+let voiceRes = { counts: null, errors: [], infos: [] };
 if (type === 'pro') {
-  voiceRes = checkFourVoices(bodyText);
+  voiceRes = checkFourVoices(bodyText, opts.incremental);
   errors.push(...voiceRes.errors);
+  infos.push(...voiceRes.infos);
 }
 
 let quoteRes = null;
@@ -496,39 +549,67 @@ if (type === 'lite') {
   }
   quoteRes = checkLiteQuotes(bodyText, corpusText, opts.liteOnly);
   errors.push(...quoteRes.errors);
+  infos.push(...quoteRes.infos);
 }
 
-// 10. 体量统计与提醒
+// 10. 体量统计与参考观测（全部归入 infos，绝不进 errors/warnings，绝不导致 exit(1)）
 const nonSpaceChars = bodyText.replace(/\s+/g, '').length;
 const estTokens = estimateTokens(bodyText);
 
-if (type === 'pro') {
-  if (selfStatementChars > 1550) warnings.push(`[Pro篇幅] 性格自述约 ${selfStatementChars} 字，超出 1500 字目标`);
-  if (personalityChars > 3100) warnings.push(`[Pro篇幅] Personality 整体约 ${personalityChars} 字，超出 3000 字目标`);
-  if (estTokens > 7500) warnings.push(`[Pro体量] 估算约 ${estTokens} token，超出 7500 常规宽限线`);
+if (opts.incremental) {
+  infos.push(`[增量体量观测] 当前非空白 ${nonSpaceChars} 字 / 估算约 ${estTokens} token（增量模式允许自然超出新建参考值，严禁为压数字删减既有内容）`);
+} else if (type === 'pro') {
+  if (selfStatementChars > 1800) {
+    infos.push(`[Pro篇幅参考] 性格自述约 ${selfStatementChars} 字（超出新建参考 1100~1500 字；如内容扎实无重复可自然保留，切勿删老设定或砍虚词）`);
+  }
+  if (personalityChars > 3500) {
+    infos.push(`[Pro篇幅参考] Personality 整体约 ${personalityChars} 字（超出新建参考 2200~3000 字；如内容扎实无重复可自然保留，切勿删老设定或砍虚词）`);
+  }
+  if (estTokens > 8500) {
+    infos.push(`[Pro体量参考] 估算约 ${estTokens} token（超出新建参考 5500~7200 token；如内容扎实无重复可自然保留，切勿删老设定或砍虚词）`);
+  }
 } else if (type === 'lite') {
-  if (opts.pairedLite || opts.liteOnly) {
-    if (estTokens > 2000) errors.push(`[Lite体量] 估算约 ${estTokens} token，超出硬上限 2000 token`);
-    else if (opts.liteOnly && (estTokens < 1100 || estTokens > 1900)) {
-      warnings.push(`[Lite体量] NPC 单 Lite 估算约 ${estTokens} token，偏离目标区间 1100~1900`);
-    } else if (opts.pairedLite && estTokens < 1750) {
-      warnings.push(`[Lite体量] 估算约 ${estTokens} token，偏短（目标 1850~1960 token）`);
+  if (opts.liteOnly) {
+    if (estTokens > 2300) {
+      infos.push(`[Lite体量参考] NPC 单 Lite 估算约 ${estTokens} token（超出新建参考 1100~1900 token；如内容扎实无重复可自然保留）`);
+    } else if (estTokens < 900) {
+      infos.push(`[Lite体量参考] 估算约 ${estTokens} token，偏短，请确认是否遗漏必要模块`);
+    }
+  } else if (opts.pairedLite) {
+    if (estTokens > 2400) {
+      infos.push(`[Lite体量参考] 配套 Pro Lite 估算约 ${estTokens} token（超出新建参考 ~2000 token；增量更新或高戏份自然超出属正常，切勿删旧经历）`);
+    } else if (estTokens < 900) {
+      infos.push(`[Lite体量参考] 估算约 ${estTokens} token，偏短，请确认是否遗漏必要模块`);
     }
   } else {
-    if (estTokens > 2650) warnings.push(`[Lite体量] 估算约 ${estTokens} token，超出 2600 token 上限`);
-    else if (estTokens < 1800) warnings.push(`[Lite体量] 估算约 ${estTokens} token，偏短（目标 2100~2600 token）`);
+    if (estTokens > 3000) {
+      infos.push(`[Lite体量参考] 纯 Lite 估算约 ${estTokens} token（超出新建参考 2100~2600 token；增量更新或高戏份自然超出属正常，切勿删旧经历）`);
+    } else if (estTokens < 900) {
+      infos.push(`[Lite体量参考] 估算约 ${estTokens} token，偏短，请确认是否遗漏必要模块`);
+    }
   }
 } else if (type === 'story') {
   if (/<Story_v[^>]*_Brief>/.test(bodyText)) {
-    if (nonSpaceChars < 1200 || nonSpaceChars > 1800) warnings.push(`[剧情梗概篇幅] 非空白 ${nonSpaceChars} 字（目标 1300~1700 字）`);
+    if (nonSpaceChars < 900) {
+      infos.push(`[剧情梗概篇幅参考] 非空白 ${nonSpaceChars} 字，偏短，请确认是否遗漏关键情节`);
+    } else if (nonSpaceChars > 2800) {
+      infos.push(`[剧情梗概篇幅参考] 非空白 ${nonSpaceChars} 字（大长篇若无废话注水亦可自然保留）`);
+    }
   } else {
-    if (nonSpaceChars < 3500 || nonSpaceChars > 5500) warnings.push(`[剧情Part篇幅] 非空白 ${nonSpaceChars} 字（目标 4000~5000 字）`);
+    if (nonSpaceChars < 2500) {
+      infos.push(`[剧情Part篇幅参考] 非空白 ${nonSpaceChars} 字，偏短，请确认是否存在跳步遗漏`);
+    } else if (nonSpaceChars > 9500) {
+      infos.push(`[剧情Part篇幅参考] 非空白 ${nonSpaceChars} 字（极长剧本可按需考虑是否多拆一部，无注水亦可保留）`);
+    }
   }
 }
 
 console.log(`=== 世界书质检报告 ===`);
 console.log(`文件: ${path.basename(abs)}`);
 console.log(`类型: ${type} | 非空白字数: ${nonSpaceChars} | 估算 token: ${estTokens}${ejsRes.tagCount ? ` | EJS标签: ${ejsRes.tagCount}` : ''}`);
+if (opts.incremental) {
+  console.log('模式: 增量更新（允许总 Token 自然超出参考值，严禁为压数字删减既有内容）');
+}
 if (type === 'pro') {
   const vInfo = voiceRes.counts
     ? ` | 四声部: 社会=${voiceRes.counts['社会']}, 内心=${voiceRes.counts['内心']}, 他者=${voiceRes.counts['他者']}, 作者=${voiceRes.counts['作者']}`
@@ -538,7 +619,7 @@ if (type === 'pro') {
 if (type === 'lite' && quoteRes) {
   console.log(`Lite 台词精选: ${quoteRes.total} 条${opts.corpus ? ` | 语料未命中: ${quoteRes.missing} 条` : ''}`);
 }
-console.log(`结果: ${errors.length === 0 ? 'PASS' : 'FAIL'}（错误 ${errors.length} 项，提醒 ${warnings.length} 项）`);
+console.log(`结果: ${errors.length === 0 ? 'PASS' : 'FAIL'}（错误 ${errors.length} 项，提醒 ${warnings.length} 项，体量参考 ${infos.length} 项）`);
 
 if (errors.length) {
   console.log('\n[错误 — 必须修正]');
@@ -547,6 +628,10 @@ if (errors.length) {
 if (warnings.length) {
   console.log('\n[提醒 — 建议核查]');
   for (const w of warnings) console.log('  - ' + w);
+}
+if (infos.length) {
+  console.log('\n[体量参考 — 仅供观测，非违规项；增量更新与长内容自然超出无需删减]');
+  for (const info of infos) console.log('  - ' + info);
 }
 
 process.exit(errors.length === 0 ? 0 : 1);

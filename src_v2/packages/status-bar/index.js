@@ -30,26 +30,63 @@ import { MAIN_CSS_TEXT, FLOAT_CSS_TEXT, applyShadowStyles } from './ui/styles/in
 import templateHtml from './ui/template.html';
 import { renderHeader, syncHeaderLayoutMode, resetHeaderDockState } from './ui/header-dock.js';
 import { renderUserTab, renderStoryTab } from './ui/tab-user-story.js';
+import { renderRecordsTab, countActiveRecords } from './ui/tab-records.js';
 import { renderCharsTab, disposeCharsTab, resetCharsTabState } from './ui/tab-chars.js';
 import * as optSettings from './ui/tab-opt-settings.js';
 import { createFloatingHud } from './ui/floating-hud.js';
 import { disposeEditModal } from './ui/edit-modal.js';
 
 const { state } = settings;
-const TAB_THEME_DEFAULT = { 'page-user': 'theme-blue', 'page-story': 'theme-purple', 'page-chars': 'theme-pink', 'page-opt': 'theme-green', 'page-settings': 'theme-yellow' };
+const TAB_THEME_DEFAULT = { 'page-user': 'theme-blue', 'page-story': 'theme-purple', 'page-records': 'theme-amber', 'page-chars': 'theme-pink', 'page-opt': 'theme-green', 'page-settings': 'theme-yellow' };
 const READY_KEY = ALLOWED_GLOBAL_KEYS.WUWA_STATUS_BAR_READY || '__WUWA_STATUS_BAR_READY__';
 
 let disposables = null, floorInjector = null, floatingHud = null, readyApiRef = null;
 let isDisposed = false, mountSeq = 0, didInitialPrewarm = false;
 let idlePrewarmHandle = null, idlePrewarmUsesRic = false;
+let lastRecordsBadgeCount = -1, lastRecordsBadgeText = '', lastRecordsBadgeHidden = null;
 
 const TAB_RENDERERS = {
   'page-user': (sd) => renderUserTab(sd),
   'page-story': (sd) => renderStoryTab(sd),
+  'page-records': (sd) => renderRecordsTab(sd),
   'page-chars': (sd) => renderCharsTab(sd),
   'page-opt': () => optSettings.renderOptTab(),
   'page-settings': () => optSettings.renderSettingsTab(),
 };
+
+function resetRecordsBadgeCache() {
+  lastRecordsBadgeCount = -1;
+  lastRecordsBadgeText = '';
+  lastRecordsBadgeHidden = null;
+}
+
+function syncFloatingHudActiveTab() {
+  const isExpanded = Boolean(q('.tide-card')?.classList.contains('expanded'));
+  const activeTabId = q('.tab-page.active')?.id || '';
+  floatingHud?.setActiveTab?.(isExpanded && activeTabId && activeTabId !== 'page-settings' ? activeTabId : '');
+}
+
+function syncRecordsBadge(sd) {
+  const count = Math.max(0, Number(countActiveRecords(sd, Boolean(state.minimalMode))) || 0);
+  floatingHud?.setRecordsDot?.(count > 0);
+  const badge = byId('nav-records-badge');
+  if (!badge) return;
+  const hidden = count <= 0;
+  const text = count > 99 ? '99+' : (count > 0 ? String(count) : '');
+  if (lastRecordsBadgeHidden !== hidden) {
+    lastRecordsBadgeHidden = hidden;
+    badge.hidden = hidden;
+  }
+  if (lastRecordsBadgeText !== text) {
+    lastRecordsBadgeText = text;
+    badge.textContent = text;
+  }
+  if (lastRecordsBadgeCount !== count) {
+    lastRecordsBadgeCount = count;
+    if (count > 0) badge.setAttribute('aria-label', `${count} 项待处理记录`);
+    else badge.removeAttribute('aria-label');
+  }
+}
 
 function doRenderTab(tabId, sd) {
   try {
@@ -74,7 +111,8 @@ function cancelIdlePrewarm() {
 
 async function prewarmActivePortrait(charName, seq) {
   try {
-    const url = await matchPortrait(charName);
+    const sd = getData();
+    const url = await matchPortrait(charName, sd);
     if (isDisposed || seq !== mountSeq || !url) return;
     const blobUrl = await portraitToBlobUrl(url);
     if (isDisposed || seq !== mountSeq) return;
@@ -107,6 +145,7 @@ export function render(forcedData) {
   try {
     const sd = forcedData || getData();
     if (!shouldSkipHeaderRender(sd)) renderHeader(sd);
+    syncRecordsBadge(sd);
     const activeTabId = q('.tab-page.active')?.id;
     const isExpanded = Boolean(q('.tide-card')?.classList.contains('expanded'));
     if (activeTabId && activeTabId !== 'page-settings') {
@@ -115,6 +154,7 @@ export function render(forcedData) {
       doRenderTab('page-settings', sd);
     }
     syncHostVisualFlags(floatingHud);
+    syncFloatingHudActiveTab();
     if (isExpanded) syncNavIndicator();
     if (floatingHud?.isOpen?.() && !shouldSkipFloatUpdate(sd)) floatingHud.update(sd);
     if (!didInitialPrewarm && floorInjector?.getMountHost()?.style.display !== 'none') scheduleInitialPortraitPrewarm();
@@ -127,7 +167,7 @@ export function switchTab(id = 'page-user', btn = null, theme = '', opts = {}) {
   const targetBtn = /** @type {HTMLElement | null} */ (btn || q(`.nav-btn[data-tab="${id}"]`));
   const collapse = !opts?.forceExpand && Boolean(targetBtn?.classList.contains('active')) && card.classList.contains('expanded');
   state.lastActiveTabBtn = targetBtn;
-  if (collapse) { collapseCard(card); return; }
+  if (collapse) { collapseCard(card); syncFloatingHudActiveTab(); return; }
   activateTabPage(id);
   for (const b of qa('.nav-btn')) if (b !== targetBtn) b.classList.remove('active');
   const baseTheme = theme || targetBtn?.dataset?.theme || TAB_THEME_DEFAULT[id] || 'theme-blue';
@@ -138,6 +178,7 @@ export function switchTab(id = 'page-user', btn = null, theme = '', opts = {}) {
   card.classList.add('expanded');
   targetBtn?.classList.add('active');
   syncUiChromeState();
+  syncFloatingHudActiveTab();
 }
 
 export function openSettings(e) {
@@ -145,7 +186,7 @@ export function openSettings(e) {
   const card = q('.tide-card'), gear = byId('gear-settings-btn');
   if (!card) return;
   state.lastActiveTabBtn = null;
-  if (gear?.classList.contains('active') && card.classList.contains('expanded')) { collapseCard(card); return; }
+  if (gear?.classList.contains('active') && card.classList.contains('expanded')) { collapseCard(card); syncFloatingHudActiveTab(); return; }
   activateTabPage('page-settings');
   for (const b of qa('.nav-btn')) b.classList.remove('active');
   applyThemeClass('theme-yellow', floatingHud);
@@ -153,14 +194,16 @@ export function openSettings(e) {
   syncGearActive(true);
   if (!state.tabRendered['page-settings']) doRenderTab('page-settings', getData());
   syncUiChromeState();
+  syncFloatingHudActiveTab();
 }
 
 function toggleHeaderExpand() {
   const card = q('.tide-card');
   if (!card) return;
-  if (card.classList.contains('expanded')) { collapseCard(card); return; }
+  if (card.classList.contains('expanded')) { collapseCard(card); syncFloatingHudActiveTab(); return; }
   const rem = state.lastActiveTabBtn;
-  const btnEl = /** @type {HTMLElement | null} */ ((rem && rem.isConnected ? rem : null) || q('.nav-btn'));
+  const remValid = Boolean(rem && rem.isConnected && !(rem.id === 'nav-action' && !state.actionUiEnabled));
+  const btnEl = /** @type {HTMLElement | null} */ ((remValid ? rem : null) || q('.nav-btn'));
   if (btnEl) switchTab(btnEl.dataset.tab || 'page-user', btnEl, btnEl.dataset.theme || 'theme-blue');
 }
 
@@ -177,7 +220,12 @@ export function toggleFloatHud(e) {
   e?.stopPropagation?.();
   if (!floatingHud) return;
   floatingHud.toggle();
-  syncFloatBtnActive(floatingHud.isOpen());
+  const openNow = floatingHud.isOpen();
+  syncFloatBtnActive(openNow);
+  if (openNow) {
+    syncFloatingHudActiveTab();
+    syncRecordsBadge(getData());
+  }
 }
 
 function jumpToTab(tabId, theme) {
@@ -208,7 +256,9 @@ export function teardown() {
   didInitialPrewarm = false;
   resetNavIndicatorCache();
   resetRenderSignatures();
+  resetRecordsBadgeCache();
   settings.registerRerenderHook(null);
+  settings.registerMinimalChangeHook(null);
   void settings.flushSettings();
   clearHeaderInteractionState();
   resetHeaderDockState();
@@ -229,7 +279,9 @@ export async function mount() {
   if (isDisposed || mySeq !== mountSeq) return;
 
   const store = (disposables = new DisposableStore());
+  resetRecordsBadgeCache();
   settings.registerRerenderHook(render);
+  settings.registerMinimalChangeHook(() => { if (!isDisposed) syncRecordsBadge(getData()); });
   for (const step of [openPortraitDB, loadAllCustomPortraits, settings.loadSettings]) {
     try { await step(); } catch { /* ignore */ }
     if (isDisposed || mySeq !== mountSeq) return;
@@ -244,7 +296,10 @@ export async function mount() {
       if (isDisposed || (!chatChanged && visible !== false)) return;
       state.currentActiveChar = null;
       state.charSubTabUserPicked = false;
-      if (chatChanged) resetRenderSignatures();
+      if (chatChanged) {
+        resetRenderSignatures();
+        resetRecordsBadgeCache();
+      }
       q('.tide-card')?.classList.remove('portrait-focus');
       floatingHud?.close();
     },

@@ -9,6 +9,10 @@
 #fx-main-panel #fx-view-radio .apple-music-app.is-open {
   opacity: 1; pointer-events: auto; transition: opacity 0.2s ease;
 }
+#fx-main-panel:is([data-radio-np-open="true"], [data-radio-island-np="true"]) #fx-view-radio .apple-music-app.is-open,
+#fx-main-panel #fx-view-radio.fx-radio-np-open .apple-music-app.is-open {
+  opacity: 1; transition: none;
+}
 #fx-main-panel #fx-view-radio .apple-music-app:not(.is-open) .mini-eq span { animation-play-state: paused; }
 
 /* Views */

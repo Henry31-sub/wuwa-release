@@ -4,6 +4,13 @@
  */
 
 import { updateCgCharactersGlobal } from '../../../shared/contracts/cg-gallery-api.js';
+import {
+  getRoverTokenGender,
+  isRoverActorAlias,
+  normalizeActorBaseName,
+  resolveCanonicalActorKey,
+  stripOuterPairedQuotes,
+} from '../../../shared/contracts/actor-identity.js';
 import { CG_META_URL, LS_UNLOCK, LS_VIRTUAL, GV_CONFIG } from '../data/cg-embedded-map.js';
 import {
   getHostDoc, notify, apiGetVariables, apiInsertOrAssignVariables, apiUpdateVariablesWith,
@@ -166,10 +173,24 @@ export function closePreviewForCharacter(charName) {
 }
 
 export function matchCGCharacter(name) {
-  if (!name) return null;
-  for (const [c, info] of Object.entries(cgState.cgMap.角色 || {})) {
-    for (const t of info.触发词 || [c]) {
-      if (t && String(name).includes(t)) return c;
+  const raw = String(name || '').trim();
+  if (!raw) return null;
+  const roles = cgState.cgMap.角色 || {};
+  const resolved = resolveCanonicalActorKey(raw, roles);
+  if (resolved) return resolved;
+  const unwrapped = stripOuterPairedQuotes(raw);
+  if (isRoverActorAlias(raw)) {
+    if (unwrapped === '玩家' || getRoverTokenGender(raw) === '男') return null;
+    if (Object.hasOwn(roles, '女漂泊者')) return '女漂泊者';
+    if (Object.hasOwn(roles, '漂泊者')) return '漂泊者';
+    return null;
+  }
+  const base = normalizeActorBaseName(raw);
+  for (const [c, info] of Object.entries(roles)) {
+    for (const t of info?.触发词 || [c]) {
+      const tok = String(t || '').trim();
+      if (!tok) continue;
+      if (tok === raw || tok === unwrapped || (base && (tok === base || stripOuterPairedQuotes(tok) === base))) return c;
     }
   }
   return null;

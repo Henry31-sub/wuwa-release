@@ -60,18 +60,34 @@ export function syncNavIndicator() {
   );
   const width = show ? activeBtn.offsetWidth : 0;
   if (!show || !Number.isFinite(width) || width <= 0) {
+    lastNavIndicatorWidth = -1;
     ind.style.opacity = '0';
+    ind.style.width = '0px';
+    ind.style.transform = 'translateX(0px)';
     ind.classList.remove('is-visible');
     nav.classList.remove('has-indicator');
     return;
   }
   const left = Number.isFinite(activeBtn.offsetLeft) ? activeBtn.offsetLeft : 0;
+  const wasVisible = ind.classList.contains('is-visible');
+  const applyGeom = () => {
+    if (Math.abs(width - lastNavIndicatorWidth) > 0.5 || !ind.style.width) {
+      lastNavIndicatorWidth = width;
+      ind.style.width = `${width}px`;
+    }
+    ind.style.transform = `translateX(${left}px)`;
+  };
   nav.classList.add('has-indicator');
-  if (Math.abs(width - lastNavIndicatorWidth) > 0.5 || !ind.style.width) {
-    lastNavIndicatorWidth = width;
-    ind.style.width = `${width}px`;
+  if (!wasVisible) {
+    ind.classList.add('no-slide');
+    ind.style.transition = 'none';
+    applyGeom();
+    void ind.offsetWidth;
+    ind.style.transition = '';
+    ind.classList.remove('no-slide');
+  } else {
+    applyGeom();
   }
-  ind.style.transform = `translateX(${left}px)`;
   ind.style.opacity = '1';
   ind.classList.add('is-visible');
 }
@@ -83,10 +99,16 @@ export function activateTabPage(id) {
 }
 
 export function syncUiChromeState() {
+  const card = q('.tide-card');
+  const isExpanded = Boolean(card?.classList.contains('expanded'));
+  byId('sb-header')?.setAttribute('aria-expanded', String(isExpanded));
+  for (const b of qa('.nav-btn')) {
+    b.setAttribute('aria-selected', String(isExpanded && b.classList.contains('active')));
+  }
   syncNavIndicator();
   syncPortraitActive();
   const activeChar =
-    q('.tide-card')?.classList.contains('expanded') && byId('page-chars')?.classList.contains('active')
+    isExpanded && byId('page-chars')?.classList.contains('active')
       ? state.currentActiveChar
       : null;
   for (const c of qa('#head-party .ww-party-chip, #head-party .party-chip')) {
@@ -95,7 +117,7 @@ export function syncUiChromeState() {
 }
 
 export function collapseCard(card) {
-  card.classList.remove('expanded');
+  card.classList.remove('expanded', 'portrait-focus');
   for (const b of qa('.nav-btn')) b.classList.remove('active');
   syncGearActive(false);
   syncUiChromeState();

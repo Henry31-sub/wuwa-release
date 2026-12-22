@@ -124,14 +124,14 @@ function renderActiveRoute({ prev, current, def, isFirstNav, viewChanged, prevDe
     $v.addClass('active');
     const stack = getNavStack(), navFlags = getNavStackFlags(stack, def.id);
     if (!hostedDialog) setHeaderState({
-      title: typeof def.getTitle === 'function' ? def.getTitle() : def.title, hideTitle: Boolean(def.hideTitle), animateTitle: viewChanged && !params?.skipEnterAnim,
+      title: typeof def.getTitle === 'function' ? def.getTitle() : def.title, hideTitle: Boolean(def.hideTitle), animateTitle: (viewChanged || (prev?.routeId === 'feixun:chat' && def.id === 'feixun:chat')) && !params?.skipEnterAnim,
       visibleSelectors: def.hdrBtns || [], allBtnSelector: ALL_CTX_HDR_BTNS_SEL, actions: typeof def.getActions === 'function' ? def.getActions() : def.actions,
-      showBack: shouldShowHeaderBack(def, { desktop, classic, compact: compactMode, hasChatReturn: Boolean(uiState.chatReturnTarget), radioInDetail: Boolean(el?.querySelector?.('#fx-view-radio.fx-radio-detail-open')), ...navFlags }),
+      showBack: shouldShowHeaderBack(def, { desktop, classic, compact: compactMode, hasChatReturn: Boolean(uiState.chatReturnTarget), radioInDetail: Boolean(el?.querySelector?.('#fx-view-radio.fx-radio-detail-open')), miniappsInDetail: Boolean(el?.querySelector?.('#fx-view-miniapps.fx-ma-in-detail')), ...navFlags }),
       searchPair: def.searchPair || null, immersiveCls: def.immersiveCls || '', panelCls: def.panelCls || '', inNarrowHeader: Boolean(def.inNarrowHeader),
       ...(prevHome !== home ? { suppressTransition: true } : {}),
     });
     if (!hostedDialog && (viewChanged || isFirstNav) && animCls) { void $v[0]?.offsetWidth; $v.addClass(animCls); armAnimClassCleanup($v[0], animCls, 380); }
-    const pcState = syncPcShellState(el, { desktop, home, visible, updateScrim: true, navStackLen: stack.length, routeId: hostedDialog && baseDef?.id ? baseDef.id : def.id });
+    const pcState = syncPcShellState(el, { desktop, home, visible, updateScrim: true, navStackLen: stack.length, routeId: hostedDialog && baseDef?.id ? baseDef.id : def.id, prevRouteId: prev?.routeId || '' });
     p$('#fx-bottom-tabs').css('display', classic && def.showTabs && !navFlags.isStacked && (!desktop || pcState.compact) ? 'flex' : 'none');
     if ((pcState.splitChanged || prevHome !== home || prevClassic !== classic) && visible) fxApplyPanelPosition();
     if (home) uiHooks.renderMobileHome?.();
@@ -169,6 +169,7 @@ export function openOverlayView(viewKey, { beforeSync = null, afterSync = null, 
 }
 
 export function handleTerminalEscape() {
+  if (uiHooks.closeDialogueAvatarModal?.()) return true;
   const panel = getHostDoc()?.getElementById?.('fx-main-panel');
   const action = resolvePcEscapeAction(panel);
   if (action === 'ignore') return false;
@@ -180,10 +181,10 @@ export function handleTerminalEscape() {
     return true;
   }
   if (!uiState.activeOverlayView && uiHooks.handleRadioBack?.()) return true;
+  if (!uiState.activeOverlayView && uiState.activeRootTab === 'discover' && uiState.activeDiscoverSubView === 'miniapps' && uiHooks.handleMiniappsBack?.()) return true;
   ensureRouterWired();
   if (action === 'home') { switchRootTab('home', { isBack: true }); return true; }
-  if (getNavStack().length > 1 || (action === 'ios' && uiState.activeRootTab !== 'home')) handleHeaderBack();
-  else executeCloseTerminal();
+  if (getNavStack().length > 1 || (action === 'ios' && uiState.activeRootTab !== 'home')) handleHeaderBack(); else executeCloseTerminal();
   return true;
 }
 

@@ -3,6 +3,8 @@
  * @description 飞讯联系人统一解锁判定（尊重 MVU 联系方式=false 锁定）与在场 NPC 自动入库
  */
 
+import { resolveCanonicalActorKey } from '../../../shared/contracts/actor-identity.js';
+import { resolveSharedAvatarUrl } from '../../../shared/contracts/character-assets.js';
 import { getCompletedSideQuestsMap, isCompanionCompleted } from '../../../shared/contracts/companion.js';
 import { FEIXUN_DB, getDefaultAvatarBase64 } from '../data/feixun-db.js';
 import {
@@ -184,11 +186,16 @@ export async function syncMvuOnSceneNpcContacts(statDataOverride = null, { silen
           continue;
         }
 
-        const nickMatchedKey =
+        const exactKnown = Boolean(
           FEIXUN_DB.characters[charName] || cCustom[charName] || gCustom[charName]
-            ? charName
-            : findCustomKeyByNickname(charName, cCustom, gCustom);
-        const targetKey = nickMatchedKey || charName;
+        );
+        const matchedKnownKey = exactKnown
+          ? charName
+          : findCustomKeyByNickname(charName, cCustom, gCustom) ||
+            resolveCanonicalActorKey(charName, FEIXUN_DB.characters) ||
+            resolveCanonicalActorKey(charName, cCustom) ||
+            resolveCanonicalActorKey(charName, gCustom);
+        const targetKey = matchedKnownKey || charName;
         const isKnownChar = Boolean(
           FEIXUN_DB.characters[targetKey] || cCustom[targetKey] || gCustom[targetKey]
         );
@@ -203,7 +210,7 @@ export async function syncMvuOnSceneNpcContacts(statDataOverride = null, { silen
           const newChar = {
             name: charName,
             gender,
-            avatar: getDefaultAvatarBase64(),
+            avatar: resolveSharedAvatarUrl(charName) || getDefaultAvatarBase64(),
             signature: '',
             plotWeight: 1,
             autoFromMvu: true,
@@ -219,7 +226,8 @@ export async function syncMvuOnSceneNpcContacts(statDataOverride = null, { silen
           continue;
         }
 
-        if (role['联系方式'] === true && !notifiedSet.has(targetKey)) {
+        const effectiveRole = getMvuRoleEntry(roles, targetKey, statData) || role;
+        if (effectiveRole?.['联系方式'] === true && !notifiedSet.has(targetKey)) {
           notifiedSet.add(targetKey);
           if (hasBaseline && !silent) newlyNotified.push(targetKey);
         }

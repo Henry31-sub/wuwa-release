@@ -32,6 +32,7 @@ function createMiniDom() {
       this.style = {
         _props: new Map(),
         setProperty(k, v) { this._props.set(k, String(v)); this[k] = String(v); },
+        removeProperty(k) { this._props.delete(k); delete this[k]; },
         getPropertyValue(k) { return this._props.get(k) || ''; },
       };
       this.classList = {
@@ -482,4 +483,95 @@ test('灵动岛直开播放页防顶栏闪烁，且桌面小组件与灵动岛�
   assert.equal(barAnims, 3);
   syncWaveformPaused(waveEl, false, { animate: true, win: fakeWin });
   assert.equal(waveEl.classList.contains('paused'), false);
+});
+
+test('灵动岛直开 NP 消除顶栏实心条、展开态残影且下拉收起保留在电台界面', async () => {
+  const libCss = readUiFile('styles/radio-library.css');
+  const npCss = readUiFile('styles/radio-now-playing.css');
+  const ctrlJs = readUiFile('radio-controller.js');
+  const npJs = readUiFile('radio-now-playing-ui.js');
+  const gestJs = readUiFile('radio-gestures.js');
+  const islandJs = readUiFile('radio-island-ui.js');
+  const hostJs = readUiFile('radio-host.js');
+
+  // 1) radio-library.css：直开 NP 时取消 .apple-music-app.is-open 透明度过渡，避免 0~200ms 临时 stacking context
+  assert.match(
+    libCss,
+    /#fx-main-panel:is\(\[data-radio-np-open="true"\],\s*\[data-radio-island-np="true"\]\)\s+#fx-view-radio\s+\.apple-music-app\.is-open,\s*#fx-main-panel\s+#fx-view-radio\.fx-radio-np-open\s+\.apple-music-app\.is-open\s*\{\s*opacity:\s*1;\s*transition:\s*none;\s*\}/,
+  );
+  // 2) radio-now-playing.css：保留既有隐藏规则并阻断残留 .fx-hdr-popover 穿透
+  assert.match(npCss, /#fx-main-panel:has\(#fx-view-radio\.active\.fx-radio-np-open\)\s+\.fx-hdr-popover/);
+  assert.match(npCss, /#fx-main-panel#fx-main-panel:has\(#fx-view-radio\.active\.fx-radio-np-open\)\s+:is\(\.fx-header,\s*\.fx-pc-window-bar\)/);
+
+  // 3) radio-controller.js：灵动岛进入播放页后，下拉/关闭播放页仅收起至先约电台界面，不得踢回原主页；同时在展开完成与开始下拉时解除 data-radio-island-np 避免底层空白
+  assert.doesNotMatch(ctrlJs, /entryOrigin/);
+  assert.doesNotMatch(ctrlJs, /onBeforeClose:[\s\S]*?routerGoBack\(/);
+  assert.match(ctrlJs, /onOpenComplete:\s*\(\)\s*=>\s*\{\s*syncIslandNpFlag\(false\);\s*\}/);
+  assert.match(ctrlJs, /onDismissDragStart:\s*\(\)\s*=>\s*\{\s*syncIslandNpFlag\(false\);\s*\}/);
+  assert.match(ctrlJs, /onBeforeClose:\s*\(\)\s*=>\s*\{\s*syncIslandNpFlag\(false\);\s*return false;\s*\}/);
+  assert.match(npJs, /callbacks\.onOpenComplete\?\.\(\)/);
+  assert.match(gestJs, /onDismissDragStart\?\.\(\)/);
+  assert.match(ctrlJs, /function\s+syncActiveTrackUI\(track,\s*meta\)\s*\{\s*if\s*\(!track\)\s*\{\s*paintAccent\(null\);\s*return;\s*\}/);
+  assert.match(ctrlJs, /clearHdrPopovers\(\)/);
+
+  // 4) radio-host.js：navigateTo('radio:main', ...) 透传 openNP / mode / skipEnterAnim
+  assert.match(hostJs, /navigateTo\('radio:main',\s*\{[\s\S]*?openNP:\s*true[\s\S]*?mode:[\s\S]*?skipEnterAnim:\s*true/);
+
+  // 5) radio-island-ui.js：openApp() 为 islandEl 与 backdropEl 加 is-instant，切入 compact / expanded 时移除
+  assert.match(islandJs, /islandEl\?\.classList\?\.add\('is-instant'\)[\s\S]*?backdropEl\?\.classList\?\.add\('is-instant'\)[\s\S]*?setState\('idle'\)/);
+  const { createRadioIslandUI } = await import('../packages/terminal/ui/radio-island-ui.js');
+  const prevWin = globalThis.window;
+  const prevDoc = globalThis.document;
+  const { MiniEl, doc } = createMiniDom();
+  globalThis.document = doc;
+  globalThis.window = {
+    document: doc,
+    parent: null,
+    requestAnimationFrame: (cb) => { cb(); return 1; },
+    cancelAnimationFrame: () => {},
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  globalThis.window.parent = globalThis.window;
+
+  try {
+    const panelEl = new MiniEl('div', { id: 'fx-main-panel' }, doc.body);
+    panelEl.clientWidth = 390;
+    const backdropEl = new MiniEl('div', { id: 'islandBackdrop', class: 'island-backdrop' }, panelEl);
+    const islandEl = new MiniEl('div', { id: 'dynamicIsland', class: 'dynamic-island state-idle' }, panelEl);
+    const openAppBtn = new MiniEl('button', { id: 'islandOpenAppBtn' }, islandEl);
+    const openedPayloads = [];
+    const islandUI = createRadioIslandUI({
+      islandRootEl: panelEl,
+      hostPanelEl: panelEl,
+      audio: { isPlaying: true, isLoading: false, getCurrentTrack: () => ({ id: 't1', title: '潮声' }), audio: { currentTime: 0, duration: 120 } },
+      utils: { resolveAssetUrl: (s) => s, formatTime: () => '0:00', formatRemaining: () => '-2:00', bindHorizontalSwipe: () => () => {} },
+      uiKit: { setPlayBtn() {}, setStarBtn() {}, triggerBloom() {} },
+      overlayStack: { push() {}, close() {} },
+      callbacks: { onOpenApp: (payload) => openedPayloads.push(payload) },
+    });
+
+    islandUI.setState('expanded');
+    assert.equal(islandUI.getState(), 'expanded');
+    await new Promise((resolve) => setTimeout(resolve, 230));
+    openAppBtn.dispatch('click');
+    assert.equal(islandUI.getState(), 'idle');
+    assert.equal(islandEl.classList.contains('is-instant'), true, 'openApp() 必须为 islandEl 加 is-instant 消除残影');
+    assert.equal(backdropEl.classList.contains('is-instant'), true, 'openApp() 必须为 backdropEl 加 is-instant 消除 240ms 暗遮罩');
+    assert.deepEqual(openedPayloads, [{ openNP: true, mode: 'cover', source: 'island' }]);
+
+    islandUI.setState('compact');
+    assert.equal(islandEl.classList.contains('is-instant'), false, '切入 compact 时必须移除 islandEl.is-instant');
+    assert.equal(backdropEl.classList.contains('is-instant'), false, '切入 compact 时必须移除 backdropEl.is-instant');
+
+    islandEl.classList.add('is-instant');
+    backdropEl.classList.add('is-instant');
+    islandUI.setState('expanded');
+    assert.equal(islandEl.classList.contains('is-instant'), false, '切入 expanded 时必须移除 islandEl.is-instant');
+    assert.equal(backdropEl.classList.contains('is-instant'), false, '切入 expanded 时必须移除 backdropEl.is-instant');
+    islandUI.destroy();
+  } finally {
+    if (prevWin === undefined) delete globalThis.window; else globalThis.window = prevWin;
+    if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
+  }
 });

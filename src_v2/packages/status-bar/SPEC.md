@@ -28,7 +28,7 @@
 
 ## 2. 模块分层与职责
 
-- `data/portraits.js`：47 位内置角色立绘映射 `PORTRAIT_MAP`、`OFFICIAL_ALT_PORTRAITS`、`PF_ATTR_OPTIONS`、`THEME_LIST`、`isBondChar`、`findAltPortrait`、`getAttitudeTag`
+- `data/portraits.js`：内置角色立绘映射 `PORTRAIT_MAP`、`ROVER_GENDER_PORTRAITS`、`OFFICIAL_ALT_PORTRAITS`（全量官方立绘统一派生自 `shared/contracts/character-assets.js`）、`PF_ATTR_OPTIONS`、`THEME_LIST`、`isBondChar`、`findAltPortrait`、`getAttitudeTag`
 - `core/dom-scope.js`：Shadow DOM 作用域容器（`setShadowRoot`/`getShadowRoot`/`getSbRoot`/`q`/`qa`/`byId`）、`getUserName()` 与复用的 `getHostDocument`/`resolveApiFn`/`hostRaf`/`hostCancelRaf`
 - `core/state-settings.js`：运行状态、15 项全局设置防抖串行持久化（`saveSettings`/`flushSettings`）、`#sb-root` 样式变量应用、`toast` 与 `injectChangePrompt`
 - `core/mvu-service.js`：统一 MVU 串行锁读写、派生同步、三轴钳制与共享 `injTip`/`injSub`/`pickDiffs` 工具
@@ -47,7 +47,7 @@
   - `ui/template.html` & `ui/icons.js`：状态栏主骨架 HTML 模板与统一极简线性 SVG 图标库
   - `ui/header-dock.js` & `ui/header-diff.js`：切角罗盘顶栏细粒度 Diff 渲染、地域风物识别与单次 rAF 自适应同步
   - `ui/floating-hud.js`：独立可拖拽悬浮状态窗（挂宿主 `body`）
-  - `ui/tab-user.js`、`ui/tab-story.js`、`ui/tab-user-story.js`：主角页（`page-user`）与剧情页（`page-story`）渲染
+  - `ui/tab-user.js`、`ui/tab-story.js`、`ui/tab-records.js`、`ui/tab-user-story.js`：主角页（`page-user`）、剧情页（`page-story`）与独立记录页（`page-records`）渲染
   - `ui/tab-chars.js`、`ui/tab-chars-detail.js` & `ui/tab-chars-gestures.js`：角色页（`page-chars`）双子页签、详情拼装与横向滑动切角手势
   - `ui/tab-opt-settings.js` & `ui/custom-portrait-panel.js`：行动页与设置页安全渲染、自定义立绘上传/替换/删除面板
   - `ui/edit-modal.js`、`ui/edit-modal-fields.js` & `ui/edit-modal-collect.js`：iOS 毛玻璃风格统一表单/确认弹窗（状态初始化、控件渲染与实时字段收集）

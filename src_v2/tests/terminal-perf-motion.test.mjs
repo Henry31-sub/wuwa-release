@@ -495,6 +495,21 @@ test('radio:main 单次顶栏同步契约、返回不重播正向入场动画与
   assert.equal(appEl.classList.contains('launch-from-icon'), false, '从电台设置返回不应触发正向 launch-from-icon');
   assert.equal(appEl.classList.contains('return-from-overlay'), true);
 
+  // 2b. 从灵动岛直开播放页后收起播放页，应留在先约电台界面内并解除 data-radio-island-np，而非踢回上一页
+  assert.equal(goBack({ immediate: true }), true);
+  assert.equal(getCurrentRoute()?.routeId, 'discover:main');
+  radioApp.open({ source: 'island', openNP: true, mode: 'cover' });
+  assert.equal(getCurrentRoute()?.routeId, 'radio:main');
+  assert.equal(radioApp.getState().appOpen, true);
+  assert.equal(radioApp.getState().nowPlayingOpen, true);
+  assert.equal(radioApp.handleBack(), true, '第一次返回/下拉收起应关闭全屏播放页');
+  assert.equal(radioApp.getState().nowPlayingOpen, false, '播放页应已收起');
+  assert.equal(radioApp.getState().appOpen, true, '收起播放页后必须停留在先约电台界面内');
+  assert.equal(getCurrentRoute()?.routeId, 'radio:main', '收起播放页不得把路由踢回上一页');
+  assert.equal(panel.dataset.radioIslandNp, undefined, '收起播放页后必须解除 data-radio-island-np 以显示电台顶栏与主页');
+  assert.equal(radioApp.handleBack(), true, '在电台主界面再次返回才离开电台回到上一页');
+  assert.equal(getCurrentRoute()?.routeId, 'discover:main');
+
   // 3. 关闭终端并在 270ms 内快速重开：无残留 .fx-anim-down 且跨过 270ms 后面板仍可见
   const closeP = executeCloseTerminal();
   assert.equal(panel.classList.contains('fx-anim-down'), true);

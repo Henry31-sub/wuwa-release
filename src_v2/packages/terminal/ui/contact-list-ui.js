@@ -79,8 +79,8 @@ function buildContactRowInfo(c, { unreadCounts, typingKey, typingSpeaker, nowPar
   else if (logs.length > 0 && latestMsg) { previewClass += ' is-msg'; previewText = latestMsg; }
   else { previewClass += ' is-sign'; previewText = rawSig; }
   const selected = uiState.activeSubView === 'chat' && uiState.currentChatChar === c.key;
-  const structSig = `${c.isUnlocked ? 1 : 0}|${c.isPinned ? 1 : 0}|${c.isBottom ? 1 : 0}|${c.isForced ? 1 : 0}|${c.isCustom ? 1 : 0}|${+selected}`;
-  const sig = `${structSig}|${badgeCount}|${isTyping ? 1 : 0}|${typingLabel}|${latestTimeText}|${previewClass}|${previewText}|${avatarUrl}|${rawDisplayName}`;
+  const structSig = `${c.isUnlocked ? 1 : 0}|${c.isPinned ? 1 : 0}|${c.isBottom ? 1 : 0}|${c.isForced ? 1 : 0}|${c.isCustom ? 1 : 0}`;
+  const sig = `${structSig}|${+selected}|${badgeCount}|${isTyping ? 1 : 0}|${typingLabel}|${latestTimeText}|${previewClass}|${previewText}|${avatarUrl}|${rawDisplayName}`;
   return { ...c, selected, latestTime, latestTimeText, latestMsg, hasLogs: logs.length > 0, rawDisplayName, avatarUrl, badgeCount, isTyping, typingLabel, previewClass, previewText, structSig, sig };
 }
 
@@ -158,6 +158,24 @@ function syncCachedContactRow(cached, containerEl, doc, p$, info) {
   cached.structSig = info.structSig;
 }
 
+export function syncContactSelection(nextKey, prevKey = '') {
+  const containerEl = getJQ()?.('#fx-contact-container')[0];
+  if (!containerEl || !containerEl.children?.length || renderedContactCache.size === 0) return false;
+  const nextCached = nextKey ? renderedContactCache.get(nextKey) : null;
+  if (nextKey && (!nextCached?.rowEl || nextCached.rowEl.parentNode !== containerEl || nextCached.rowEl.classList?.contains?.('fx-locked'))) return false;
+  if (prevKey && prevKey !== nextKey) { const c = renderedContactCache.get(prevKey); if (c) { c.rowEl?.classList?.remove?.('is-current'); c.sig = ''; } }
+  for (const el of containerEl.querySelectorAll?.('.fx-contact-item.is-current') || []) {
+    const k = el.getAttribute?.('data-char') || '';
+    if (k !== nextKey) { el.classList?.remove?.('is-current'); const c = k ? renderedContactCache.get(k) : null; if (c) c.sig = ''; }
+  }
+  if (nextCached?.rowEl) {
+    nextCached.rowEl.classList?.add?.('is-current');
+    if (!(getUnreadCounts()[nextKey] > 0)) nextCached.rowEl.querySelector?.('.fx-unread-badge')?.remove?.();
+    nextCached.sig = '';
+  }
+  return true;
+}
+
 export function patchContactRow(charKey) {
   const [doc, cached] = [getHostDoc(), renderedContactCache.get(charKey)];
   const containerEl = getJQ()?.('#fx-contact-container')[0];
@@ -231,13 +249,11 @@ export function buildContactList() {
   const $list = p$('#fx-contact-container');
   const containerEl = $list[0];
   contactMetaMap.clear();
-
   const currentPlotWeight = getCurrentPlotWeight();
   const mvuStat = apiGetVariables({ type: 'message', message_id: -1 })?.stat_data || {};
   const mvuRoles = mvuStat['角色'] || {};
   const isRoverPlayer = mvuStat['玩家']?.['是否是漂泊者'] !== false;
   cachedIsRoverPlayer = isRoverPlayer;
-
   const chatVars = apiGetVariables({ type: 'chat' }) || {};
   const forcedUnlocks = Array.isArray(chatVars.fx_forced_unlocks) ? chatVars.fx_forced_unlocks : [];
   const pinnedChars = Array.isArray(chatVars.fx_pinned_chars) ? chatVars.fx_pinned_chars : [];
@@ -246,7 +262,6 @@ export function buildContactList() {
   const customObj = Object.assign({}, apiGetVariables({ type: 'global' })?.fx_custom_chars || {}, chatVars.fx_custom_chars || {});
   const customCharKeys = Object.keys(customObj);
   const customCharSet = new Set(customCharKeys);
-
   const searchTerm = String(p$('#fx-search-input').val() || '').toLowerCase();
   const allLogs = getFeixunLogs();
   const allGroups = getFeixunGroups();
@@ -254,7 +269,6 @@ export function buildContactList() {
   const nowParsed = fxParseGameTime(getCurrentGameTime());
   const { typingKey, typingSpeaker } = getTypingState();
   const rowCtx = { unreadCounts, typingKey, typingSpeaker, nowParsed, allLogs };
-
   let displayList = [];
   Object.entries(FEIXUN_DB.characters).forEach(([key, data]) => {
     if (key === '漂泊者（男）' || key === '漂泊者（女）') {
@@ -270,18 +284,13 @@ export function buildContactList() {
       isForced: forcedUnlocks.includes(key), isPinned: pinnedChars.includes(key), isBottom: bottomChars.includes(key),
     }, rowCtx));
   });
-
   Object.entries(allGroups).forEach(([key, groupData]) => {
     displayList.push(buildContactRowInfo({
       key, isGroup: true, data: groupData, isUnlocked: true, isCustom: false, isForced: false,
       isPinned: pinnedChars.includes(key), isBottom: bottomChars.includes(key),
     }, rowCtx));
   });
-
-  if (searchTerm) {
-    displayList = displayList.filter((c) => getDisplayName(c.key).toLowerCase().includes(searchTerm) || String(c.key).toLowerCase().includes(searchTerm));
-  }
-
+  if (searchTerm) displayList = displayList.filter((c) => getDisplayName(c.key).toLowerCase().includes(searchTerm) || String(c.key).toLowerCase().includes(searchTerm));
   displayList.sort((a, b) => {
     const aU = unreadCounts[a.key] || 0, bU = unreadCounts[b.key] || 0;
     if ((aU > 0) !== (bU > 0)) return aU > 0 ? -1 : 1;
@@ -294,11 +303,7 @@ export function buildContactList() {
     if (a.latestTime || b.latestTime) return (b.latestTime || 0) - (a.latestTime || 0);
     return (b.data.plotWeight || 0) - (a.data.plotWeight || 0);
   });
-
-  displayList.forEach((c) => {
-    contactMetaMap.set(c.key, { key: c.key, displayName: c.rawDisplayName, isGroup: c.isGroup, isUnlocked: c.isUnlocked, isCustom: Boolean(c.isCustom) });
-  });
-
+  displayList.forEach((c) => contactMetaMap.set(c.key, { key: c.key, displayName: c.rawDisplayName, isGroup: c.isGroup, isUnlocked: c.isUnlocked, isCustom: Boolean(c.isCustom) }));
   const canIncremental = Boolean(
     doc && containerEl && containerEl.children?.length === displayList.length &&
     renderedContactOrder.length === displayList.length && displayList.every((c) => renderedContactCache.has(c.key))
@@ -313,7 +318,6 @@ export function buildContactList() {
     renderedContactOrder = displayList.map((c) => c.key);
     return;
   }
-
   renderedContactCache.clear();
   renderedContactOrder = displayList.map((c) => c.key);
   $list.empty().html(displayList.map(buildContactRowHtml).join(''));

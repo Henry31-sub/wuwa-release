@@ -21,13 +21,9 @@ export function buildOfflineMediaAndFetchScript(safeCgMapJson = '{}') {
         return s;
       }
 
-      // 拦截 Image.prototype.src 与 setAttribute('src', ...)，并对 innerHTML 注入的 <img> 自动重写本地路径
+      // 拦截 Image.prototype.src 与 setAttribute('src', ...)，将本仓库 GitHub/jsDelivr 静态图重写至本地 ../，保留真实 R2/外链直连
       const imgSrcDesc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
-      const applyImgRewrite = (el, val) => {
-        const rewritten = rewriteGithubOrCdnUrl(val);
-        if (rewritten.includes('wuwaimages.dpdns.org/')) return makeMockSvgDataUri(rewritten);
-        return rewritten;
-      };
+      const applyImgRewrite = (_el, val) => rewriteGithubOrCdnUrl(val);
       if (imgSrcDesc?.set && imgSrcDesc?.get) {
         Object.defineProperty(HTMLImageElement.prototype, 'src', {
           configurable: true,
@@ -59,15 +55,6 @@ export function buildOfflineMediaAndFetchScript(safeCgMapJson = '{}') {
         const attachImgObs = () => { if (document.body) imgObs.observe(document.body, { childList: true, subtree: true }); };
         if (document.body) attachImgObs();
         else document.addEventListener('DOMContentLoaded', attachImgObs, { once: true });
-      }
-
-      function makeMockSvgDataUri(url) {
-        const label = decodeURIComponent(String(url || '').split('?')[0]).split('/').slice(-2).join(' · ').replace(/[<>&"]/g, '') || '预览图';
-        const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">' +
-          '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1b2640"/><stop offset="55%" stop-color="#2c4470"/><stop offset="100%" stop-color="#151e30"/></linearGradient></defs>' +
-          '<rect width="512" height="512" fill="url(#g)"/><circle cx="380" cy="110" r="95" fill="rgba(125,211,252,0.18)"/>' +
-          '<text x="256" y="256" text-anchor="middle" fill="#e2e8f0" font-family="sans-serif" font-size="22" font-weight="600">' + label + '</text></svg>';
-        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
       }
 
       const SAMPLE_SYNCED_LRC = [
@@ -155,6 +142,7 @@ export function buildOfflineMediaAndFetchScript(safeCgMapJson = '{}') {
       };
 
       const nativeFetch = typeof window.fetch === 'function' ? window.fetch.bind(window) : null;
+      const previewForceOffline = new URLSearchParams(window.location.search || '').get('offline') === '1';
       function makeJsonResp(obj) {
         return new Response(JSON.stringify(obj), { status: 200, headers: { 'content-type': 'application/json' } });
       }
@@ -176,13 +164,20 @@ export function buildOfflineMediaAndFetchScript(safeCgMapJson = '{}') {
           }
           return new Response(SAMPLE_SYNCED_LRC, { status: 200, headers: { 'content-type': 'text/plain; charset=utf-8' } });
         }
-        if (url.includes('wuwaimages.dpdns.org/')) {
-          const svg = decodeURIComponent(makeMockSvgDataUri(url).replace('data:image/svg+xml;charset=utf-8,', ''));
-          const blob = new Blob([svg], { type: 'image/svg+xml' });
-          return new Response(blob, { status: 200, headers: { 'content-type': 'image/svg+xml' } });
+        // 仅拦截本地酒馆后端 API 路由；外部 https://（GitHub/jsDelivr/gh-proxy/R2 动态 MP4 与真实立绘）直接透传给原生 fetch
+        if (/^\/api\//i.test(url)) {
+          return makeJsonResp({ ok: true, mock: true });
         }
-        if (window.location.protocol !== 'file:' && nativeFetch && (!/^https?:\/\//i.test(url) || url.startsWith(window.location.origin + '/'))) {
-          try { const r = await nativeFetch(url, init); if (r.ok) return r; } catch {}
+        if (!previewForceOffline && nativeFetch) {
+          if (/^https?:\/\//i.test(url)) {
+            return nativeFetch(url, init);
+          }
+          if (window.location.protocol !== 'file:') {
+            try { const r = await nativeFetch(url, init); if (r.ok) return r; } catch {}
+          }
+          if (/^https?:\/\//i.test(rawUrl)) {
+            return nativeFetch(rawUrl, init);
+          }
         }
         return new Response('', { status: 404 });
       };

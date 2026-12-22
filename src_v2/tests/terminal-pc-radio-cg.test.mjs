@@ -335,6 +335,7 @@ test('CG 大图灯箱点击暗色背景阻止冒泡至 #fx-backdrop，且支持�
   showCgViewer(imgUrl('长离', '默认', 'SFW', '清晨', 1));
   await flush();
   assert.equal(overlay.classList.contains('open'), true);
+  assert.equal(overlay.style.zIndex, '2147483646', '#cg-viewer must hold z-index 2147483646 while OPEN (not clobbered by overlay-stack)');
   assert.equal(idxEl.textContent, '1/4');
 
   doc.dispatchKey('ArrowRight');
@@ -353,8 +354,18 @@ test('CG 大图灯箱点击暗色背景阻止冒泡至 #fx-backdrop，且支持�
   assert.equal(clickEv.propagationStopped, true);
   assert.equal(overlay.classList.contains('open'), false);
   assert.equal(overlay.parentElement, body, '#cg-viewer must mount directly on doc.body when not in DOM fullscreen');
-  assert.equal(overlay.style.zIndex, '10200');
+  assert.equal(overlay.style.zIndex, '2147483646');
   assert.equal(backdropClicks, 0, 'closing CG viewer via backdrop must NEVER bubble to #fx-backdrop');
+
+  // P0-B: reopening after phone-screen.js sets overlay.inert = true must clear inert back to false
+  overlay.inert = true;
+  showCgViewer(imgUrl('长离', '默认', 'SFW', '清晨', 1));
+  await flush();
+  assert.equal(overlay.classList.contains('open'), true);
+  assert.equal(overlay.inert, false, 'showCgViewer() must clear pre-existing overlay.inert = true on reopen');
+  assert.equal(overlay.style.zIndex, '2147483646');
+  overlay.dispatch('click', { target: overlay });
+  assert.equal(overlay.classList.contains('open'), false);
 });
 
 test('CG 灯箱零 fa-solid 内联 SVG、故事神鱼建议卡片基线对齐与地区委托内联礼物 SVG', () => {
@@ -375,6 +386,45 @@ test('CG 灯箱零 fa-solid 内联 SVG、故事神鱼建议卡片基线对齐与
   assert.match(btyJs, /class="fx-bty-bonus-ico"\s+width="13"\s+height="13"/);
   assert.ok(btyCss.split(/\r?\n/).length <= 270, 'bounty.css must be <= 270L');
   assert.ok(btyJs.split(/\r?\n/).length <= 400, 'bounty-tab-ui.js must be <= 400L');
+});
+
+test('CG 查看器加载遮罩结构契约：.cg-v-stage 包裹图片与遮罩、零 getBoundingClientRect 像素抄写、纯 CSS inset:0 贴合', () => {
+  const viewerJs = fs.readFileSync(path.join(UI_DIR, 'cg-viewer-ui.js'), 'utf8');
+  const css = fs.readFileSync(path.join(UI_DIR, 'styles/cg-gallery.css'), 'utf8');
+
+  assert.match(
+    viewerJs,
+    /<div class="cg-v-stage">[\s\S]*?<img id="cg-viewer-img"[\s\S]*?<div id="cg-v-loading"/,
+    'cg-viewer-ui.js must wrap #cg-viewer-img and #cg-v-loading inside .cg-v-stage',
+  );
+  assert.doesNotMatch(viewerJs, /getBoundingClientRect\s*\(/, 'cg-viewer-ui.js must not copy getBoundingClientRect() onto loading.style');
+  assert.doesNotMatch(viewerJs, /\bloading\.style\b/, 'cg-viewer-ui.js must not assign inline pixel coordinates to loading.style');
+
+  const stageBlock = css.match(/#cg-viewer\s+\.cg-v-stage\s*\{([^}]*)\}/)?.[1] || '';
+  assert.ok(stageBlock.length > 0, 'cg-gallery.css must define #cg-viewer .cg-v-stage');
+  assert.match(stageBlock, /\bposition:\s*relative\b/);
+  assert.doesNotMatch(stageBlock, /\boverflow:\s*hidden\b/, '#cg-viewer .cg-v-stage must not set overflow: hidden');
+  assert.doesNotMatch(stageBlock, /\bz-index\s*:/, '#cg-viewer .cg-v-stage must not set z-index');
+
+  const loadingBlock = css.match(/#cg-v-loading\s*\{([^}]*)\}/)?.[1] || '';
+  assert.match(loadingBlock, /\bposition:\s*absolute\b/, '#cg-v-loading must be position: absolute');
+  assert.match(loadingBlock, /\binset:\s*0\b/, '#cg-v-loading must use inset: 0');
+  assert.doesNotMatch(loadingBlock, /\boverflow:\s*hidden\b/, '#cg-v-loading must not clip empty-stage loading pill');
+
+  const maskBlock = css.match(/\.cg-v-loading-mask\s*\{([^}]*)\}/)?.[1] || '';
+  assert.match(maskBlock, /\bborder-radius:\s*inherit\b/, '.cg-v-loading-mask must inherit border-radius');
+
+  // P0-1: #cg-viewer z-index (2147483646) > #fx-backdrop.fx-screen (2147483640)
+  const mobileHomeCss = fs.readFileSync(path.join(UI_DIR, 'styles/mobile-home.css'), 'utf8');
+  const viewerZ = Number((css.match(/#cg-viewer\s*\{[^}]*z-index:\s*(\d+)/)?.[1]) || 0);
+  const screenZ = Number((mobileHomeCss.match(/#fx-backdrop\.fx-screen\s*\{[^}]*z-index:\s*(\d+)/)?.[1]) || 0);
+  assert.equal(viewerZ, 2147483646, '#cg-viewer z-index must be 2147483646');
+  assert.equal(screenZ, 2147483640, '#fx-backdrop.fx-screen z-index must be 2147483640');
+  assert.ok(viewerZ > screenZ, '#cg-viewer must stack above #fx-backdrop.fx-screen on mobile fullscreen');
+
+  // P1-2: error re-show paths (handleFail & network fail) reset zoom before showing loading mask
+  assert.match(viewerJs, /handleFail\s*=\s*\(\)\s*=>\s*\{[\s\S]*?cgViewerResetZoom\(\);\s*loading\?\.classList\.add\('show'\);/);
+  assert.match(viewerJs, /revokeViewerBlob\(\);\s*cgViewerResetZoom\(\);\s*if\s*\(loading\)\s*loading\.classList\.add\('show'\);/);
 });
 
 test('R4 先约电台跨视图切页与 PC Classic 导航栏：cg/feixun 返切不黑屏、同步退场、样式隔离与 no-op 防抖', (t) => {

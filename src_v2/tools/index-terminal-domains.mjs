@@ -37,7 +37,7 @@ export const TERMINAL_DOMAINS = Object.freeze([
   {
     id: 'wallet-mainline',
     title: '贝币钱包与正文联动',
-    desc: '贝币账本、转账、红包引擎、支付页与正文飞讯联动调度',
+    desc: '贝币账本、转账、红包引擎、支付页、正文飞讯联动、小程序与正文美化',
   },
   {
     id: 'me-settings',
@@ -144,7 +144,11 @@ export function classifyTerminalFile(relPath) {
     return 'bounty-oracle';
   }
   if (/^(?:core|data|ui)\/cg-/.test(rel)) return 'cg-gallery';
-  if (/^(?:core|ui)\/(?:economy-wallet|wallet-|payment-|transfer-|redpacket-|mainline-)/.test(rel) || rel === 'core/time-quote.js') {
+  if (
+    /^(?:core|ui)\/(?:economy-wallet|wallet-|payment-|transfer-|redpacket-|mainline-)/.test(rel) ||
+    /^(?:core|data|ui\/features)\/(?:miniapps-|dialogue-)/.test(rel) ||
+    rel === 'core/time-quote.js'
+  ) {
     return 'wallet-mainline';
   }
   if (ME_SETTINGS_FILES.has(rel)) return 'me-settings';

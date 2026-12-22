@@ -166,7 +166,7 @@ export function bindRadioSheetGestures(ctx) {
     els, sheetEl, viewEl, appEl, store, hw, doc,
     audio, morph, lyricsUI, uiKit,
     getScale, isSheetOpen, setSheetOpen, getMode, isMoreOpen,
-    applyModeClasses, scheduleAutoHide, wakeControls, open, close, onStateChange,
+    applyModeClasses, scheduleAutoHide, wakeControls, open, close, onDismissDragStart, onStateChange,
   } = ctx;
 
   let suppressMiniTapUntil = 0;
@@ -252,6 +252,7 @@ export function bindRadioSheetGestures(ctx) {
       onStart: (e) => {
         dismissFromLyricsStage = Boolean(getMode() === 'lyrics' && e.target?.closest?.('.np-lyrics-stage'));
         dismissWasHidden = Boolean(sheetEl?.classList?.contains('controls-hidden'));
+        onDismissDragStart?.();
         return morph.beginDismissDrag();
       },
       onMove: (dy) => morph.applyDismissDrag(dy),

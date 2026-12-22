@@ -203,7 +203,11 @@ export function createRadioIslandUI({ islandRootEl, hostPanelEl, audio, utils, u
     const prevState = state;
     state = normalized;
     cancelMarqueeProbe();
-    if (normalized === 'expanded') { expandedAt = performance.now(); islandEl?.classList?.remove('is-instant'); syncExpandedWidth(); }
+    if (panelVisible && (normalized === 'compact' || normalized === 'expanded')) {
+      islandEl?.classList?.remove('is-instant');
+      backdropEl?.classList?.remove('is-instant');
+    }
+    if (normalized === 'expanded') { expandedAt = performance.now(); syncExpandedWidth(); }
     if (islandEl) { islandEl.classList.remove('state-idle', 'state-compact', 'state-expanded'); islandEl.classList.add(`state-${normalized}`); }
     backdropEl?.classList.toggle('visible', normalized === 'expanded');
     hostPanelEl?.classList.toggle('island-compact', normalized === 'compact');
@@ -295,11 +299,12 @@ export function createRadioIslandUI({ islandRootEl, hostPanelEl, audio, utils, u
     panelVisible = next;
     if (!next) {
       cancelMarqueeProbe();
-      if (state === 'expanded') { islandEl?.classList?.add('is-instant'); setState(enabled && hasActivePlayback && !appOpen ? 'compact' : 'idle'); }
+      if (state === 'expanded') { islandEl?.classList?.add('is-instant'); backdropEl?.classList?.add('is-instant'); setState(enabled && hasActivePlayback && !appOpen ? 'compact' : 'idle'); }
       syncWaveState();
       return;
     }
     islandEl?.classList?.remove('is-instant');
+    backdropEl?.classList?.remove('is-instant');
     if (destroyed) return;
     uiKit.setPlayBtn(playBtnEl, audio.isPlaying, audio.isLoading);
     if (pendingTrackSync) { const { track, favorited } = pendingTrackSync; pendingTrackSync = null; updateTrack(track, { favorited: pendingFavorited ?? favorited }); }
@@ -316,7 +321,11 @@ export function createRadioIslandUI({ islandRootEl, hostPanelEl, audio, utils, u
 
   const openApp = (mode) => (e) => {
     if (state !== 'expanded' || performance.now() - expandedAt < 220) return;
-    e.stopPropagation(); setState('idle'); callbacks.onOpenApp?.({ openNP: true, mode, source: 'island' });
+    e.stopPropagation();
+    islandEl?.classList?.add('is-instant');
+    backdropEl?.classList?.add('is-instant');
+    setState('idle');
+    callbacks.onOpenApp?.({ openNP: true, mode, source: 'island' });
   };
   store.listen(islandEl, 'click', (e) => { if (state === 'compact') { e.stopPropagation(); setState('expanded'); } });
   store.listen(backdropEl, 'click', () => { if (state === 'expanded') collapseFromOverlay(); });
@@ -378,7 +387,7 @@ export function createRadioIslandUI({ islandRootEl, hostPanelEl, audio, utils, u
       if (wasExpanded) stack.close('dynamic-island', { reason: 'destroy', restoreFocus: false, immediate: true });
       islandEl?.classList?.remove?.('state-compact', 'state-expanded', 'is-instant');
       islandEl?.classList?.add?.('state-idle');
-      backdropEl?.classList?.remove?.('visible');
+      backdropEl?.classList?.remove?.('visible', 'is-instant');
       hostPanelEl?.classList?.remove('island-compact', 'island-expanded');
       store.dispose();
     },

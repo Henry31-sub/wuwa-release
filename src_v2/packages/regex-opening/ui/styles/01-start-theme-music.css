@@ -80,7 +80,7 @@
 .author-name { color: var(--gold3); }
 .author-chip { display: inline-block; margin-left: 10px; padding: 2px 10px; border: 1px solid color-mix(in srgb, var(--acc2) 22%, transparent); border-radius: 999px; color: var(--cyan); font-size: 11px; text-decoration: none; letter-spacing: 0.05em; transition: all var(--ww-t-fast) var(--ww-ease); }
 .author-chip:hover { border-color: color-mix(in srgb, var(--acc2) 60%, transparent); background: color-mix(in srgb, var(--acc2) 8%, transparent); }
-.copyright-line { margin-top: 4px; font-size: 10.5px; color: rgba(107, 115, 133, 0.95); letter-spacing: 0.12em; }
+.copyright-line { margin-top: 4px; font-size: 10.5px; color: var(--muted); letter-spacing: 0.12em; }
 
 .cta-wrap { margin: 24px 0 10px; }
 .cta-main {
@@ -204,6 +204,7 @@
 .tp-shouanren { background: linear-gradient(135deg, #f5f9fd 50%, #3a6db5); }
 .tp-katixiya { background: linear-gradient(135deg, #fdfaf2 50%, #c9a05a); }
 .tp-aimisi { background: linear-gradient(135deg, #fef8fb 50%, #e87fb0); }
+.tp-v40 { background: linear-gradient(135deg, #d8ebfa 32%, #2472cc 68%, #957be8 100%); }
 .tp-aimisi.egg-live { animation: tpAimisiBreath 1.4s ease-in-out infinite; }   /* 粉点呼吸：勾引连续点击（彩蛋入口）；解锁后移除 egg-live 即熄灭 */
 .tp-aimisi-ghost { background: linear-gradient(135deg, #140d13 50%, #e87fb0); }
 .tp-dot.egg-hidden { display: none; }
@@ -259,6 +260,16 @@
 .ww-music.armed::after { opacity: 0; }   /* 加载形态隐藏停止斜线：与上一条同特异度，必须排在其后 */
 /* 正在播放曲名小窗：从音符按钮左侧伸出，2.6s 后收回 */
 .ww-music-tag { position: absolute; top: calc(100% + 24px); right: 44px; padding: 4px 13px; background: var(--card); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--line); border-radius: 99px; color: var(--gold3); font-size: 11px; letter-spacing: 0.08em; white-space: nowrap; pointer-events: none; opacity: 0; animation: wwNowPlaying 2.6s var(--ww-ease) forwards; }
+/* V4.0 浅色天幕浮层微提亮：零特异度 :where() 避免压过 :hover 态，并给主按钮悬停补微弱虹彩折射光晕 */
+:where(.ww-app[data-theme="v40"]) .tutorial-btn { background: rgba(255, 255, 255, 0.46); }
+:where(.ww-app[data-theme="v40"]) .tutorial-btn:hover { background: rgba(255, 255, 255, 0.74); }
+:where(.ww-app[data-theme="v40"]) .theme-pop { background: rgba(246, 251, 255, 0.92); border-color: var(--line); }
+:where(.ww-app[data-theme="v40"]) .ww-music { background: rgba(255, 255, 255, 0.54); }
+:where(.ww-app[data-theme="v40"]) .nav-btn:not(.primary) { background: rgba(255, 255, 255, 0.42); }
+:where(.ww-app[data-theme="v40"]) .nav-btn:not(.primary):hover { background: rgba(255, 255, 255, 0.72); }
+:where(.ww-app[data-theme="v40"]) :is(.cta-main, .final-btn):hover {
+    box-shadow: 0 10px 34px color-mix(in srgb, var(--acc) 40%, transparent), 0 0 22px rgba(124, 99, 214, 0.18), inset 0 1px 0 rgba(210, 240, 255, 0.65);
+}
 @keyframes wwNowPlaying {
     0% { opacity: 0; transform: translate(10px, -50%) scale(0.9); }
     12% { opacity: 1; transform: translate(0, -50%) scale(1); }

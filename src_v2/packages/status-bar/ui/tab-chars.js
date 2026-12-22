@@ -5,7 +5,9 @@
 
 import { escHtml } from '../../../shared/utils/dom.js';
 import { getHostWindow } from '../../../shared/bridge/host.js';
+import { resolvePlotWeightFromStat } from '../../../shared/contracts/actor-identity.js';
 import { isBondChar, THEME_LIST } from '../data/portraits.js';
+import { resolveRoverGenderVariant } from '../core/portrait-rover.js';
 import { getSbRoot, getShadowRoot, q, qa, byId } from '../core/dom-scope.js';
 import { state } from '../core/state-settings.js';
 import { getData } from '../core/mvu-editors.js';
@@ -22,7 +24,7 @@ export { isBondChar, syncCharNavOverflow };
 
 let charRenderSeq = 0, pendingPortraitSeq = 0, portraitSwapTimer = null, portraitFadeOutTimer = null;
 let portraitEnterRaf = null, navOverflowRaf = null, focusEdgeRaf = null;
-let swipeCleanup = null, dragCleanup = null, activeLayerChar = '', activeLayerSource = '', failedPortraitName = '';
+let swipeCleanup = null, dragCleanup = null, activeLayerChar = '', activeLayerSource = '', activeLayerGender = '', failedPortraitName = '', failedPortraitGender = '';
 
 const getRaf = () => getHostWindow()?.requestAnimationFrame || (typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (fn) => setTimeout(fn, 0));
 const getCaf = () => getHostWindow()?.cancelAnimationFrame || (typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame : clearTimeout);
@@ -35,7 +37,7 @@ const hasBgVal = (bg) => Boolean(bg && bg !== 'none');
 function clearStageMedia(layer, prevLayer) {
   resetPortraitLayerEl(layer, true);
   resetPortraitLayerEl(prevLayer, false);
-  activeLayerChar = activeLayerSource = '';
+  activeLayerChar = activeLayerSource = activeLayerGender = '';
   updatePortraitEdges('');
   revokeCurrentPortraitBlob();
 }
@@ -78,7 +80,7 @@ function beginFadeOut(card, layer, prevLayer) {
 export function disposeCharsTab() {
   charRenderSeq++;
   pendingPortraitSeq = 0;
-  failedPortraitName = '';
+  failedPortraitName = failedPortraitGender = '';
   resetCharsTabState();
   swipeCleanup?.();
   dragCleanup?.();
@@ -130,13 +132,13 @@ function syncHeaderPartyActive(activeName = state.currentActiveChar) {
   qa('#head-party .ww-party-chip, #head-party .party-chip').forEach((el) => el.classList.toggle('is-active', Boolean(target && el.getAttribute('data-char') === target)));
 }
 
-async function applyPortraitLayer(name, mySeq, portraitUrl, isOnChars, wasLayerShowing) {
+async function applyPortraitLayer(name, mySeq, portraitUrl, isOnChars, wasLayerShowing, genderToken = '') {
   const { card, layer, prevLayer } = getStageEls();
   if (!layer || !card) return;
   if (!isOnChars || !state.showCharPortrait || !portraitUrl) { beginFadeOut(card, layer, prevLayer); syncStageClasses(card, false); return; }
   syncStageClasses(card, true);
   const layerBg = layer.style.backgroundImage || '';
-  if (hasBgVal(layerBg) && activeLayerChar === name && activeLayerSource === portraitUrl && !layer.classList.contains('is-entering')) {
+  if (hasBgVal(layerBg) && activeLayerChar === name && activeLayerSource === portraitUrl && activeLayerGender === genderToken && !layer.classList.contains('is-entering')) {
     portraitFadeOutTimer = cancelTimer(portraitFadeOutTimer);
     setPortraitStageInline(layer, false);
     layer.classList.remove('is-swapping');
@@ -162,6 +164,7 @@ async function applyPortraitLayer(name, mySeq, portraitUrl, isOnChars, wasLayerS
   applyInstantStyle(layer, () => { layer.classList.remove('is-visible', 'is-swapping'); layer.classList.add('is-entering'); });
   activeLayerChar = name;
   activeLayerSource = portraitUrl;
+  activeLayerGender = genderToken;
   layer.style.backgroundImage = `url('${resolvedUrl}')`;
   updatePortraitEdges(resolvedUrl);
   calcPortraitEdges();
@@ -177,24 +180,29 @@ async function applyPortraitLayer(name, mySeq, portraitUrl, isOnChars, wasLayerS
   });
 }
 
-async function loadAndApplyPortrait(name, mySeq, card, wasLayerShowing, sd) {
+async function loadAndApplyPortrait(name, mySeq, card, wasLayerShowing, sd, role) {
   pendingPortraitSeq = mySeq;
-  const portraitUrl = await matchPortrait(name, sd);
+  const curSd = sd ?? getData();
+  const roleCtx = role || getRoleByName(name, curSd) || curSd;
+  const weight = resolvePlotWeightFromStat(curSd);
+  const genderToken = resolveRoverGenderVariant(name, roleCtx) || '';
+  const portraitUrl = await matchPortrait(name, weight, roleCtx);
   if (pendingPortraitSeq === mySeq) pendingPortraitSeq = 0;
   if (mySeq !== charRenderSeq || state.currentActiveChar !== name) return;
   const actualHas = Boolean(portraitUrl), latestOnChars = syncStageClasses(card, actualHas);
   const retryBtn = byId('portrait-retry-btn');
-  const failed = !actualHas && hasPortraitSync(name);
+  const failed = !actualHas && hasPortraitSync(name, roleCtx);
   failedPortraitName = failed ? name : '';
+  failedPortraitGender = failed ? genderToken : '';
   if (retryBtn) retryBtn.hidden = !failed || !state.showCharPortrait;
   const switchBtn = byId('portrait-switch-btn');
   if (actualHas) {
-    const pCount = await getPortraitCount(name);
+    const pCount = await getPortraitCount(name, weight, roleCtx);
     if (mySeq !== charRenderSeq || state.currentActiveChar !== name) return;
     switchBtn?.classList.toggle('is-visible', pCount > 1);
-    precacheAllPortraits(name);
+    precacheAllPortraits(name, weight, roleCtx);
   } else switchBtn?.classList.remove('is-visible');
-  await applyPortraitLayer(name, mySeq, portraitUrl, latestOnChars, wasLayerShowing);
+  await applyPortraitLayer(name, mySeq, portraitUrl, latestOnChars, wasLayerShowing, genderToken);
 }
 
 export function retryPortrait() {
@@ -203,8 +211,9 @@ export function retryPortrait() {
   if (!name || !card || !isCharsPageActive() || pendingPortraitSeq) return;
   const retryBtn = byId('portrait-retry-btn');
   if (retryBtn) retryBtn.hidden = true;
-  failedPortraitName = '';
-  void loadAndApplyPortrait(name, ++charRenderSeq, card, false);
+  failedPortraitName = failedPortraitGender = '';
+  const sd = getData();
+  void loadAndApplyPortrait(name, ++charRenderSeq, card, false, sd, getRoleByName(name, sd));
 }
 
 export function syncPortraitActive() {
@@ -221,11 +230,22 @@ export function syncPortraitActive() {
   const activeName = state.currentActiveChar;
   if (!activeName) { beginFadeOut(card, layer, prevLayer); syncStageClasses(card, false); return; }
   if (!card.classList.contains('expanded')) return;
-  const hasExpected = Boolean(hasPortraitSync(activeName));
+  const sd = getData();
+  const role = getRoleByName(activeName, sd);
+  const roleCtx = role || sd;
+  const genderToken = resolveRoverGenderVariant(activeName, roleCtx) || '';
+  const hasExpected = Boolean(hasPortraitSync(activeName, roleCtx));
   syncStageClasses(card, hasExpected);
-  byId('portrait-switch-btn')?.classList.toggle('is-visible', hasExpected && getPortraitCountSync(activeName) > 1);
-  if (failedPortraitName === activeName || (pendingPortraitSeq && pendingPortraitSeq === charRenderSeq)) return;
-  if (hasBgVal(layer.style.backgroundImage) && activeLayerChar === activeName && hasExpected) {
+  byId('portrait-switch-btn')?.classList.toggle('is-visible', hasExpected && getPortraitCountSync(activeName, roleCtx) > 1);
+  if (!hasExpected) {
+    failedPortraitName = failedPortraitGender = '';
+    const retryBtn = byId('portrait-retry-btn');
+    if (retryBtn) retryBtn.hidden = true;
+    beginFadeOut(card, layer, prevLayer);
+    return;
+  }
+  if ((failedPortraitName === activeName && failedPortraitGender === genderToken) || (pendingPortraitSeq && pendingPortraitSeq === charRenderSeq)) return;
+  if (hasBgVal(layer.style.backgroundImage) && activeLayerChar === activeName && activeLayerGender === genderToken && hasExpected) {
     portraitFadeOutTimer = cancelTimer(portraitFadeOutTimer);
     setPortraitStageInline(layer, false);
     layer.classList.remove('is-entering', 'is-swapping');
@@ -234,8 +254,8 @@ export function syncPortraitActive() {
     return;
   }
   const detailEl = byId('char-detail');
-  if (!detailEl || !detailEl.children?.length) void renderCharDetail(activeName, getRoleByName(activeName));
-  else void loadAndApplyPortrait(activeName, ++charRenderSeq, card, false);
+  if (!detailEl || !detailEl.children?.length) void renderCharDetail(activeName, role, sd);
+  else void loadAndApplyPortrait(activeName, ++charRenderSeq, card, hasBgVal(layer.style.backgroundImage), sd, role);
 }
 
 export function togglePortraitFocus(e) {
@@ -252,8 +272,11 @@ export function togglePortraitFocus(e) {
 export async function onSwitchPortrait(e) {
   e?.stopPropagation?.();
   if (!state.currentActiveChar) return;
-  if (await switchPortraitIndex(state.currentActiveChar) && state.currentActiveChar && state.tabRendered['page-chars']) {
-    await renderCharDetail(state.currentActiveChar, getRoleByName(state.currentActiveChar));
+  const sd = getData();
+  const role = getRoleByName(state.currentActiveChar, sd);
+  const weight = resolvePlotWeightFromStat(sd);
+  if (await switchPortraitIndex(state.currentActiveChar, 1, weight, role || sd) && state.currentActiveChar && state.tabRendered['page-chars']) {
+    await renderCharDetail(state.currentActiveChar, role, sd);
   }
 }
 
@@ -306,12 +329,13 @@ export function renderCharsTab(sd) {
   }
   void renderCharDetail(state.currentActiveChar, roles[state.currentActiveChar], sd);
   dragCleanup = bindCharNavDrag(nav, expandBtn);
-  swipeCleanup = bindCharSwipe(pageChars, cKeys, (nextKey) => { void renderCharDetail(nextKey, getRoleByName(nextKey)); });
+  swipeCleanup = bindCharSwipe(pageChars, cKeys, (nextKey) => { const curSd = getData(); void renderCharDetail(nextKey, getRoleByName(nextKey, curSd), curSd); });
   navOverflowRaf = getRaf()(() => { navOverflowRaf = null; syncCharNavOverflow(nav, expandBtn); });
 }
 
 export async function renderCharDetail(name, d, sd) {
-  const role = d || getRoleByName(name);
+  const curSd = sd ?? getData();
+  const role = d || getRoleByName(name, curSd);
   if (!role) return;
   const mySeq = ++charRenderSeq, { card, layer, prevLayer } = getStageEls();
   const wasLayerShowing = Boolean(
@@ -322,10 +346,10 @@ export async function renderCharDetail(name, d, sd) {
   if (!wasLayerShowing && activeLayerChar && activeLayerChar !== name) layer?.classList?.add('is-swapping');
   const retryBtn = byId('portrait-retry-btn');
   if (retryBtn) retryBtn.hidden = true;
-  const expectedHas = Boolean(state.showCharPortrait && hasPortraitSync(name));
+  const expectedHas = Boolean(state.showCharPortrait && hasPortraitSync(name, role));
   if (!expectedHas) beginFadeOut(card, layer, prevLayer);
   const isOnChars = syncStageClasses(card, expectedHas);
-  byId('portrait-switch-btn')?.classList.toggle('is-visible', expectedHas && getPortraitCountSync(name) > 1);
+  byId('portrait-switch-btn')?.classList.toggle('is-visible', expectedHas && getPortraitCountSync(name, role) > 1);
   syncPortraitEyeBtn(card);
   syncHeaderPartyActive(name);
 
@@ -334,5 +358,5 @@ export async function renderCharDetail(name, d, sd) {
     detailEl.innerHTML = `<div class="char-portrait-content"><div class="char-portrait-spacer" aria-hidden="true"></div>${buildCharDetailHtml(name, role)}</div>`;
   }
   if (!state.showCharPortrait) { pendingPortraitSeq = 0; await applyPortraitLayer(name, mySeq, '', isOnChars, wasLayerShowing); return; }
-  await loadAndApplyPortrait(name, mySeq, card, wasLayerShowing, sd);
+  await loadAndApplyPortrait(name, mySeq, card, wasLayerShowing, curSd, role);
 }

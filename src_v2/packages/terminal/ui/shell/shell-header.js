@@ -169,12 +169,16 @@ export function setHeaderState(state = {}) {
   $panel.removeClass(`${IMMERSIVE_CLASSES} fx-me-seamless fx-rp-detail-hdr`);
   if (nextImmersive) $panel.addClass(nextImmersive);
   if (state.panelCls) $panel.addClass(state.panelCls);
+  const wasSplitInChat = $panel.hasClass('fx-split') && $panel.hasClass('fx-in-chat');
   if (typeof state.inNarrowHeader === 'boolean') $panel.toggleClass('fx-in-chat', state.inNarrowHeader);
 
   hdr.onBackOverride = typeof state.onBack === 'function' ? state.onBack : null;
-  p$(state.allBtnSelector || DEFAULT_CTX_HDR_BTNS_SEL).hide();
-
   const visibleBtns = Array.isArray(state.visibleSelectors) ? state.visibleSelectors : [];
+  const keepSet = new Set(visibleBtns);
+  if (state.showBack === true) keepSet.add('#fx-back-btn');
+  const hideSel = String(state.allBtnSelector || DEFAULT_CTX_HDR_BTNS_SEL).split(',').map((s) => s.trim()).filter((s) => s && !keepSet.has(s)).join(', ');
+  if (hideSel) p$(hideSel).hide();
+
   for (const sel of visibleBtns) {
     if (sel === '#fx-header-sign') p$('#fx-header-sign').show();
     else p$(sel).css('display', 'inline-flex');
@@ -195,7 +199,7 @@ export function setHeaderState(state = {}) {
     armAnimClassCleanup($sign[0], 'fx-title-swap', 320);
   }
 
-  syncPanelHeaderHeight();
+  if (!(wasSplitInChat && state.inNarrowHeader === true)) syncPanelHeaderHeight();
   if (suppressTrans) {
     const { raf } = rafFns();
     hdr.transRaf1 = raf(() => {

@@ -47,23 +47,30 @@ test('iOS 桌面在手机与桌面（居中/伴随）均启用，经典模式下
   assert.equal(usesClassicHome(makePanel(['fx-phone', 'fx-desktop'], { desktopHome: 'ios', phoneHome: 'classic' }), false), true);
 });
 
-test('主屏和底栏共十一个应用，电台与独立 API 保留在应用库，且支持 v1/v2→v3 安全迁移', () => {
+test('主屏和底栏共十个应用，电台、独立 API、漂泊行迹、世界书与正文美化保留在应用库，且支持 v1/v2/v3/v4→v5 安全迁移', () => {
   const def = iosLayout();
-  assert.equal(def.v, 3);
+  assert.equal(def.v, 5);
   assert.equal(def.v, IOS_LAYOUT_SCHEMA);
   assert.deepEqual(def.dock, ['feixun', 'cg', 'me', 'settings']);
-  assert.deepEqual(def.grid, ['moments', 'forum', 'bounty', 'oracle', 'wallet', 'plot', 'book']);
+  assert.deepEqual(def.grid, ['moments', 'forum', 'bounty', 'oracle', 'wallet', 'miniapps']);
   assert.equal(def.labels, false);
   assert.equal(iosLayout({ grid: def.grid, dock: def.dock, labels: true }).labels, false);
-  assert.deepEqual(Object.keys(IOS_APPS).filter(id => ![...def.grid, ...def.dock].includes(id)), ['radio', 'api']);
+  assert.deepEqual(Object.keys(IOS_APPS).filter(id => ![...def.grid, ...def.dock].includes(id)), ['radio', 'api', 'plot', 'book', 'dialogue-beautify']);
   const upV1 = iosLayout({ dock: ['feixun', 'moments', 'forum', 'plot'], grid: ['book', 'cg', 'bounty', 'oracle', 'wallet', 'settings'], dim: false, reverse: true });
-  assert.deepEqual([upV1.v, upV1.dim, upV1.reverse], [3, false, true]);
+  assert.deepEqual([upV1.v, upV1.dim, upV1.reverse], [5, false, true]);
   assert.deepEqual(upV1.dock, def.dock); assert.deepEqual(upV1.grid, def.grid);
   const upV2 = iosLayout({ v: 2, dock: ['feixun', 'plot', 'cg', 'settings'], grid: ['moments', 'forum', 'bounty', 'oracle', 'radio', 'wallet', 'book', 'me'], dim: false, reverse: true });
-  assert.deepEqual([upV2.v, upV2.dim, upV2.reverse], [3, false, true]);
+  assert.deepEqual([upV2.v, upV2.dim, upV2.reverse], [5, false, true]);
   assert.deepEqual(upV2.dock, def.dock); assert.deepEqual(upV2.grid, def.grid);
+  const upV3 = iosLayout({ v: 3, dock: ['feixun', 'cg', 'me', 'settings'], grid: ['moments', 'forum', 'bounty', 'oracle', 'wallet', 'plot', 'book'], dim: false, reverse: true });
+  assert.deepEqual([upV3.v, upV3.dim, upV3.reverse], [5, false, true]);
+  assert.deepEqual(upV3.dock, def.dock); assert.deepEqual(upV3.grid, def.grid);
+  const upV4 = iosLayout({ v: 4, dock: ['feixun', 'cg', 'me', 'settings'], grid: ['moments', 'forum', 'bounty', 'oracle', 'wallet', 'plot', 'book', 'miniapps'], cells: { miniapps: 11 }, dim: false, reverse: true });
+  assert.deepEqual([upV4.v, upV4.dim, upV4.reverse], [5, false, true]);
+  assert.deepEqual(upV4.dock, def.dock); assert.deepEqual(upV4.grid, def.grid);
+  assert.deepEqual(upV4.cells, {});
   const custom = iosLayout({ dock: ['feixun', 'cg', 'settings', 'plot'], grid: ['book', 'moments'], dim: false });
-  assert.deepEqual([custom.v, custom.dim], [3, false]);
+  assert.deepEqual([custom.v, custom.dim], [5, false]);
   assert.deepEqual(custom.dock, ['feixun', 'cg', 'settings', 'plot']); assert.deepEqual(custom.grid, ['book', 'moments']);
 });
 
@@ -79,7 +86,7 @@ test('拖入已满的底栏时末位回主屏，移入应用库、放回、重�
   assert.equal(hidden.grid.includes('me'), false);
   const restored = placeIosApp(hidden, 'me', 'dock', 3);
   assert.deepEqual(iosLayout(JSON.parse(JSON.stringify(restored))), moved);
-  assert.equal(new Set([...moved.dock, ...moved.grid]).size, 11);
+  assert.equal(new Set([...moved.dock, ...moved.grid]).size, 10);
 });
 
 test('忽略损坏的桌面位置，允许空主屏，不接受重复和未知项', () => {
@@ -95,9 +102,9 @@ test('FLIP 偏移计算精确过滤微抖动并保留真实位移', () => {
   assert.deepEqual(computeFlipDelta({ left: 28, top: 300 }, { left: 120.5, top: 300 }), { dx: -92.5, dy: 0, moved: true });
 });
 
-test('浅色和深色共 30 个图标一一对应，含显式 128×128 尺寸、深色无白描边且无不安全内容', async () => {
+test('浅色和深色共 34 个图标一一对应，含显式 128×128 尺寸、深色无白描边且无不安全内容', async () => {
   const names = [...Object.values(IOS_APPS).map(([file]) => file), '09_me_female', '09_me_male'];
-  assert.equal(new Set(names).size, 15);
+  assert.equal(new Set(names).size, 17);
   for (const theme of ['light', 'dark']) {
     for (const file of names) {
       const url = new URL(`../../TerminalIcons/ios/${theme}/${file}.svg`, import.meta.url);
@@ -118,7 +125,7 @@ test('浅色和深色共 30 个图标一一对应，含显式 128×128 尺寸、
 test('开发测试卡内嵌 iOS 图标映射与 __WUWA_DEV_IOS_ICONS__ 优先解析', t => {
   const workspaceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
   const iconMap = buildDevIosIconsMap(workspaceRoot);
-  assert.equal(Object.keys(iconMap).length, 30);
+  assert.equal(Object.keys(iconMap).length, 34);
   assert.ok(iconMap['ios/dark/01_feixun.svg']?.startsWith('data:image/svg+xml;charset=utf-8,'));
   assert.ok(iconMap['ios/light/08_wallet.svg']?.startsWith('data:image/svg+xml;charset=utf-8,'));
   const decoded = decodeURIComponent(iconMap['ios/dark/01_feixun.svg'].slice('data:image/svg+xml;charset=utf-8,'.length));
@@ -1249,4 +1256,258 @@ test('R18 Round-4: renderIosHome 冷态立即渲染，温态在 morph 期间延�
   // 5) Non-morphing warm re-render runs synchronously as normal
   homeView.classList.add('active');
   assert.equal(renderIosHome(), true);
+});
+
+test('删除/添加单个桌面图标不销毁未变 tile、已缓存图标不闪首字且不触发整页 reflow', async t => {
+  const prevWin = globalThis.window;
+  const prevDoc = globalThis.document;
+  const makeEl = (tag = 'div', { id = '', cls = [], dataset = {} } = {}) => {
+    const listeners = new Map();
+    const attrs = new Map();
+    const clsSet = new Set(cls);
+    if (id) attrs.set('id', id);
+    const el = {
+      nodeType: 1, tagName: tag.toUpperCase(),
+      get id() { return attrs.get('id') || ''; }, set id(v) { attrs.set('id', String(v)); },
+      get className() { return [...clsSet].join(' '); },
+      set className(v) { clsSet.clear(); String(v || '').split(/\s+/).forEach(c => c && clsSet.add(c)); },
+      classList: {
+        add: (...c) => c.forEach(x => x && clsSet.add(x)),
+        remove: (...c) => c.forEach(x => clsSet.delete(x)),
+        contains: c => clsSet.has(c),
+        toggle: (c, f) => (f === undefined ? (clsSet.has(c) ? (clsSet.delete(c), false) : (clsSet.add(c), true)) : (f ? clsSet.add(c) : clsSet.delete(c), Boolean(f))),
+      },
+      dataset: { ...dataset },
+      style: { display: 'flex', setProperty(k, v) { this[k] = String(v); }, removeProperty(k) { delete this[k]; } },
+      children: [], parentElement: null, parentNode: null, hidden: false, inert: false, src: '',
+      offsetTop: 0, offsetHeight: 20, clientHeight: 600, clientWidth: 360, textContent: '',
+      get childElementCount() { return this.children.length; },
+      get firstElementChild() { return this.children[0] || null; },
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      getAttribute(k) { return k === 'src' ? (this.src || null) : (attrs.get(k) ?? null); },
+      remove() {
+        const p = this.parentElement || this.parentNode;
+        if (!p) return;
+        const i = p.children.indexOf(this);
+        if (i >= 0) p.children.splice(i, 1);
+        this.parentElement = null; this.parentNode = null;
+      },
+      append(...nodes) {
+        for (const n of nodes) {
+          if (!n) continue;
+          n.remove?.();
+          n.parentElement = this; n.parentNode = this;
+          this.children.push(n);
+        }
+      },
+      insertBefore(node, ref) {
+        node.remove?.();
+        node.parentElement = this; node.parentNode = this;
+        const idx = ref ? this.children.indexOf(ref) : -1;
+        if (idx >= 0) this.children.splice(idx, 0, node);
+        else this.children.push(node);
+        return node;
+      },
+      replaceChildren(...nodes) {
+        for (const c of [...this.children]) { c.parentElement = null; c.parentNode = null; }
+        this.children.length = 0;
+        this.append(...nodes);
+      },
+      cloneNode(deep = false) {
+        const copy = makeEl(tag, { dataset: { ...this.dataset } });
+        copy.offsetTop = this.offsetTop; copy.offsetHeight = this.offsetHeight;
+        copy.clientHeight = this.clientHeight; copy.clientWidth = this.clientWidth;
+        copy.textContent = this.textContent;
+        for (const k of ['fx-ios-main', 'ios-library', 'ios-grid', 'ios-lib-card', 'ios-lib-count', 'ios-lib-title', 'ios-tile', 'ios-label', 'ios-page-dot']) {
+          if (this.classList.contains(k)) copy.classList.add(k);
+        }
+        if (deep) copy.append(...this.children.map(c => c.cloneNode(true)));
+        return copy;
+      },
+      addEventListener(type, fn) { if (!listeners.has(type)) listeners.set(type, new Set()); listeners.get(type).add(fn); },
+      removeEventListener(type, fn) { listeners.get(type)?.delete(fn); },
+      emit(type, ev = {}) { for (const fn of [...(listeners.get(type) || [])]) fn({ type, target: el, preventDefault() {}, stopPropagation() {}, ...ev }); },
+      matches(sel) {
+        return String(sel).split(',').some(part => {
+          const s = part.trim();
+          if (s.includes(' ')) {
+            const ps = s.split(/\s+/);
+            return el.matches(ps.at(-1)) && Boolean(el.parentElement?.closest?.(ps.slice(0, -1).join(' ')));
+          }
+          if (s.startsWith('#')) {
+            const [idPart, ...clsParts] = s.slice(1).split('.');
+            return el.id === idPart && clsParts.every(c => el.classList.contains(c));
+          }
+          if (s.startsWith('.')) return s.slice(1).split('.').every(c => el.classList.contains(c));
+          const m = s.match(/^\[([^=\]]+)(?:="([^"]*)")?\]$/);
+          if (m) {
+            const val = m[1].startsWith('data-') ? el.dataset[m[1].slice(5).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase())] : attrs.get(m[1]);
+            return m[2] === undefined ? val !== undefined : val === m[2];
+          }
+          return el.tagName === s.toUpperCase();
+        });
+      },
+      closest(sel) { let cur = el; while (cur && cur.nodeType === 1) { if (cur.matches(sel)) return cur; cur = cur.parentElement; } return null; },
+      querySelectorAll(sel) { const out = []; const walk = n => { for (const c of n.children) { if (c.matches(sel)) out.push(c); walk(c); } }; walk(el); return out; },
+      querySelector(sel) { return el.querySelectorAll(sel)[0] || null; },
+    };
+    return el;
+  };
+
+  let styleReads = 0;
+  const ls = new Map();
+  const doc = makeEl('document');
+  const win = {
+    document: doc, innerWidth: 390, innerHeight: 844,
+    localStorage: { getItem: k => ls.get(k) ?? null, setItem: (k, v) => ls.set(k, String(v)) },
+    matchMedia: () => ({ matches: false }),
+    getComputedStyle: () => { styleReads += 1; return { rowGap: '12px', gridTemplateColumns: '60px', paddingTop: '16px' }; },
+    addEventListener() {}, removeEventListener() {},
+  };
+  doc.defaultView = win;
+  doc.location = { protocol: 'file:' };
+  doc.createElement = tag => { const n = makeEl(tag); n.ownerDocument = doc; return n; };
+  globalThis.window = win;
+  globalThis.document = doc;
+
+  const panel = makeEl('div', { id: 'fx-main-panel', cls: ['fx-phone', 'fx-phone-home'], dataset: { theme: 'dark', homeMode: 'ios', phoneHome: 'ios' } });
+  panel.ownerDocument = doc;
+  const homeView = makeEl('div', { id: 'fx-view-home', cls: ['fx-view', 'active'] });
+  const root = makeEl('div', { cls: ['fx-ios', 'ios-edit'] }); root.ownerDocument = doc;
+  const pager = makeEl('div', { cls: ['fx-ios-pager'] }); pager.clientHeight = 620; pager.clientWidth = 360;
+  const track = makeEl('div', { cls: ['fx-ios-track'] });
+  const main = makeEl('section', { cls: ['fx-ios-main'] });
+  const mainInner = makeEl('div'); mainInner.append(makeEl('div', { cls: ['ios-grid'] })); main.append(mainInner);
+  const lib = makeEl('section', { cls: ['ios-library'] });
+  const libInner = makeEl('div'); const title = makeEl('div', { cls: ['ios-lib-title'] });
+  const mkCard = () => { const c = makeEl('div', { cls: ['ios-lib-card'] }); c.append(makeEl('span', { cls: ['ios-lib-count'] }), makeEl('div', { cls: ['ios-grid'] })); return c; };
+  libInner.append(title, mkCard(), mkCard()); lib.append(libInner);
+  track.append(main, lib); pager.append(track);
+  const dock = makeEl('div', { cls: ['ios-dock'] });
+  const dots = makeEl('div', { cls: ['ios-pages'] }); dots.offsetTop = 540;
+  dots.append(makeEl('button', { cls: ['ios-page-dot'] }), makeEl('button', { cls: ['ios-done-pill'] }));
+  const stash = makeEl('div', { cls: ['fx-ios-widgets'] });
+  for (const w of ['world', 'player']) stash.append(makeEl('div', { dataset: { widget: w } }));
+  root.append(pager, dock, dots, stash);
+  homeView.append(root);
+  panel.append(homeView);
+
+  const store = new DisposableStore();
+  t.after(() => {
+    store.dispose();
+    if (prevWin === undefined) delete globalThis.window; else globalThis.window = prevWin;
+    if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
+  });
+
+  bindIosHome(store, panel, () => {}, () => {}, () => {}, () => {});
+  assert.equal(renderIosHome(), true);
+
+  const gridBefore = new Map(main.querySelectorAll('.ios-tile').map(el => [el.dataset.id, el]));
+  const dockBefore = new Map(dock.querySelectorAll('.ios-tile').map(el => [el.dataset.id, el]));
+  const forumTile = gridBefore.get('forum');
+  const momentsTile = gridBefore.get('moments');
+  const feixunTile = dockBefore.get('feixun');
+  assert.ok(forumTile && momentsTile && feixunTile);
+  assert.equal(forumTile.querySelector('img').hidden, false, '同步 URL 图标初始不得隐藏闪首字');
+
+  // 点击删除 moments 图标：其余未变图标 DOM 与 <img> 100% 保留，0 reflow
+  const removeBtn = momentsTile.querySelector('[data-ios="remove"]');
+  styleReads = 0;
+  root.emit('click', { target: removeBtn });
+  assert.equal(styleReads, 0, '尺寸未变时删图标不触发全量 reflow');
+  assert.equal(main.querySelectorAll('.ios-tile').find(el => el.dataset.id === 'moments'), undefined);
+  assert.equal(main.querySelectorAll('.ios-tile').find(el => el.dataset.id === 'forum'), forumTile, '未删主屏图标 DOM 必须原引用保留');
+  assert.equal(dock.querySelectorAll('.ios-tile').find(el => el.dataset.id === 'feixun'), feixunTile, '底栏图标 DOM 必须原引用保留');
+  assert.equal(forumTile.querySelector('img').hidden, false, '未删图标 <img> 保持可见零首字闪烁');
+
+  // 从应用库放回 moments：原有主屏/底栏图标依旧原引用保留，新图标同步可见不闪首字
+  const addBtn = lib.querySelectorAll('.ios-tile').find(el => el.dataset.id === 'moments')?.querySelector('[data-ios="add"]');
+  assert.ok(addBtn);
+  root.classList.remove('ios-edit');
+  root.emit('click', { target: addBtn });
+  const restored = main.querySelectorAll('.ios-tile').find(el => el.dataset.id === 'moments');
+  assert.ok(restored);
+  assert.equal(restored.querySelector('img').hidden, false, '放回主屏的新图标命中同步 URL 不得置 hidden=true 闪首字');
+  assert.equal(main.querySelectorAll('.ios-tile').find(el => el.dataset.id === 'forum'), forumTile);
+});
+
+test('拖拽期间 .is-dragging 切换、会话几何缓存零重复量测、批量 FLIP 与 2×2 音乐小组件专辑配色样式', async t => {
+  const store = new DisposableStore();
+  t.after(() => store.dispose());
+  const rafQueue = [];
+  let nextRafId = 1;
+  const makeCls = (init = []) => {
+    const s = new Set(init);
+    return { add: (...a) => a.forEach(c => s.add(c)), remove: (...a) => a.forEach(c => s.delete(c)), contains: c => s.has(c), toggle: (c, f) => (f === undefined ? (s.has(c) ? (s.delete(c), false) : (s.add(c), true)) : (f ? s.add(c) : s.delete(c), Boolean(f))) };
+  };
+  const makeStyle = () => ({ transition: '', transform: '', translate: '', removeProperty(k) { this[k] = ''; } });
+  const makeEmitter = () => {
+    const map = new Map();
+    return {
+      addEventListener(type, fn) { if (!map.has(type)) map.set(type, new Set()); map.get(type).add(fn); },
+      removeEventListener(type, fn) { map.get(type)?.delete(fn); },
+      emit(type, ev) { for (const fn of [...(map.get(type) || [])]) fn({ type, preventDefault() {}, stopPropagation() {}, ...ev }); },
+    };
+  };
+  const win = {
+    ...makeEmitter(),
+    matchMedia: () => ({ matches: false }),
+    requestAnimationFrame(cb) { const id = nextRafId++; rafQueue.push({ id, cb }); return id; },
+    cancelAnimationFrame(id) { const idx = rafQueue.findIndex(r => r.id === id); if (idx >= 0) rafQueue.splice(idx, 1); },
+  };
+  const doc = { ...makeEmitter(), defaultView: win };
+  let pagerReads = 0, dragEnds = 0;
+  const pager = { classList: makeCls(['fx-ios-pager']), getBoundingClientRect: () => { pagerReads++; return { left: 0, top: 0, right: 390, bottom: 700, width: 390, height: 700 }; } };
+  const mainPage = { classList: makeCls(['fx-ios-main']) };
+  const grid = { children: [], append(n) { const i = this.children.indexOf(n); if (i >= 0) this.children.splice(i, 1); this.children.push(n); n.parentElement = this; } };
+  const mkTile = (id) => {
+    const el = {
+      dataset: { id }, classList: makeCls(['ios-tile']), style: makeStyle(), isConnected: true, parentElement: grid,
+      closest: sel => (sel.includes('[data-id]') ? el : sel === '.fx-ios-main' ? mainPage : sel === '.fx-ios-pager' ? pager : null),
+      getBoundingClientRect() { const i = grid.children.indexOf(el); return { left: 20 + i * 90, top: 180, right: 80 + i * 90, bottom: 240, width: 60, height: 60 }; },
+    };
+    grid.children.push(el);
+    return el;
+  };
+  const t0 = mkTile('book'), t1 = mkTile('cg');
+  const root = {
+    ...makeEmitter(), ownerDocument: doc, classList: makeCls(['fx-ios', 'ios-edit']), offsetHeight: 800,
+    querySelector: sel => (sel === '.fx-ios-pager' ? pager : null),
+    querySelectorAll: () => grid.children,
+  };
+
+  bindIosGestures(store, root, {
+    edit: () => {}, page: () => {}, inLibrary: () => false,
+    onDragEnd: () => { dragEnds++; },
+    preview: (tile, pos) => { if (pos.clientX < 120 || grid.children[1] === tile) return false; grid.append(tile); return true; },
+    finish: () => {},
+  });
+
+  root.emit('pointerdown', { isPrimary: true, button: 0, pointerId: 1, clientX: 50, clientY: 210, target: t0 });
+  doc.emit('pointermove', { pointerId: 1, clientX: 70, clientY: 210 });
+  assert.equal(root.classList.contains('is-dragging'), true, '起拖必须挂 .is-dragging');
+  assert.equal(pager.classList.contains('is-drag-host'), true, '起拖必须挂 .is-drag-host');
+  assert.equal(mainPage.classList.contains('is-drag-host'), true);
+  const readsAfterLift = pagerReads;
+  for (let x = 75; x <= 110; x += 5) {
+    doc.emit('pointermove', { pointerId: 1, clientX: x, clientY: 210 });
+    while (rafQueue.length) rafQueue.shift().cb();
+  }
+  assert.equal(pagerReads, readsAfterLift, '拖动期间 edgeTurn 必须读缓存几何，0 次重复 getBoundingClientRect');
+
+  doc.emit('pointerup', { pointerId: 1, clientX: 140, clientY: 210 });
+  assert.equal(root.classList.contains('is-dragging'), false, '松手必须清理 .is-dragging');
+  assert.equal(pager.classList.contains('is-drag-host'), false, '松手必须清理 .is-drag-host');
+  assert.equal(dragEnds, 1, '松手必须触发 onDragEnd 恢复播放器进度刷新');
+
+  // 2×2 音乐小组件配色与波形盒静态契约
+  const css = await readFile(new URL('../packages/terminal/ui/styles/ios-home.css', import.meta.url), 'utf8');
+  assert.ok(css.split(/\r?\n/).length <= 400, 'ios-home.css 必须 <= 400 行');
+  assert.doesNotMatch(css, /rgba\(254,\s*49,\s*89/, '2×2 播放按钮不得残留硬编码红底');
+  assert.doesNotMatch(css, /#fa315b/, '2×2 唱片默认底不得残留硬编码红渐变');
+  assert.match(css, /\.ios-progress i\s*\{[^}]*background:\s*linear-gradient\(90deg,\s*var\(--radio-accent,/);
+  assert.match(css, /\.ios-transport \[data-ios="toggle"\] svg\s*\{[^}]*fill:\s*var\(--radio-accent,[^}]*--radio-accent-light-rgb/);
+  assert.match(css, /#fx-main-panel\[data-theme="dark"\]\s+\.ios-transport \[data-ios="toggle"\] svg\s*\{[^}]*--radio-accent-dark-rgb/);
+  assert.match(css, /#fx-main-panel\s+\.ios-player-wave\s*\{[^}]*margin-left:\s*auto;\s*margin-top:\s*2px;/);
+  assert.doesNotMatch(css, /#fx-main-panel\s+\.ios-player-wave\s*\{[^}]*padding-top:/);
 });

@@ -1,62 +1,23 @@
-/**
- * @file portraits.js
- * @description 状态栏内置角色立绘映射、多立绘配置、好感度态度映射与共鸣属性常量
- */
+/** @file portraits.js — 状态栏内置角色立绘映射、多立绘配置、好感度态度映射与共鸣属性常量 */
 import { resolveCanonicalActorKey } from '../../../shared/contracts/actor-identity.js';
-export const PORTRAIT_MAP = {
-  '漂泊者': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/piaobozhe.webp',
-  '秧秧': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/yangyang.webp',
-  '炽霞': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/chixia.webp',
-  '白芷': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/baizhi.webp',
-  '散华': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/sanhua.webp',
-  '今汐': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/jinxi.webp',
-  '鉴心': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/jianxin.webp',
-  '椿': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/chun.webp',
-  '弗洛洛': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/fuluoluo.webp',
-  '安可': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/anke.webp',
-  '吟霖': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/yinlin.webp',
-  '桃祈': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/taoqi.webp',
-  '长离': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/changli.webp',
-  '折枝': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/zhezhi.webp',
-  '守岸人': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/shouanren.webp',
-  '灯灯': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/dengdeng.webp',
-  '珂莱塔': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/kelaita.webp',
-  '赞妮': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/zanni.webp',
-  '菲比': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/feibi.webp',
-  '洛可可': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/luokeke.webp',
-  '卡提希娅': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/katixiya.webp',
-  '夏空': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/xiakong.webp',
-  '坎特蕾拉': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/kanteleila.webp',
-  '露帕': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/lupa.webp',
-  '尤诺': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/younuo.webp',
-  '嘉贝莉娜': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/jiabeilina.webp',
-  '千咲': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/qianxiao.webp',
-  '莫宁': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/moning.webp',
-  '琳奈': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/linnai.webp',
-  '爱弥斯': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/aimisi.webp',
-  '西格莉卡': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/xigelika.webp',
-  '绯雪': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/feixue.webp',
-  '达妮娅': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/daniya.webp',
-  '露西': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/luxi.webp',
-  '丽贝卡': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/libeika.webp',
-  '蕾贝卡': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/libeika.webp',
-  '洛瑟菈': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/luosela.webp',
-  '丹瑾': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/danjin.webp',
-  '维里奈': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/weilinai.webp',
-  '釉瑚': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/youhu.webp',
-  '奥古斯塔': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/aogusita.webp',
-  '卜灵': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/buling.webp',
-  '穗穗': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/suisui.webp',
-  '清宵': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/qingxiao.webp',
-  '锁暝': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/suoming.webp',
-  '莉莉': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/lili.webp',
-  '心': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/xin.webp',
-};
+import { STANDING_ILLUS_PATHS, STANDING_ILLUS_ALT_PATHS, ROVER_STANDING_PATHS, toGithubAssetUrl, mapValuesToGithubAssetUrls } from '../../../shared/contracts/character-assets.js';
+import { isRoverPortraitName } from '../core/portrait-rover.js';
+
+export const PORTRAIT_MAP = Object.freeze({
+  漂泊者: toGithubAssetUrl(ROVER_STANDING_PATHS.legacy),
+  ...mapValuesToGithubAssetUrls(STANDING_ILLUS_PATHS),
+});
+
+/** 漂泊者双性别官方立绘 URL（严格按角色 性别 变量选用） */
+export const ROVER_GENDER_PORTRAITS = Object.freeze({
+  m: toGithubAssetUrl(ROVER_STANDING_PATHS.m),
+  f: toGithubAssetUrl(ROVER_STANDING_PATHS.f),
+});
 
 /** 拥有官方多立绘的角色：{角色名: 备选URL} */
-export const OFFICIAL_ALT_PORTRAITS = {
-  '秧秧': 'https://testingcf.jsdelivr.net/gh/daisenpodiesimple-dot/wuwa-release@main/StandingIllus/yangyang_new.webp',
-};
+export const OFFICIAL_ALT_PORTRAITS = Object.freeze(
+  mapValuesToGithubAssetUrls(STANDING_ILLUS_ALT_PATHS)
+);
 
 /** 个人档案编辑弹窗：六大共鸣属性 */
 export const PF_ATTR_OPTIONS = ['热熔', '气动', '导电', '冷凝', '衍射', '湮灭'];
@@ -65,6 +26,7 @@ export const PF_ATTR_OPTIONS = ['热熔', '气动', '导电', '冷凝', '衍射'
 export const THEME_LIST = [
   'theme-blue',
   'theme-purple',
+  'theme-amber',
   'theme-pink',
   'theme-slate',
   'theme-green',
@@ -89,6 +51,7 @@ export function isBondChar(c) {
  * @returns {string}
  */
 export function findBuiltinPortraitKey(name) {
+  if (isRoverPortraitName(name)) return '漂泊者';
   return resolveCanonicalActorKey(name, PORTRAIT_MAP);
 }
 

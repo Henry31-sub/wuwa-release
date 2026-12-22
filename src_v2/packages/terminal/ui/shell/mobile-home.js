@@ -107,6 +107,8 @@ export function usesClassicHome(panel = getHostDoc()?.getElementById?.('fx-main-
 function openHomeApp(app, navOpts = {}) {
   if (app === 'moments') return uiHooks.openMomentsSubView(navOpts);
   if (app === 'forum') return uiHooks.openForumSubView(navOpts);
+  if (app === 'miniapps') return uiHooks.openMiniappsSubView?.(navOpts);
+  if (app === 'dialogue-beautify') return uiHooks.openMiniappsSubView?.({ ...navOpts, appId: 'dialogue-beautify', fromHome: true, direct: true });
   if (app === 'wallet') return uiHooks.openWalletView(navOpts);
   if (app === 'radio') {
     uiHooks.ensureRouteMounted?.('radio:main');

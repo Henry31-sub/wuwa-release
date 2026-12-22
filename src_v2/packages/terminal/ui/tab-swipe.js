@@ -283,7 +283,8 @@ export function bindSwipeBackViews(disposables) {
       const hasStackBack = getNavStack().length > 1;
       const hasForumInner = viewHost.id === 'fx-view-forum' &&
         (panel.classList.contains('fx-forum-in-detail') || (viewHost.getAttribute('data-forum') || 'all') !== 'all');
-      if (!openLayers.length && !hasStackBack && !hasForumInner && isClassic) return false;
+      const hasMiniappsInner = viewHost.id === 'fx-view-miniapps' && viewHost.classList.contains('fx-ma-in-detail');
+      if (!openLayers.length && !hasStackBack && !hasForumInner && !hasMiniappsInner && isClassic) return false;
       activeHost = viewHost;
       feedbackEl = openLayers.length ? openLayers[openLayers.length - 1] : viewHost;
       return true;

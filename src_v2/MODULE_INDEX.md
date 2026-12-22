@@ -16,7 +16,7 @@
 | `regex-opening` | regex | `[开场白]鸣潮开场.txt` | Swipe 1 开局大厅、16 预设与 AI 生成 |
 | `regex-feixun-phone` | regex | `[美化]飞讯记录小手机.txt` | `<feixun_log>` 解析与折叠小手机 |
 
-## 2. `src_v2/shared/` 公共底座（25 文件）
+## 2. `src_v2/shared/` 公共底座（26 文件）
 
 | 文件 | 核心导出 |
 |---|---|
@@ -32,6 +32,7 @@
 | `shared/utils/panel-keyboard.js` | `canHandlePanelKeyboard`（非模态面板键盘归属与挂起态判定） |
 | `shared/contracts/registry.js` `🔒` | `ALLOWED_GLOBAL_KEYS, ALLOWED_GLOBAL_KEY_SET, RESERVED_RUNTIME_BUCKETS` |
 | `shared/contracts/actor-identity.js` | `ROVER_KEY_MALE, ROVER_KEY_FEMALE, ROVER_ROLE_TOKENS, YANGYANG_XUANLING_WEIGHT, normalizeActorBaseName, isRoverRoleToken, isRoverActorAlias, getRoverTokenGender, resolveRoverAvatarVariant, isYangyangXuanling` (+3) |
+| `shared/contracts/character-assets.js` | `WUWA_GITHUB_ASSET_BASE, toGithubAssetUrl, mapValuesToGithubAssetUrls, STANDING_ILLUS_PATHS, STANDING_ILLUS_ALT_PATHS, ROVER_STANDING_PATHS, AVATAR_PATHS, ROVER_AVATAR_PATHS, YANGYANG_XUANLING_AVATAR_PATH, resolveSharedAvatarUrl` |
 | `shared/contracts/events.js` | `WUWA_EVENTS, dispatchHostEvent, listenHostEvent` |
 | `shared/contracts/quick-buttons.js` | `QUICK_ITEMS, quickPrefs, readQuickPrefs, quickNames, isQuickEmoji, removeLegacyQuickButton` |
 | `shared/contracts/mvu-keys.js` `🔒` | `STATUS_BAR_GLOBAL_SETTINGS_KEY, CHAT_PROTAGONIST_PROFILE_KEY, markUserNpcRoverEdit, markUserIdentityEdit, markUserBondEdit, beginOracleMvuPatch, applyHostStoryLogic, writeMvuData` (+7) |

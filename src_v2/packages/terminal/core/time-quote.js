@@ -4,6 +4,7 @@
  */
 
 import { isYangyangXuanling } from '../../../shared/contracts/actor-identity.js';
+import { resolveSharedAvatarUrl } from '../../../shared/contracts/character-assets.js';
 import {
   FEIXUN_DB,
   FX_YY_NEW_AVATAR,
@@ -245,8 +246,10 @@ export function fxResolveAvatar(charKey) {
   if (FEIXUN_DB.characters[charKey]) return FEIXUN_DB.characters[charKey].avatar;
   if (key.startsWith('group_')) {
     const group = getFeixunGroups()[charKey];
-    if (group?.avatar) return group.avatar;
+    return group?.avatar || undefined;
   }
+  const sharedAvatar = resolveSharedAvatarUrl(key);
+  if (sharedAvatar) return fxImgMemCache.get(sharedAvatar) || sharedAvatar;
   return undefined;
 }
 

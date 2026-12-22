@@ -408,10 +408,13 @@ test('8. R20 Round-2 手感护栏：DOM 原地复用、中心点锚点补偿、�
   const gesturesJs = readTerm('ui/shell/ios-gestures.js');
   const homeCss = readTerm('ui/styles/ios-home.css');
 
-  // 1) ios-pages.js 原地复用 .ios-tile DOM（成员不变走 syncGridInPlace，不销毁重建）
-  assert.match(pagesJs, /const canReuse = sameWidgets && tiles\.size > 0 && tiles\.size === shown\.length && shown\.every\(id => tiles\.has\(id\)\);\s*if \(canReuse && lastSize\) return syncGridInPlace\(layout\);/);
-  assert.match(pagesJs, /if \(!canReuse\) \{[\s\S]*?for \(const tile of tiles\.values\(\)\) tile\.remove\(\);/);
+  // 1) ios-pages.js 按 id 增量复用 .ios-tile DOM（成员不变走 syncGridInPlace；删/加图标仅增量增删，不销毁未变 tile）
+  assert.match(pagesJs, /const sameShown = tiles\.size > 0 && tiles\.size === shown\.length && shown\.every\(id => tiles\.has\(id\)\);\s*if \(sameWidgets && sameShown && lastSize\) return syncGridInPlace\(layout\);/);
+  assert.match(pagesJs, /syncTilePool\(tiles, shown, doc, 'grid', makeTile\);/);
+  assert.doesNotMatch(pagesJs, /for \(const tile of tiles\.values\(\)\) tile\.remove\(\);/, '删/加图标不得全量销毁已有 tile');
   assert.match(pagesJs, /editPage\.className = 'ios-edit-page';[\s\S]*?dropHint\.className = 'ios-drop-target ios-snap-slot';/);
+  assert.doesNotMatch(gesturesJs, /el\.style\.translate\s*=\s*''/, 'layoutBoxOf 不得临时清空 translate 触发双重回流');
+  assert.doesNotMatch(homeCss, /:has\(\.ios-lift\)/, 'ios-home.css 不得保留高开销 :has(.ios-lift)');
 
   // 2) ios-gestures.js 中心点差值锚点补偿 syncDragAnchor 与起飞/220ms 落位动画
   assert.match(gesturesJs, /function syncDragAnchor\(before, after\) \{\s*const dx = \(after\.left \+ \(after\.width \|\| 0\) \/ 2\) - \(before\.left \+ \(before\.width \|\| 0\) \/ 2\);\s*const dy = \(after\.top \+ \(after\.height \|\| 0\) \/ 2\) - \(before\.top \+ \(before\.height \|\| 0\) \/ 2\);/);

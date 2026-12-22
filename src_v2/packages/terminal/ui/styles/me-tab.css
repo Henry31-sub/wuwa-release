@@ -168,7 +168,7 @@
   font-size: calc(11px * var(--fx-font-scale, 1)); color: var(--fx-time); background: rgba(128, 138, 152, 0.14); flex-shrink: 0;
 }
 .fx-discover-oracle-ico {
-  width: calc(24px * var(--fx-icon-scale, 1)); height: calc(24px * var(--fx-icon-scale, 1)); display: inline-flex; align-items: center; justify-content: center;
+  width: calc(22px * var(--fx-icon-scale, 1)); height: calc(22px * var(--fx-icon-scale, 1)); display: inline-flex; align-items: center; justify-content: center;
   flex-shrink: 0; color: #7c5dfa;
 }
 #fx-main-panel[data-theme="dark"] .fx-discover-oracle-ico { color: #9b82ff; }
@@ -182,6 +182,12 @@
   border-radius: 999px; background: rgba(250, 45, 72, 0.1); color: #fa2d48; font-size: calc(11px * var(--fx-font-scale, 1)); font-weight: 600;
 }
 .fx-discover-radio-pill.is-idle { background: rgba(128, 138, 152, 0.12); color: var(--fx-time); font-weight: 500; }
+.fx-discover-miniapps-pill {
+  display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+  background: rgba(128, 138, 152, 0.12); color: var(--fx-time); font-size: calc(11px * var(--fx-font-scale, 1)); font-weight: 500; flex-shrink: 0;
+}
+.fx-discover-miniapps-pill.is-active { background: rgba(99, 102, 241, 0.14); color: #6366f1; font-weight: 600; }
+#fx-main-panel[data-theme="dark"] .fx-discover-miniapps-pill.is-active { background: rgba(129, 140, 248, 0.2); color: #9aa5ff; }
 .fx-discover-radio-pill.is-auto-pulse { animation: fxRadioPillPulse 0.85s cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes fxRadioPillPulse {
   0% { transform: scale(1); opacity: 0.92; }

@@ -50,9 +50,9 @@
 | `core/story-step-engine.js` (332L) | 主线与 14 项支线章… | `buildMapsFromParsedItems:102, cleanRawChapterTitle:25` (+7) | sh:companion |
 | `core/v1-migration-flow.js` (140L) | 剧情控制台侧 V1 →… | `runV1AutoMigration:53` | sh:v1-to-v2(+1) |
 | `data/attitude-prompts.js` (227L) | 三轴关系复合态度派生、… | `TERM_COND_ADVANCE:84, TERM_COND_JUMP:87` (+14) | — |
-| `data/catalog.js` (1201L) `[DATA]` | 鸣潮全量章节静态百科目… | `COMPANION_CATALOG:924, REGIONS:9` (+6) | sh:common |
-| `data/journey-assets.js` (255L) `[DATA]` | 漂泊行迹插画路径映射表… | `ACTOR_AVATAR_PATHS:110, JOURNEY_ART_PATHS:16` (+3) | sh:actor-identity |
-| `data/story-db.js` (297L) | 鸣潮主线与伴星章节数据… | `LOCAL_COMPANION_MAP:155, LOCAL_STORY_MAP:154` (+13) | sh:host(+3)·gk:WUWA_SHARED |
+| `data/catalog.js` (1233L) `[DATA]` | 鸣潮全量章节静态百科目… | `COMPANION_CATALOG:955, REGIONS:9` (+6) | sh:common |
+| `data/journey-assets.js` (190L) `[DATA]` | 漂泊行迹插画路径映射表… | `ACTOR_AVATAR_PATHS:121, JOURNEY_ART_PATHS:20` (+3) | sh:actor-identity(+1) |
+| `data/story-db.js` (300L) | 鸣潮主线与伴星章节数据… | `LOCAL_COMPANION_MAP:158, LOCAL_STORY_MAP:157` (+13) | sh:host(+3)·gk:WUWA_SHARED |
 | `index.js` (242L) | `plot-logic… | `bootPlotLogicRuntime:53` | sh:host(+6)·ev:WORLDBOOK_SYNCED(+2) |
 | `ui/advance-actions.js` (201L) | 主线/支线推进、后日谈… | `executePlotCommand:43, promptAdvanceLive:88` (+4) | sh:companion |
 | `ui/atlas-region-view.js` (331L) | Atlas 地区总览声… | `buildMainlineRows:49, renderMapStage:184` (+1) | sh:actor-identity(+1) |
@@ -103,7 +103,7 @@
 - **`ui/styles/07-minimal-mode.css` (200L, 17.9 KB)** **[DENSE: 17.9 KB]**：区块 `地区章节艺术分割标（左…:5, 简洁模式（零头图纯文字…:22`；类 `.scene*, .region-divider-*`
 
 ### 关联单测
-- `src_v2/tests/actor-identity-avatar.test.mjs` (219L)
+- `src_v2/tests/actor-identity-avatar.test.mjs` (461L)
 - `src_v2/tests/asset-story-status-proxy.test.mjs` (136L)
 - `src_v2/tests/catalog-synopses.test.mjs` (173L)
 - `src_v2/tests/jump-handoff-wb.test.mjs` (542L)
@@ -116,6 +116,7 @@
 - `src_v2/tests/plot-trail-ux.test.mjs` (446L)
 - `src_v2/tests/side-gating-force-advance.test.mjs` (194L)
 - `src_v2/tests/sidequest-rename-migration.test.mjs` (637L)
+- `src_v2/tests/statusbar-plot-entry.test.mjs` (1134L)（聚合测试段：`静态结构与规范：清理旧提示文案、三入口结构完整…:460`, `顶栏快捷「行迹」按钮、金色提醒圆点逻辑与窄屏布…:507`, `悬浮状态条「行迹」按钮、小屏自动收起与迷你态/…:604`, `剧情页主入口卡片渲染、伴星计数、原有区块保留与…:694`, `状态栏剧情入口与剧情页兼容新键 已完成支线/当…:817`, `独立「记录」页签：5 项追踪卡片渲染、排序、简…:915` (+1)）
 - `src_v2/tests/terminal-delete-floor-sync.test.mjs` (905L)
-- `src_v2/tests/worldbook-ios-ui.test.mjs` (1550L)（聚合测试段：`R10: 世界书面板窄屏免疫 html 0px…:1532`）
+- `src_v2/tests/worldbook-ios-ui.test.mjs` (1551L)（聚合测试段：`R10: 世界书面板窄屏免疫 html 0px…:1533`）
 <!-- AUTO-GEN:END -->

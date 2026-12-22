@@ -91,6 +91,7 @@ export const OTHER_ENTRIES_CONFIG = {
     '🏫 拉海洛',
     '❄️ 罗伊冰原',
     '🦊 梦州/玄方',
+    '🗽 新联邦',
   ],
   L1_ORDER: [
     '♀️ 女性角色',

@@ -208,7 +208,7 @@ export function buildChatAreaWithMeta(opts) {
   if (startIdx > 0) chunks.push('<div class="fx-load-more" id="fx-load-more"><i class="fa-solid fa-chevron-up"></i> 上拉加载更多</div>');
   const slice = buildChatSliceHtml({
     charKey, logs, fromIdx: startIdx, toIdx: logs.length, animateFromIndex, bm, fxHiddenFromIdx, userName, userAvatar, isGroup,
-    lastUserIndex, nowGameParsed: fxParseGameTime(getCurrentGameTime()), favEmojiSet: new Set(fxGetFavoriteEmojis()),
+    lastUserIndex, nowGameParsed: opts.nowGameParsed ?? fxParseGameTime(getCurrentGameTime()), favEmojiSet: opts.favEmojiSet ?? new Set(fxGetFavoriteEmojis()),
   });
   if (slice.html) chunks.push(slice.html);
   return { html: chunks.join(''), slice, lastUserIndex };

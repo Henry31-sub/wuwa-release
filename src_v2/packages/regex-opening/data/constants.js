@@ -15,12 +15,13 @@ export const POWER_OPTIONS = ['轻波级', '巨浪级', '怒涛级', '海啸级'
 /** 预设武器类别枚举 */
 export const WEAPON_TYPE_OPTIONS = ['迅刀', '长刃', '音感仪', '臂铠', '佩枪'];
 
-/** 9 套主题映射（含连点甜心雪绒 5 次解锁的彩蛋主题 aimisi_ghost） */
+/** 10 套主题映射（含连点甜心雪绒 5 次解锁的彩蛋主题 aimisi_ghost） */
 export const WW_THEMES = {
   v10: '初醒今州',
   v20: '狂欢咏夜',
   v30: '星炬不熄',
   v35: '此隙玄方',
+  v40: '永明穹境',
   jinhsi: '青汐龙吟',
   shouanren: '潮岸守望',
   katixiya: '雨霁桂香',
@@ -28,7 +29,9 @@ export const WW_THEMES = {
   aimisi_ghost: '雪融见春',
 };
 
+export const WW_DEFAULT_THEME = 'v40';
 export const WW_THEME_LS_KEY = '~ww_theme';
+export const WW_THEME_DEFAULT_VER_LS_KEY = '~ww_theme_default_ver';
 export const WW_GHOST_LS_KEY = '~ww_theme_ghost';
 export const WW_MUSIC_LS_KEY = '~ww_music';
 export const WW_AGREEMENT_LS_KEY = 'ww_agreement_accepted_v1';
@@ -43,6 +46,7 @@ export const WW_MUSIC_BY_THEME = {
   v20: '待梦醒启程.mp3',
   v30: '远航星.mp3',
   v35: '新泉之涌.mp3',
+  v40: '永明的烬焰.mp3',
   jinhsi: '往岁乘霄.mp3',
   shouanren: '繁星、新生，与你.mp3',
   katixiya: '愿戴荣光坠入天渊.mp3',

@@ -42,29 +42,29 @@ test('短窗口拆页，恢复高度后自动合页且不改存档', () => {
 });
 
 test('图标可放空位、对调、跨页，与小组件共用格位', () => {
-  let layout = moveHome(iosLayout(), 6, 'book', 'grid', 23);
-  assert.equal(layout.cells.book, 23);
+  let layout = moveHome(iosLayout(), 6, 'miniapps', 'grid', 23);
+  assert.equal(layout.cells.miniapps, 23);
   layout = moveHome(layout, 6, 'world', 'grid', 9);
   assert.equal(layout.cells.world, 9);
   layout = moveHome(layout, 6, 'player', 'grid', 9);
   assert.equal(layout.cells.player, 9);
   assert.equal(layout.cells.world, 2);
-  layout = moveHome(layout, 3, 'book', 'grid', 7);
-  assert.equal(layout.cells.book, 7);
+  layout = moveHome(layout, 3, 'miniapps', 'grid', 7);
+  assert.equal(layout.cells.miniapps, 7);
   assert.deepEqual(iosLayout(JSON.parse(JSON.stringify(layout))), layout);
   for (const rows of [2, 3, 4, 6]) check(layout, rows);
 });
 
 test('全量应用、底栏换位和短窗口反复拖动不丢项、不重叠', () => {
   let layout = iosLayout();
-  for (const id of ['radio', 'api']) layout = placeIosApp(layout, id, 'grid');
+  for (const id of ['radio', 'api', 'plot', 'book', 'dialogue-beautify']) layout = placeIosApp(layout, id, 'grid');
   for (let i = 0; i < 60; i++) {
     const rows = 2 + i % 4;
-    const id = [...layout.grid, ...layout.widgets, ...layout.dock][i % 15];
+    const id = [...layout.grid, ...layout.widgets, ...layout.dock][i % 17];
     const size = spanOf(id);
     const target = (i % check(layout, rows) * rows + i % (rows + 1 - size)) * 4 + i % (5 - size);
     layout = i % 5 ? moveHome(layout, rows, id, 'grid', target) : moveHome(layout, rows, id, 'dock', i % 4);
-    assert.equal(new Set([...layout.grid, ...layout.dock]).size, 13);
+    assert.equal(new Set([...layout.grid, ...layout.dock]).size, 15);
     assert.ok(layout.dock.length <= 4);
     check(layout, rows);
   }

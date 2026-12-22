@@ -121,6 +121,7 @@ export const uiHooks = {
   updateCurrentTimeBarUI: () => {},
   updateFloatingBallBadge: () => {},
   buildContactList: () => {},
+  syncContactSelection: () => false,
   renderContactList: async () => {},
   openChat: async () => {},
   renderChatMessages: () => {},

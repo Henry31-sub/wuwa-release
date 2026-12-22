@@ -3,6 +3,7 @@ import { IOS_APPS, WIDGETS } from './ios-layout.js';
 import { packHome, spanOf } from './ios-grid.js';
 import { freezeOriginSnapshot, computeSwapAction, resolveHysteresisCell, diffMovedIds, canSpawnNextPage, compactCommittedLayout } from './ios-home-swap.js';
 import { bindMorphGuard } from './pc-window-morph.js';
+import { syncTilePool, createDragGeometryCache, resolveDockSlotFromCache } from './ios-drag-cache.js';
 
 const SWAP_THROTTLE_MS = 80, DOCK_EDGE_HYST_PX = 8;
 
@@ -30,10 +31,11 @@ export function createHomePages(root, store, makeTile, save) {
 
   let index = 0, homes = 1, rows = 2, layout, draft, lastSize;
   let origin = null, previewState = null, lastTarget = null, lastSwapAt = 0, tempPageSpawned = false, dragId = null;
-  let tiles = new Map(), groups = [];
+  let tiles = new Map(), morePool = new Map(), shownPool = new Map(), groups = [];
   const library = () => index >= homes;
   const state = () => ({ index, homes, count: track.children.length });
   const dockKids = () => [...dock.children].filter(el => el !== dropHint);
+  const dragCache = createDragGeometryCache({ pager, dock, track, win, dockKids });
   const gridAreaOf = (id, cell) => {
     const span = 'span ' + spanOf(id);
     return [1 + Math.floor(cell / 4) % rows, 1 + cell % 4, span, span].join(' / ');
@@ -43,6 +45,15 @@ export function createHomePages(root, store, makeTile, save) {
     const show = homes >= 2 && !library();
     editPage.hidden = !show;
     if (show) editPage.textContent = `${Math.min(index + 1, homes)} / ${homes}`;
+  }
+
+  function syncTrackState() {
+    [...track.children].forEach((el, i) => {
+      el.inert = i !== index;
+      el.setAttribute('aria-hidden', String(el.inert));
+      dots.children[i]?.setAttribute('aria-pressed', String(i === index));
+    });
+    syncEditPage();
   }
 
   function updateDots() {
@@ -91,12 +102,8 @@ export function createHomePages(root, store, makeTile, save) {
     root.style.setProperty('--ios-p', library() ? '1' : '0');
     root.style.setProperty('--ios-page', String(index));
     dock.inert = library();
-    [...track.children].forEach((el, i) => {
-      el.inert = i !== index;
-      el.setAttribute('aria-hidden', String(el.inert));
-      dots.children[i]?.setAttribute('aria-pressed', String(i === index));
-    });
-    syncEditPage();
+    syncTrackState();
+    if (origin) dragCache.invalidateGrid();
   }
 
   function placeDockTiles(order) {
@@ -170,7 +177,7 @@ export function createHomePages(root, store, makeTile, save) {
   }
 
   function reflow(force = false) {
-    if (!layout || !pager.clientHeight || !pager.clientWidth) { lastSize = null; return; }
+    if (!layout || !pager.clientHeight || !pager.clientWidth) { lastSize = null; dragCache.clear(); return; }
     const grid = main.querySelector('.ios-grid'), style = win.getComputedStyle(grid);
     const gap = parseFloat(style.rowGap) || 0, icon = parseFloat(style.gridTemplateColumns) || 60;
     const sample = root.querySelector('.fx-ios-main .ios-tile, .ios-library .ios-tile');
@@ -180,6 +187,7 @@ export function createHomePages(root, store, makeTile, save) {
     const key = [pager.clientHeight, pager.clientWidth, height, gap, top, available].join('/');
     if (!force && lastSize === key) return;
     lastSize = key;
+    dragCache.clear();
     const libOffset = index - homes;
     rows = Math.max(2, Math.floor((available + gap) / (height + gap)));
     const rowHeight = Math.min(height, Math.floor((available - gap) / 2));
@@ -226,21 +234,30 @@ export function createHomePages(root, store, makeTile, save) {
       dropHint.remove();
       dragId = draft = origin = previewState = lastTarget = null;
       lastSwapAt = 0; tempPageSpawned = false;
+      dragCache.clear();
       const shown = [...layout.grid, ...layout.dock];
       const sameWidgets = Boolean(prev && prev.widgets.length === layout.widgets.length && layout.widgets.every(id => prev.widgets.includes(id)));
-      const canReuse = sameWidgets && tiles.size > 0 && tiles.size === shown.length && shown.every(id => tiles.has(id));
-      if (canReuse && lastSize) return syncGridInPlace(layout);
-      if (!canReuse) {
-        const more = Object.keys(IOS_APPS).filter(id => !shown.includes(id));
-        const missing = Object.keys(WIDGETS).filter(id => !layout.widgets.includes(id));
-        for (const tile of tiles.values()) tile.remove();
-        tiles = new Map(shown.map(id => [id, makeTile(doc, id, 'grid')]));
-        const hidden = [...more, ...missing].map(id => makeTile(doc, id, 'more'));
-        groups = [[templates[0], hidden], [templates[1], shown.map(id => makeTile(doc, id, 'shown'))]];
-        // 首次布局前也挂载图标，隐藏窗口恢复时无需重新请求图片。
-        lib.firstElementChild.replaceChildren(title, ...hidden, ...groups[1][1]);
-        for (const [id, tile] of tiles) (layout.dock.includes(id) ? dock : main.querySelector('.ios-grid')).append(tile);
+      const sameShown = tiles.size > 0 && tiles.size === shown.length && shown.every(id => tiles.has(id));
+      if (sameWidgets && sameShown && lastSize) return syncGridInPlace(layout);
+      const more = Object.keys(IOS_APPS).filter(id => !shown.includes(id));
+      const missing = Object.keys(WIDGETS).filter(id => !layout.widgets.includes(id));
+      syncTilePool(tiles, shown, doc, 'grid', makeTile);
+      const moreSync = syncTilePool(morePool, [...more, ...missing], doc, 'more', makeTile);
+      const shownSync = syncTilePool(shownPool, shown, doc, 'shown', makeTile);
+      groups = [[templates[0], moreSync.items], [templates[1], shownSync.items]];
+      if (lastSize) {
+        syncGridInPlace(layout);
+        renderLibrary();
+        updateDots();
+        if (index >= track.children.length) go(track.children.length - 1);
+        else syncTrackState();
+        return;
       }
+      // 首次布局前也挂载新增图标，隐藏窗口恢复时无需重新请求图片。
+      if (title.parentElement !== lib.firstElementChild) lib.firstElementChild.insertBefore(title, lib.firstElementChild.firstElementChild);
+      for (const el of [...moreSync.items, ...shownSync.items]) if (!el.parentElement) lib.firstElementChild.append(el);
+      const mainGrid = main.querySelector('.ios-grid');
+      for (const [id, tile] of tiles) if (!tile.parentElement) (layout.dock.includes(id) ? dock : mainGrid).append(tile);
       reflow(true);
     } else if (morphGuard.isMorphing()) {
       morphGuard.defer();
@@ -254,6 +271,7 @@ export function createHomePages(root, store, makeTile, save) {
     draft = origin.layout;
     dragId = item?.dataset?.widget || item?.dataset?.id || null;
     lastTarget = null; lastSwapAt = 0; tempPageSpawned = false;
+    dragCache.capture(index);
     syncDropHint();
   }
 
@@ -266,28 +284,6 @@ export function createHomePages(root, store, makeTile, save) {
       return canSpawnNextPage(origin, previewState?.layout || layout, id, index, 1, rows);
     }
     return false;
-  }
-
-  function dockSlotIndex(x, item) {
-    const kids = dockKids(), dockRect = dock.getBoundingClientRect();
-    if (!kids.length) return 0;
-    if (dock.offsetWidth > 0 && dockRect.width > 0 && kids.every(el => el.offsetWidth > 0)) {
-      const localX = (x - dockRect.left) * dock.offsetWidth / dockRect.width;
-      if (!kids.includes(item) && kids.length < 4) {
-        for (let i = 0; i < kids.length; i++) if (localX < kids[i].offsetLeft + kids[i].offsetWidth / 2) return i;
-        return kids.length;
-      }
-      for (let i = 0; i < kids.length - 1; i++) if (localX < (kids[i].offsetLeft + kids[i].offsetWidth + kids[i + 1].offsetLeft) / 2) return i;
-      return kids.length - 1;
-    }
-    for (let i = 0; i < kids.length; i++) {
-      const el = kids[i], prev = el === item ? el.style.translate : '';
-      if (prev) el.style.translate = '';
-      const right = el.getBoundingClientRect().right;
-      if (prev) el.style.translate = prev;
-      if (x < right) return i;
-    }
-    return Math.min(3, kids.length);
   }
 
   const sameTarget = (a, b) => Boolean(a && b && a.zone === b.zone && (
@@ -308,7 +304,10 @@ export function createHomePages(root, store, makeTile, save) {
       const el = (pid in res.cells) && (widgets.get(pid) || tiles.get(pid));
       if (el) placeGridItem(el, pid, res.cells[pid], grids);
     }
-    if (res.dock.length !== previewState.dock.length || res.dock.some((k, i) => k !== previewState.dock[i])) placeDockTiles(res.dock);
+    if (res.dock.length !== previewState.dock.length || res.dock.some((k, i) => k !== previewState.dock[i])) {
+      placeDockTiles(res.dock);
+      dragCache.invalidateDock();
+    }
   }
 
   function preview(item, pos, beforeCommit) {
@@ -317,20 +316,17 @@ export function createHomePages(root, store, makeTile, save) {
     if (!origin) begin(item);
     dragId = id;
     const x = pos.centerX ?? (pos.clientX - (pos.grabX || 0)), y = pos.centerY ?? (pos.clientY - (pos.grabY || 0));
-    const box = dock.getBoundingClientRect();
+    const dockSnap = dragCache.getDock();
+    const box = dockSnap.dockRect;
     const dockTop = box.top + (lastTarget?.zone === 'dock' ? -DOCK_EDGE_HYST_PX : DOCK_EDGE_HYST_PX);
     let target;
     if (y >= dockTop && y <= box.bottom && x >= box.left && x <= box.right) {
-      target = { zone: 'dock', index: dockSlotIndex(x, item) };
+      target = { zone: 'dock', index: resolveDockSlotFromCache(dockSnap, x, item) };
     } else {
-      const grid = track.children[index]?.querySelector('.ios-grid');
-      if (!grid || library()) return false;
-      const rect = grid.getBoundingClientRect();
-      if (!rect.width) return false;
-      const style = win.getComputedStyle(grid);
-      const pitch = (parseFloat(style.gridAutoRows) || 0) + (parseFloat(style.rowGap) || 0);
-      if (!pitch) return false;
-      const dy = (y - rect.top) * grid.offsetWidth / rect.width;
+      if (library()) return false;
+      const { rect, offsetWidth, pitch } = dragCache.getGrid(index);
+      if (!rect?.width || !pitch) return false;
+      const dy = (y - rect.top) * offsetWidth / rect.width;
       if (dy < 0 || dy >= rows * pitch) return false;
       const span = spanOf(id);
       const prevCell = (lastTarget?.zone === 'grid' && lastTarget.page === index) ? { row: lastTarget.row, col: lastTarget.col } : null;
@@ -364,6 +360,7 @@ export function createHomePages(root, store, makeTile, save) {
 
   function finish(commit) {
     dropHint.remove();
+    dragCache.clear();
     const hadSession = Boolean(origin || draft);
     const snapOrigin = origin, snapPreview = previewState, hadTemp = tempPageSpawned;
     dragId = origin = previewState = draft = lastTarget = null;
@@ -392,6 +389,6 @@ export function createHomePages(root, store, makeTile, save) {
   };
   const observer = win.ResizeObserver && new win.ResizeObserver(scheduleReflow);
   for (const el of [pager, dock, title]) observer?.observe(el);
-  store.add(() => { dropHint.remove(); cancelReflowRaf(); observer?.disconnect(); });
-  return { paint, go, state, library, begin, canTurn, preview, finish };
+  store.add(() => { dropHint.remove(); dragCache.clear(); cancelReflowRaf(); observer?.disconnect(); });
+  return { paint, go, state, library, begin, canTurn, preview, finish, pagerRect: () => dragCache.getPagerRect() };
 }

@@ -639,13 +639,29 @@ test('悬浮状态条「行迹」按钮、小屏自动收起与迷你态/行动�
       assert.equal(plotBtn.textContent, '行迹');
       assert.ok(sr.getElementById('ww-float-root').classList.contains('light-mode'));
 
-      // 关闭行动按钮后，行迹按钮与飞讯仍保持稳定存在
+      // 关闭行动按钮后，行迹按钮与飞讯仍保持稳定存在（6/7 按钮含独立记录入口 + 活跃高亮与记录圆点）
+      const recordsFloatBtn = sr.querySelector('.ww-float-nav [data-tab="page-records"]');
+      const recordsFloatDot = sr.getElementById('ww-float-records-dot');
+      assert.ok(recordsFloatBtn);
+      assert.ok(recordsFloatDot);
+      assert.equal(recordsFloatBtn.contains(recordsFloatDot), true);
+      assert.equal(recordsFloatBtn.textContent, '记录');
+      assert.equal(recordsFloatBtn.getAttribute('data-theme'), 'theme-amber');
+      assert.equal(recordsFloatDot.hidden, true);
+      hud.setRecordsDot(true);
+      assert.equal(recordsFloatDot.hidden, false);
+      hud.setRecordsDot(false);
+      assert.equal(recordsFloatDot.hidden, true);
+      hud.setActiveTab('page-records');
+      assert.equal(recordsFloatBtn.classList.contains('is-active'), true);
+      hud.setActiveTab('');
+      assert.equal(recordsFloatBtn.classList.contains('is-active'), false);
       state.actionUiEnabled = false;
       hud.update({ 世界: { 所在地点: '拉古那城', 当前时间: '12:00' }, 玩家: { 贝币: 100 }, 剧情: {} });
-      assert.equal(sr.querySelectorAll('.ww-float-nav button').length, 5);
+      assert.equal(sr.querySelectorAll('.ww-float-nav button').length, 6);
       state.actionUiEnabled = true;
       hud.update({ 世界: { 所在地点: '拉古那城', 当前时间: '12:00' }, 玩家: { 贝币: 100 }, 剧情: {} });
-      assert.equal(sr.querySelectorAll('.ww-float-nav button').length, 6);
+      assert.equal(sr.querySelectorAll('.ww-float-nav button').length, 7);
 
       // 迷你胶囊切换正常
       const foldBtn = sr.getElementById('ww-float-fold');
@@ -732,11 +748,15 @@ test('剧情页主入口卡片渲染、伴星计数、原有区块保留与全�
       );
       assert.equal(pageStory.querySelector('#btn-open-plot-companions .story-trail-badge')?.textContent, '1');
       assert.equal(pageStory.querySelector('#btn-open-plot-companions span')?.textContent, '支线');
-      // 保留原有剧情字段与区块
+      // 保留原有剧情三块结构（命途航标 / 当前推进 / 阶段记录），5 项追踪卡片移至独立记录页
+      assert.ok(pageStory.textContent.includes('命途航标'));
+      assert.ok(pageStory.textContent.includes('当前推进'));
+      assert.ok(pageStory.textContent.includes('阶段记录'));
       assert.ok(pageStory.textContent.includes('探索黑海岸'));
       assert.ok(pageStory.textContent.includes('抵达群岛'));
       assert.ok(pageStory.textContent.includes('前往泰缇斯核心'));
-      assert.ok(pageStory.textContent.includes('重要事件 (1)'));
+      assert.equal(pageStory.textContent.includes('重要事件'), false);
+      assert.equal(pageStory.textContent.includes('暗线伏笔'), false);
 
       // 2. 伴星进行中状态
       renderStoryTab({
@@ -890,4 +910,224 @@ test('状态栏剧情入口与剧情页兼容新键 已完成支线/当前支线
       setShadowRoot(null);
     }
   });
+});
+
+test('独立「记录」页签：5 项追踪卡片渲染、排序、简约模式显隐与 countActiveRecords 精准计数', async () => {
+  await withRestoredGlobals(['window', 'document'], async () => {
+    const env = setupTestEnv();
+    globalThis.window = env.curWin;
+    globalThis.document = env.doc;
+
+    const tplHtml = readV2('packages/status-bar/ui/template.html');
+    const host = createDomNode('DIV', { id: 'wuwa-live-statusbar', ownerDocument: env.doc });
+    env.doc.body.appendChild(host);
+    const sr = host.attachShadow({ mode: 'open' });
+    sr.innerHTML = tplHtml;
+
+    const { setShadowRoot } = await import('../packages/status-bar/core/dom-scope.js');
+    const { renderStoryTab, renderRecordsTab, countActiveRecords } = await import('../packages/status-bar/ui/tab-user-story.js');
+    setShadowRoot(sr);
+
+    try {
+      const sampleSd = {
+        剧情: {
+          剧情显示: 'v1.3 Part 2: 岸边',
+          是否为后日谈: false,
+          当前长期目标: '探索黑海岸',
+          章节终止条件: '前往泰缇斯核心',
+          主线进度: { 当前事件: '抵达群岛', 当前节点: '海岸线', 下一节点: '中枢', 已完成事件: '乘船', 已完成节点: '港口' },
+          事件: {
+            进行中事件: '事件状态[进行中] | 调查异象 | 主角',
+            完结事件: '事件状态[已完结] | 清理无音区 | 主角',
+          },
+          分歧: {
+            海湾分歧: '发生于[v1.3] | 提前告知守岸人 | 态度加深',
+          },
+          约定: {
+            守岸人_茶会: '约定状态[待履行] | 对象:守岸人 | 时间:今晚 | 内容与地点:花房',
+            秧秧_巡逻: '约定状态[已履行] | 对象:秧秧 | 时间:昨日 | 内容与地点:城门',
+            炽霞_比试: '约定状态[已失约] | 对象:炽霞 | 时间:前日 | 内容与地点:演武场',
+          },
+          剧情触发器: [
+            { 事件类别: '明线', 事件简述: '潮汐异动', 状态: '即将触发', 事件计时: '剩10分钟' },
+            { 事件类别: '暗线', 事件简述: '旧日回声', 状态: '待触发', 事件计时: '' },
+            { 事件类别: '明线', 事件简述: '历史触发', 状态: '已挂起', 事件计时: '' },
+          ],
+          伏笔: [
+            { 伏笔内容: '神秘星图残片', 指向的预期结果: '指向黑海岸底层档案' },
+          ],
+        },
+      };
+
+      renderStoryTab(sampleSd);
+      renderRecordsTab(sampleSd);
+
+      const pageStory = sr.getElementById('page-story');
+      const pageRecords = sr.getElementById('page-records');
+      assert.ok(pageStory);
+      assert.ok(pageRecords);
+
+      // 剧情页仅包含 3 块（命途航标 / 当前推进 / 阶段记录），不含 5 项追踪卡片
+      assert.equal(pageStory.querySelectorAll('.data-block').length, 3);
+      for (const moved of ['重要事件', '剧情分歧', '约定', '剧情触发器', '暗线伏笔']) {
+        assert.equal(pageStory.textContent.includes(moved), false, `page-story 不应残留 ${moved}`);
+      }
+
+      // 记录页包含 5 块，按总条数降序 -> 活跃数降序 -> 原始顺序排列：
+      // 约定(3,1) / 剧情触发器(3,2) -> 触发器先于约定；重要事件(2,1)；剧情分歧(1,1)；暗线伏笔(1,1)
+      const blocks = pageRecords.querySelectorAll('.data-block');
+      assert.equal(blocks.length, 5);
+      const titles = blocks.map((b) => b.querySelector('.block-header-title')?.textContent?.trim() || '');
+      assert.ok(titles[0].startsWith('剧情触发器'), `首位应为剧情触发器，实际: ${titles[0]}`);
+      assert.ok(titles[1].startsWith('约定'), `次位应为约定，实际: ${titles[1]}`);
+      assert.ok(titles[2].startsWith('重要事件'), `第三位应为重要事件，实际: ${titles[2]}`);
+
+      // 每块使用 .block-header-title 与 .block-header-actions，且混合状态显示 active/total、全活跃显示纯数字
+      for (const b of blocks) {
+        assert.ok(b.querySelector('.block-header-title'), '缺少 .block-header-title');
+        assert.ok(b.querySelector('.block-header-actions'), '缺少 .block-header-actions');
+      }
+      assert.equal(blocks[0].querySelector('.block-count-pill')?.textContent, '2/3');
+      assert.equal(blocks[1].querySelector('.block-count-pill')?.textContent, '1/3');
+      assert.equal(blocks[2].querySelector('.block-count-pill')?.textContent, '1/2');
+      assert.equal(blocks[3].querySelector('.block-count-pill')?.textContent, '1');
+      assert.equal(blocks[4].querySelector('.block-count-pill')?.textContent, '1');
+
+      // 简约模式下仅「约定」保留显示，其余 4 块具备 mvu-minimal-hide
+      for (const b of blocks) {
+        const title = b.querySelector('.block-header-title')?.textContent || '';
+        if (title.includes('约定')) {
+          assert.equal(b.classList.contains('mvu-minimal-hide'), false, '约定不应在简约模式隐藏');
+        } else {
+          assert.equal(b.classList.contains('mvu-minimal-hide'), true, `${title} 应在简约模式隐藏`);
+        }
+      }
+
+      // countActiveRecords: 完整模式 = 事件1 + 分歧1 + 约定1 + 触发器2(即将触发+待触发) + 伏笔1 = 6
+      assert.equal(countActiveRecords(sampleSd, false), 6);
+      // 简约模式仅统计待履行约定 = 1
+      assert.equal(countActiveRecords(sampleSd, true), 1);
+      // 空状态安全返回 0
+      assert.equal(countActiveRecords({}, false), 0);
+      assert.equal(countActiveRecords(null, true), 0);
+    } finally {
+      setShadowRoot(null);
+    }
+  });
+});
+
+test('常驻页签栏、签名隔离、nav-chrome 防飞入/收起清理、header 恢复守卫与 plot-logic 跳转记录页', async () => {
+  // 1. 静态 DOM & CSS 常驻不变量
+  const tplHtml = readV2('packages/status-bar/ui/template.html');
+  assert.match(tplHtml, /id="page-records"[^>]*class="tab-page"/);
+  assert.match(tplHtml, /<button\s+type="button"\s+class="nav-btn"\s+id="nav-records"[^>]*data-tab="page-records"[^>]*data-theme="theme-amber"/);
+  assert.match(tplHtml, /id="nav-records-badge"[^>]*hidden/);
+  assert.match(tplHtml, /class="tide-nav"[^>]*role="tablist"/);
+  assert.equal((tplHtml.match(/<button\s+type="button"\s+class="nav-btn\b/g) || []).length, 5, '全部 5 个页签按钮应为原生 button');
+
+  const dockCss = readV2('packages/status-bar/ui/styles/01-dock-header.css');
+  assert.doesNotMatch(dockCss, /\.tide-nav-wrap\s*\{[^}]*grid-template-rows:\s*0fr/, 'tide-nav-wrap 不应再在收起态隐藏');
+  assert.match(dockCss, /\.nav-badge\s*\{/);
+
+  const indexSrc = readV2('packages/status-bar/index.js');
+  assert.match(
+    indexSrc,
+    /rem\.id\s*===\s*'nav-action'\s*&&\s*!state\.actionUiEnabled/,
+    'toggleHeaderExpand 应拦截已关闭行动页的 lastActiveTabBtn 恢复'
+  );
+  assert.match(
+    indexSrc,
+    /lastRecordsBadgeCount\s*!==\s*count/,
+    'syncRecordsBadge 应按整数 count 追踪缓存以保证 >99 时 aria-label 准确更新'
+  );
+
+  // 2. computeTabSignature 隔离 page-story 与 page-records
+  const { computeTabSignature } = await import('../packages/status-bar/core/render-signatures.js');
+  const baseSd = {
+    剧情: {
+      剧情显示: 'v1.3 Part 2',
+      是否为后日谈: false,
+      当前长期目标: '目标A',
+      主线进度: { 当前事件: 'E1' },
+      事件: { Ev1: '事件状态[进行中] | A' },
+      分歧: {},
+      约定: {},
+      剧情触发器: [],
+      伏笔: [],
+    },
+    _storyState: { majorVerIdx: 3 },
+    指令: { 推进剧情: null },
+  };
+  const onlyRecordsChanged = {
+    ...baseSd,
+    剧情: { ...baseSd.剧情, 事件: { Ev1: '事件状态[已完结] | A' } },
+  };
+  const onlyStoryChanged = {
+    ...baseSd,
+    剧情: { ...baseSd.剧情, 当前长期目标: '目标B' },
+  };
+  assert.equal(computeTabSignature('page-story', baseSd), computeTabSignature('page-story', onlyRecordsChanged));
+  assert.notEqual(computeTabSignature('page-records', baseSd), computeTabSignature('page-records', onlyRecordsChanged));
+  assert.notEqual(computeTabSignature('page-story', baseSd), computeTabSignature('page-story', onlyStoryChanged));
+  assert.equal(computeTabSignature('page-records', baseSd), computeTabSignature('page-records', onlyStoryChanged));
+
+  // 3. nav-chrome: collapseCard 清除 portrait-focus / aria，syncNavIndicator 首次出现不飞入
+  await withRestoredGlobals(['window', 'document'], async () => {
+    const env = setupTestEnv();
+    globalThis.window = env.curWin;
+    globalThis.document = env.doc;
+    const host = createDomNode('DIV', { id: 'wuwa-live-statusbar', ownerDocument: env.doc });
+    env.doc.body.appendChild(host);
+    const sr = host.attachShadow({ mode: 'open' });
+    sr.innerHTML = tplHtml;
+    const { setShadowRoot } = await import('../packages/status-bar/core/dom-scope.js');
+    const { collapseCard, syncNavIndicator, resetNavIndicatorCache } = await import('../packages/status-bar/core/nav-chrome.js');
+    setShadowRoot(sr);
+    resetNavIndicatorCache();
+    try {
+      const card = sr.querySelector('.tide-card');
+      const header = sr.getElementById('sb-header');
+      const recordsBtn = sr.getElementById('nav-records');
+      const ind = sr.querySelector('.nav-indicator');
+      recordsBtn.offsetWidth = 88;
+      recordsBtn.offsetLeft = 180;
+
+      // 收起态：滑块隐藏
+      syncNavIndicator();
+      assert.equal(ind.classList.contains('is-visible'), false);
+      assert.equal(ind.style.opacity, '0');
+
+      // 从收起态直接展开到记录页：直接定位并显形，不残留 no-slide 或 inline transition
+      card.classList.add('expanded', 'portrait-focus');
+      recordsBtn.classList.add('active');
+      syncNavIndicator();
+      assert.equal(ind.classList.contains('is-visible'), true);
+      assert.equal(ind.classList.contains('no-slide'), false);
+      assert.equal(ind.style.transition, '');
+      assert.equal(ind.style.width, '88px');
+      assert.equal(ind.style.transform, 'translateX(180px)');
+
+      // collapseCard 清除 expanded / portrait-focus / active / aria-expanded 并复位滑块几何
+      collapseCard(card);
+      assert.equal(card.classList.contains('expanded'), false);
+      assert.equal(card.classList.contains('portrait-focus'), false);
+      assert.equal(recordsBtn.classList.contains('active'), false);
+      assert.equal(recordsBtn.getAttribute('aria-selected'), 'false');
+      assert.equal(header.getAttribute('aria-expanded'), 'false');
+      assert.equal(ind.classList.contains('is-visible'), false);
+      assert.equal(ind.style.width, '0px');
+      assert.equal(ind.style.transform, 'translateX(0px)');
+    } finally {
+      resetNavIndicatorCache();
+      setShadowRoot(null);
+    }
+  });
+
+  // 4. plot-logic open-statusbar-story 跳转至 page-records (theme-amber)
+  const trailDelegatesSrc = readV2('packages/plot-logic/ui/trail-delegates.js');
+  assert.match(
+    trailDelegatesSrc,
+    /'open-statusbar-story':[\s\S]*?sbApi\.switchTab\(\s*'page-records'\s*,\s*null\s*,\s*'theme-amber'\s*,\s*\{\s*forceExpand:\s*true\s*\}\s*\)/,
+    'plot-logic 应跳转至独立记录页 page-records (theme-amber)'
+  );
 });

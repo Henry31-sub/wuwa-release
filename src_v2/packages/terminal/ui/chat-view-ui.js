@@ -6,7 +6,7 @@
 import { getHostWin, getHostDoc, getJQ, getPlayerName } from '../core/host-env.js';
 import { sharedQueue, uiState } from '../core/state.js';
 import { registerRuntimeResettable } from '../core/services/store-kit.js';
-import { getFeixunLogs, getUnreadCounts, saveUnreadCounts, getFxGlobalConfig, getFxUserProfile } from '../core/storage-config.js';
+import { getFeixunLogs, clearUnreadOptimistic, getFxGlobalConfig, getFxUserProfile } from '../core/storage-config.js';
 import { fxResolveSignature, fxParseGameTime, getCurrentGameTime } from '../core/time-quote.js';
 import { fxEmojiImgLoadHandler, fxEmojiImgErrorHandler, fxEmojiManualRetry, fxGetFavoriteEmojis } from '../core/emoji-system.js';
 import { handlePokeAction } from '../core/poke-runner.js';
@@ -19,8 +19,10 @@ import { patchContactRow } from './contact-list-ui.js';
 import { updateChatRelBarUI } from './chat-rel-bar-ui.js';
 import { showToast } from './kit/toast.js';
 import {
-  deferChatPatch, enterChatRows, paymentCoversChat, resetChatMotion, retireTyping, syncChatTyping,
+  animateThreadSwitch, deferChatPatch, enterChatRows, paymentCoversChat, resetChatMotion, retireTyping, syncChatTyping,
 } from './chat-motion.js';
+import { isPanelMorphing } from './shell/pc-window-morph.js';
+import { syncPcRailBadges } from './shell/pc-classic-rail.js';
 import { bindImageRetryHandler } from './kit/avatar-media.js';
 import { setHeaderSubtitle } from './shell/shell-header.js';
 import {
@@ -78,12 +80,15 @@ export async function openChat(charKey, { preserveDraft = false, push = false } 
   if (!p$) return;
   const keepDraft = preserveDraft && uiState.composerCharKey === charKey;
   registerRuntimeResettable('terminal:composer-owner', () => { uiState.composerCharKey = null; });
+  const prevCharKey = uiState.currentChatChar;
   uiState.currentChatChar = charKey;
   uiState.loadedCount[charKey] = uiState.pageSize;
   scrollPagState.cooldownUntil = 0;
   const isGroup = charKey.startsWith('group_');
-  const unreads = getUnreadCounts();
-  if (unreads[charKey]) { unreads[charKey] = 0; await saveUnreadCounts(unreads); updateFloatingBallBadge(); }
+  if (clearUnreadOptimistic(charKey)) {
+    updateFloatingBallBadge({ skipContactList: true });
+    syncPcRailBadges();
+  }
 
   switchSubView('chat', { ...(push ? { push: true } : {}), charKey });
   if (isGroup) refreshGroupHeaderUI(charKey);
@@ -93,13 +98,21 @@ export async function openChat(charKey, { preserveDraft = false, push = false } 
   p$('#fx-emoji-panel').empty().hide();
   closePlusDrawer(); resetMentionState();
   if (!keepDraft) {
-    clearPendingAttachment(); fxClearPendingReply(); resetComposerTokens();
+    if (uiState.pendingAttachment) clearPendingAttachment();
+    if (uiState.pendingReply) fxClearPendingReply();
+    resetComposerTokens();
     p$('#fx-input').val('').css('height', 'auto');
   }
   uiState.composerCharKey = charKey;
   markNearBottom();
-  updateChatRelBarUI(charKey); updateSendButtonIcon(); renderChatMessages(charKey, false, 1, true);
-  schedulePinChatToBottom(charKey);
+  updateChatRelBarUI(charKey);
+  renderChatMessages(charKey, false, 1, false);
+  const inSameBatch = Boolean(uiState.batchMode && uiState.batchCharKey === charKey);
+  if (!inSameBatch) schedulePinChatToBottom(charKey);
+  const panelEl = p$('#fx-main-panel')[0];
+  if (panelEl?.classList?.contains?.('fx-split') && !isPanelMorphing(panelEl) && !panelEl.classList.contains('fx-anim-up') && Boolean(prevCharKey) && prevCharKey !== charKey) {
+    animateThreadSwitch(p$('#fx-chat-area')[0], p$('#fx-header-rel-bar')[0]);
+  }
   if (isGroup) advancePendingRedPackets(charKey).catch(() => {});
 }
 

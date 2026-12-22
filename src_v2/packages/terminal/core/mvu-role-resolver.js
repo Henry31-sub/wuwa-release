@@ -8,6 +8,7 @@ import {
   ROVER_KEY_FEMALE,
   getRoverTokenGender,
   isRoverRoleToken,
+  resolveCanonicalActorName,
 } from '../../../shared/contracts/actor-identity.js';
 import { FEIXUN_DB } from '../data/feixun-db.js';
 
@@ -18,10 +19,18 @@ export {
   isRoverRoleToken,
 };
 
+function isIndependentContact(rawKey) {
+  const key = String(rawKey || '').trim();
+  return Boolean(
+    key &&
+    Object.hasOwn(FEIXUN_DB.characters, key) &&
+    FEIXUN_DB.characters[key]?.autoFromMvu !== true
+  );
+}
+
 export function isIndependentRoverContact(rawKey) {
   const key = String(rawKey || '').trim();
-  return key !== ROVER_KEY_MALE && key !== ROVER_KEY_FEMALE &&
-    Object.hasOwn(FEIXUN_DB.characters, key) && FEIXUN_DB.characters[key]?.autoFromMvu !== true;
+  return key !== ROVER_KEY_MALE && key !== ROVER_KEY_FEMALE && isIndependentContact(key);
 }
 
 /**
@@ -92,6 +101,19 @@ export function resolveMvuRoleKey(rolesObj, charKey, statData = null) {
       const roleG = bareRole['性别'];
       if ((roleG === '男' || roleG === '女') && roleG !== targetGender) return null;
       return '漂泊者';
+    }
+  }
+
+  if (!isRoverRoleToken(key)) {
+    const targetCanonical = resolveCanonicalActorName(key);
+    if (targetCanonical) {
+      const aliasKey = Object.keys(rolesObj).find((k) => {
+        if (!rolesObj[k] || typeof rolesObj[k] !== 'object') return false;
+        if (k === key || isRoverRoleToken(k)) return false;
+        if (isIndependentContact(k)) return false;
+        return resolveCanonicalActorName(k) === targetCanonical;
+      });
+      if (aliasKey) return aliasKey;
     }
   }
 
