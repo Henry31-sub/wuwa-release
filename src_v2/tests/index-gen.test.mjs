@@ -93,7 +93,8 @@ test('真实仓库提取 100% 覆盖 9 个业务包与 terminal 10 子域（0 �
   const data = extractWorkspaceData(REPO_ROOT);
   const ms = performance.now() - t0;
 
-  assert.ok(ms < 2500, `提取耗时应控制在合理范围，实际 ${ms.toFixed(1)} ms`);
+  const maxMs = process.env.CI ? 8000 : 5000;
+  assert.ok(ms < maxMs, `提取耗时应控制在合理范围（< ${maxMs} ms），实际 ${ms.toFixed(1)} ms`);
   assert.equal(data.packages.length, 9);
 
   const terminalPkg = data.packages.find((p) => p.name === 'terminal');

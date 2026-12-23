@@ -39,7 +39,7 @@
 - **`ui/styles/main.css` (5L, 0.1 KB)**
 
 ### 关联单测
-- `src_v2/tests/index-gen.test.mjs` (275L)
+- `src_v2/tests/index-gen.test.mjs` (276L)
 - `src_v2/tests/terminal-pc-wallet-payment.test.mjs` (119L)
 - `src_v2/tests/ui-p1-fixes.test.mjs` (3194L)（聚合测试段：`终端 chat-appearance.css …:152`, `楼层小手机 03-chat-appearanc…:225`, `chat-appearance.js 保留写入…:239`, `settings-modals-ui.js 清…:313`, `header-dock.js 地域风物识别与去…:1342`, `所有已修改文件满足 <=500 行、零内联事件…:1702` (+5)）
 <!-- AUTO-GEN:END -->

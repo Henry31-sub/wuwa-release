@@ -89,7 +89,7 @@
 - `src_v2/tests/asset-terminal-reliability.test.mjs` (182L)
 - `src_v2/tests/dialogue-avatar-resolver.test.mjs` (1482L)（聚合测试段：`host-env: detectHostCha…:1156`）
 - `src_v2/tests/dialogue-beautify-engine.test.mjs` (1865L)（聚合测试段：`dialogue-parser: 严格拦截旁白…:328`, `dialogue-parser: groupC…:352`, `dialogue-beautify: 裸「心」…:1090`）
-- `src_v2/tests/index-gen.test.mjs` (275L)
+- `src_v2/tests/index-gen.test.mjs` (276L)
 - `src_v2/tests/oracle-sidequest-adapt.test.mjs` (942L)
 - `src_v2/tests/pr-audit-fixes.test.mjs` (316L)
 - `src_v2/tests/quick-buttons.test.mjs` (124L)
