@@ -36,27 +36,28 @@
 <!-- AUTO-GEN:START -->
 ## 源码符号与行号速查（自动生成，勿手改）
 
-### JS 模块 (27)
+### JS 模块 (28)
 | 文件(行) | 职责摘要 | 导出/顶层符号(:行号) | 依赖与契约 |
 |---|---|---|---|
 | `core/blue-strategy-sync.js` (216L) | 剧情/梗概词条自动蓝灯 (auto… | `cleanupResidualAutoBlue:24, syncAutoBlueStrategies:58, toggleStrategy:152` | — |
 | `core/entry-meta.js` (182L) | 世界书标题括号标记（`[支线]` … | `COMPANION_TITLE_RE:11, EXCLUDED_MAINLINE_VERSIONS:17, SIDE_TITLE_TAG_RE:13` (+7) | sh:companion |
-| `core/entry-scanner.js` (294L) | 世界书词条解析、Pro/Lite … | `checkAutoBlueActivation:132, checkStoryActivation:121, extractSummaryVersion:40` (+16) | sh:common |
-| `core/host-env.js` (95L) | 世界书控制宿主环境薄桥接（复用 s… | `alertDialog:37, assignGlobalVars:42, clearChatVar:17` (+26) | sh:host(+3)·ev:WORLDBOOK_STATE |
+| `core/entry-scanner.js` (282L) | 世界书词条解析、Pro/Lite … | `checkAutoBlueActivation:120, checkStoryActivation:109, extractSummaryVersion:41` (+16) | sh:common |
+| `core/host-env.js` (146L) | 世界书控制宿主环境薄桥接（复用 s… | `alertDialog:38, assignGlobalVars:43, clearChatVar:18` (+28) | sh:host(+4)·ev:WORLDBOOK_STATE |
 | `core/jump-selector.js` (285L) | 跨版本/分幕跳转的载荷规范化与临时… | `getNormalizedStoryMeta:108, getNormalizedSummaryMeta:95, isSegmentCovered:121` (+2) | sh:common |
 | `core/jump-summary-bridge.js` (309L) | 跨版本剧情跳转与世界书梗概 (🎬… | `TEMP_SUMMARIES_CHANGED_EVENT:33, activateTempJumpSummaries:219, checkTempJumpBlueExpiry:275` (+5) | sh:registry(+2)·ev:WB_TEMP_SUMMARIES_CHANGED·gk:WUWA_WB_CTRL |
-| `core/master-loop.js` (284L) | 事件+低频兜底主调度器（防重入互斥… | `floatScanAndRefresh:51, masterLoop:229, turnOffAutoModeCleanup:253` | — |
+| `core/key-matcher.js` (162L) | 世界书策略关键词匹配器（兼容跨 r… | `compileStrategyKey:27, isRegExpLike:16, isXinPairEntry:123` (+7) | — |
+| `core/master-loop.js` (285L) | 事件+低频兜底主调度器（防重入互斥… | `floatScanAndRefresh:51, masterLoop:230, turnOffAutoModeCleanup:254` | — |
 | `core/other-classifier.js` (276L) | 📖「条目」标签页静态分类器：首码… | `buildClassifiedOtherEntries:147, classifyNonCharEntry:105, cleanOtherEntryName:92` (+6) | — |
 | `core/other-dryrun-queue.js` (323L) | 📖「条目」标签页防抖合并写队列、… | `flushOtherEntryWrites:57, queueOtherEntryWrite:45, runOtherEntriesDetection:231` | sh:common(+2) |
-| `core/pro-queue-engine.js` (368L) | 优先级 3：常规环境在场状态扫描与… | `logicScanContext:27` | sh:common |
-| `core/pro-scan-overrides.js` (246L) | 角色在场匹配辅助函数、优先级 1（… | `logicScanFloorZero:181, logicScanInput:96, matchFemalePresence:56` (+1) | sh:common |
+| `core/pro-queue-engine.js` (385L) | 优先级 3：常规环境在场状态扫描与… | `logicScanContext:34` | sh:common |
+| `core/pro-scan-overrides.js` (279L) | 角色在场匹配辅助函数、优先级 1（… | `logicScanFloorZero:209, logicScanInput:100, matchFemalePresence:57` (+1) | sh:common |
 | `core/state.js` (341L) | 世界书控制运行态单例、设置持久化（… | `OTHER_ENTRIES_STATE:97, SWITCHER_STATE:54, TEMP_JUMP_BLUE_VAR_KEY:19` (+23) | sh:host(+2) |
 | `core/worldbook-ops.js` (398L) | 世界书条目开关/策略写入、轮末合并… | `applyChanges:43, applyStrategyChanges:69, applyVirginUpdate:330` (+6) | sh:common |
 | `core/wuwa-meta.js` (8L) | 世界书标题解析与跨版本跳转选择器的… | — | — |
 | `data/config.js` (198L) | 世界书控制静态配置、配色表、分类映… | `DETAIL_TEXT:136, OTHER_ENTRIES_CONFIG:50, SWITCHER_CONFIG:12` (+7) | sh:registry(+1)·gk:SWITCHER_CONFIG |
 | `data/styles-components.js` (203L) | 世界书控制面板内部组件样式（角色卡… | `WB_COMPONENTS_CSS:6` | — |
 | `data/styles.js` (351L) | 世界书控制 iOS 18 Liqu… | `ensureWbStyles:329, removeWbStyles:343` | sh:tavern-api |
-| `index.js` (212L) | WuWa 世界书控制 V2 主装配… | `bootWorldbookCtrl:193` | sh:host(+5)·ev:WORLDBOOK_OPEN(+1) |
+| `index.js` (286L) | WuWa 世界书控制 V2 主装配… | `bootWorldbookCtrl:267` | sh:host(+5)·ev:WORLDBOOK_OPEN(+2) |
 | `ui/float-monitor.js` (385L) | 实时监控悬浮窗 (#wb-floa… | `createFloatingWindow:244, destroyFloatingWindow:374, refreshFloatingWindowContent:93` (+3) | sh:dom·act:float-expand:150(+4) |
 | `ui/icons.js` (102L) | 世界书控制轻量矢量 SVG 图标集… | `ICON_BACK_CHEVRON:11, ICON_CHEVRON_DOWN:49, ICON_CLOSE:12` (+20) | — |
 | `ui/other-entries-events.js` (364L) | 📖「条目」标签页委托交互：防抖搜… | `bindOtherSearchListener:143, getOtherTabActions:154, rollbackVisualByUid:25` (+1) | sh:common(+1) |
@@ -73,4 +74,5 @@
 - `src_v2/tests/terminal-pc-wallet-payment.test.mjs` (119L)
 - `src_v2/tests/terminal-ux-backdrop-delights.test.mjs` (779L)
 - `src_v2/tests/worldbook-ios-ui.test.mjs` (1551L)（聚合测试段：`R10: 世界书面板窄屏免疫 html 0px…:1533`）
+- `src_v2/tests/worldbook-pro-matching.test.mjs` (394L)
 <!-- AUTO-GEN:END -->

@@ -56,7 +56,7 @@
 | `ui/theme-agreement-begun.js` (272L) | 10 套主题面板与雪绒 5 连击彩蛋、首次进入用户协议弹窗、已开场静默… | `collapseToBegun:169, confirmAgreement:259, handlePickTheme:142, initAgreement:211, initThemes:96, isFloorAlreadyBegun:164, resolveInitialTheme:33, restoreFromBegun:186` (+3) | shared:utils/dom |
 
 ### HTML 模板 (1)
-- **`ui/template.html` (400L)**：#id 共 103 个（`#ww-agreement*`×6, `#ww-auto*`×4, `#ai-gen*`×3, `#ww-theme*`×2, `#dep-mvu*`×2, `#dep-varstruct*`×2）；区块 `#ww-app:9-394`；`data-action`：`pick-theme:18`, `pick-theme:19`, `pick-theme:20`, `pick-theme:21`, `pick-theme:22`, `pick-theme:28` (+42)
+- **`ui/template.html` (399L)**：#id 共 103 个（`#ww-agreement*`×6, `#ww-auto*`×4, `#ai-gen*`×3, `#ww-theme*`×2, `#dep-mvu*`×2, `#dep-varstruct*`×2）；区块 `#ww-app:9-393`；`data-action`：`pick-theme:18`, `pick-theme:19`, `pick-theme:20`, `pick-theme:21`, `pick-theme:22`, `pick-theme:28` (+42)
 
 ### CSS 样式 (6)
 - **`ui/styles/00-themes-vars.css` (317L, 17.5 KB)**：区块 `主题颜色变量注册：使切换主题时颜色可平滑插值（不支持 …:5, 统一动画体系：交互反馈用 fast，展开/页面切换用 …:34, 流光扫过带强度：浅色默认 11%，黑夜主题在共享暗色基…:68, 暗色主题共享基线：显式恢复原暗色默认变量，避免继承浅色…:84, 彩蛋主题·雪融见春：甜心雪绒的夜间镜像（3.1 告别时…:193`；@kf `wwSweepMove:268, wwPulse:315`；类 `.ww-app-*, .sweep*`
@@ -70,6 +70,7 @@
 - `src_v2/tests/asset-opening-phone-proxy.test.mjs` (77L)
 - `src_v2/tests/dev-local-mode.test.mjs` (305L)
 - `src_v2/tests/opening-companion-init.test.mjs` (184L)
+- `src_v2/tests/opening-default-credits.test.mjs` (29L)
 - `src_v2/tests/opening-theme-migration.test.mjs` (274L)
 - `src_v2/tests/terminal-preset-settings-ui.test.mjs` (956L)
 - `src_v2/tests/ui-p1-fixes.test.mjs` (3194L)（聚合测试段：`终端 chat-appearance.css …:152`, `楼层小手机 03-chat-appearanc…:225`, `chat-appearance.js 保留写入…:239`, `settings-modals-ui.js 清…:313`, `header-dock.js 地域风物识别与去…:1342`, `所有已修改文件满足 <=500 行、零内联事件…:1702` (+5)）

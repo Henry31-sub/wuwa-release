@@ -359,7 +359,7 @@ export function bindSettingsModalsEvents(disposables = null) {
     const [cur, def] = [getFxGlobalConfig(), createDefaultGlobalConfig()];
     await saveFxGlobalConfig({ ...cur, ...pickGeneralAppearance(def) });
     const [panel, phone] = [doc.getElementById('fx-main-panel'), isPhoneViewport()];
-    if (phone) { fxResetPanelPosition(false); setPhoneHome(panel); setMobileWindowMode(panel, 'screen', true); }
+    if (phone) { setPhoneHome(panel); setMobileWindowMode(panel, 'float-mask', true); fxResetPanelPosition(false); }
     else { setDesktopHome(panel); setPcCompanionMode(panel, 'off', true); fxResetPanelPosition(false); }
     rebaseNavStackForLayout({ mode: phone ? 'ios' : 'classic', pcWide: !phone, settingsRoute: true });
     syncHeaderAndViews({ skipEnterAnim: true, preserveFullscreen: true });

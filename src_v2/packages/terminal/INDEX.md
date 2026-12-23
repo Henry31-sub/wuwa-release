@@ -52,8 +52,8 @@
 | `bounty-oracle` | [./index/bounty-oracle.md](./index/bounty-oracle.md) | 20 | 5661L | 地区悬赏委托引擎与故事神谕支线推演/世界书安全写入 |
 | `cg-gallery` | [./index/cg-gallery.md](./index/cg-gallery.md) | 8 | 2181L | CG 解锁记录、图库预缓存、楼层图卡交互与全屏看图 |
 | `wallet-mainline` | [./index/wallet-mainline.md](./index/wallet-mainline.md) | 45 | 12222L | 贝币账本、转账、红包引擎、支付页、正文飞讯联动、小程序与正文美化 |
-| `me-settings` | [./index/me-settings.md](./index/me-settings.md) | 18 | 3847L | 「我」标签页、全局设置弹窗、图标管理、聊天总结与存储配置 |
-| `shell-kit-infra` | [./index/shell-kit-infra.md](./index/shell-kit-infra.md) | 104 | 24980L | 入口装配、Services、AI/任务队列、UI Kit、Shell 路由与 uiHooks 映射 |
+| `me-settings` | [./index/me-settings.md](./index/me-settings.md) | 18 | 3849L | 「我」标签页、全局设置弹窗、图标管理、聊天总结与存储配置 |
+| `shell-kit-infra` | [./index/shell-kit-infra.md](./index/shell-kit-infra.md) | 104 | 24990L | 入口装配、Services、AI/任务队列、UI Kit、Shell 路由与 uiHooks 映射 |
 | `styles-map` | [./index/styles-map.md](./index/styles-map.md) | 45 | 12719L | 全量 27 份 CSS 样式表的密度警告、区块行号与类前缀速查 |
 
 ### 高 Token 禁全读黑名单（请用行号切片或 `--find`）
@@ -117,6 +117,7 @@
 - `src_v2/tests/terminal-konata-prompts.test.mjs` (205L)
 - `src_v2/tests/terminal-mainline-contact-repair.test.mjs` (337L)
 - `src_v2/tests/terminal-miniapps-ui.test.mjs` (1016L)（聚合测试段：`三套导航拓扑均接入「小程序」入口，且发现页入口…:20`, `所有权文件满足行数上限、零内联事件、完全解耦与…:62`, `运行时集成：原地弹窗单步保存、收藏切换与删除、…:308`）
+- `src_v2/tests/terminal-mobile-defaults.test.mjs` (36L)
 - `src_v2/tests/terminal-mobile-home.test.mjs` (485L)
 - `src_v2/tests/terminal-moments-mention.test.mjs` (295L)
 - `src_v2/tests/terminal-nav-stack.test.mjs` (739L)

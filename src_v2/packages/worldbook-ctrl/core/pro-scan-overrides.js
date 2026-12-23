@@ -14,6 +14,7 @@ import {
 } from './host-env.js';
 import { SWITCHER_STATE, runtimeState } from './state.js';
 import { isRoverPairEntry, shouldBlockRoverEntries } from './entry-scanner.js';
+import { matchAnyStrategyKey, isXinPairEntry, matchXinRoleName } from './key-matcher.js';
 import { applyChanges } from './worldbook-ops.js';
 
 const QUEUE_GLOBAL_KEYS = [
@@ -56,14 +57,17 @@ async function clearQueueGlobalsIfNeeded(roundCtx, logMsg) {
 export function matchFemalePresence(char, allRoles) {
   const proKeys =
     char.proStrategy && Array.isArray(char.proStrategy.keys) ? char.proStrategy.keys : [];
+  const isXin = isXinPairEntry(char);
   let isPresent = false;
   let affinity = 40;
 
-  if (proKeys.length > 0) {
+  if (proKeys.length > 0 || isXin) {
     const roleNames = Object.keys(allRoles);
     for (const name of roleNames) {
-      const nameLower = name.toLowerCase();
-      if (proKeys.some((key) => typeof key === 'string' && nameLower.includes(key.toLowerCase()))) {
+      const matched =
+        (proKeys.length > 0 && matchAnyStrategyKey(name, proKeys)) ||
+        (isXin && matchXinRoleName(name));
+      if (matched) {
         const charData = allRoles[name];
         const charPresent = parsePresentFlag(getByPath(charData, '是否在场', false));
         if (charPresent) {
@@ -96,14 +100,14 @@ export function matchFemalePresence(char, allRoles) {
 export async function logicScanInput(localData, roundWb = null, roundCtx = null) {
   const val = getSendTextareaValue();
   if (!val || !val.includes('[系统指令：生成开场剧情]')) {
-    if (runtimeState.lastInputMemory !== '' && (!val || val.trim() === '')) {
+    if (runtimeState.inputOverrideActive || runtimeState.lastInputMemory !== '') {
       runtimeState.lastInputMemory = '';
       runtimeState.inputOverrideActive = false;
     }
     return false;
   }
 
-  const charMatch = val.match(/5\.\s*互动角色：(.*?)\n/);
+  const charMatch = val.match(/5\.\s*互动角色：([^\r\n]*)/);
   const targetStr = charMatch && charMatch[1] ? charMatch[1].trim() : '';
 
   if (runtimeState.inputOverrideActive && targetStr === runtimeState.lastInputMemory) {
@@ -111,68 +115,92 @@ export async function logicScanInput(localData, roundWb = null, roundCtx = null)
   }
 
   const wasActive = runtimeState.inputOverrideActive;
-  runtimeState.inputOverrideActive = true;
-  runtimeState.lastInputMemory = targetStr;
-
-  if (!wasActive || targetStr) {
-    try {
-      await clearQueueGlobalsIfNeeded(
-        roundCtx,
-        '[WuWa Logic] 🧹 开场指令触发，已清空手动Pro队列、暂时Lite名单、已见在场记录、下一节点历史和降级计时'
-      );
-    } catch {
-      // ignore
-    }
-  }
 
   if (!targetStr || targetStr === '暂无') {
+    runtimeState.inputOverrideActive = true;
+    runtimeState.lastInputMemory = targetStr;
+    if (!wasActive) {
+      try {
+        await clearQueueGlobalsIfNeeded(
+          roundCtx,
+          '[WuWa Logic] 🧹 开场指令触发，已清空手动Pro队列、暂时Lite名单、已见在场记录、下一节点历史和降级计时'
+        );
+      } catch {
+        // ignore
+      }
+    }
     return true;
   }
 
-  const targets = targetStr
-    .split(/[,，、]/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-  const ops = [];
-  const customRoverActive = await shouldBlockRoverEntries(roundCtx);
-  const mode = SWITCHER_STATE.simpTradMode;
+  try {
+    const targets = targetStr
+      .split(/[,，、]/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const ops = [];
+    const customRoverActive = await shouldBlockRoverEntries(roundCtx);
+    const mode = SWITCHER_STATE.simpTradMode;
 
-  (localData.pairs || []).forEach((p) => {
-    if (customRoverActive && isRoverPairEntry(p)) {
-      if (p.proEnabled && isValidUid(p.proUid)) ops.push({ uid: p.proUid, enable: false });
-      if (p.liteEnabled && isValidUid(p.liteUid)) ops.push({ uid: p.liteUid, enable: false });
-      return;
+    (localData.pairs || []).forEach((p) => {
+      if (customRoverActive && isRoverPairEntry(p)) {
+        if (p.proEnabled && isValidUid(p.proUid)) ops.push({ uid: p.proUid, enable: false });
+        if (p.liteEnabled && isValidUid(p.liteUid)) ops.push({ uid: p.liteUid, enable: false });
+        return;
+      }
+      if (p.simpTrad === 'simp' && mode === 'trad') return;
+      if (p.simpTrad === 'trad' && mode === 'simp') return;
+
+      const proKeys =
+        p.proStrategy && Array.isArray(p.proStrategy.keys) ? p.proStrategy.keys : [];
+      const isXin = isXinPairEntry(p);
+      const isTarget =
+        proKeys.length > 0
+          ? targets.some(
+              (t) =>
+                matchAnyStrategyKey(t, proKeys) ||
+                (isXin && matchXinRoleName(t, { allowParenSuffix: true }))
+            )
+          : isXin
+            ? targets.some((t) => matchXinRoleName(t, { allowParenSuffix: true }))
+            : targets.some((t) => p.displayName.includes(t) || p.coreKey.includes(t));
+
+      if (isTarget) {
+        if (!p.proEnabled && isValidUid(p.proUid)) ops.push({ uid: p.proUid, enable: true });
+        if (p.liteEnabled && isValidUid(p.liteUid)) ops.push({ uid: p.liteUid, enable: false });
+      } else {
+        if (!p.liteEnabled && isValidUid(p.liteUid)) ops.push({ uid: p.liteUid, enable: true });
+        if (p.proEnabled && isValidUid(p.proUid)) ops.push({ uid: p.proUid, enable: false });
+      }
+    });
+
+    if (!wasActive || targetStr) {
+      try {
+        await clearQueueGlobalsIfNeeded(
+          roundCtx,
+          '[WuWa Logic] 🧹 开场指令触发，已清空手动Pro队列、暂时Lite名单、已见在场记录、下一节点历史和降级计时'
+        );
+      } catch {
+        // ignore
+      }
     }
-    if (p.simpTrad === 'simp' && mode === 'trad') return;
-    if (p.simpTrad === 'trad' && mode === 'simp') return;
 
-    const proKeys =
-      p.proStrategy && Array.isArray(p.proStrategy.keys) ? p.proStrategy.keys : [];
-    const isTarget =
-      proKeys.length > 0
-        ? targets.some((t) => proKeys.some((key) => t.includes(key)))
-        : targets.some((t) => p.displayName.includes(t) || p.coreKey.includes(t));
-
-    if (isTarget) {
-      if (!p.proEnabled && isValidUid(p.proUid)) ops.push({ uid: p.proUid, enable: true });
-      if (p.liteEnabled && isValidUid(p.liteUid)) ops.push({ uid: p.liteUid, enable: false });
-    } else {
-      if (!p.liteEnabled && isValidUid(p.liteUid)) ops.push({ uid: p.liteUid, enable: true });
-      if (p.proEnabled && isValidUid(p.proUid)) ops.push({ uid: p.proUid, enable: false });
+    if (ops.length > 0) {
+      console.log(
+        `[WuWa Logic] 🎯 开场指令接管：互动角色 [${targets.join(', ')}]，共${ops.length}条更新（不受Pro上限约束）`
+      );
+      if (roundWb) {
+        ops.forEach((op) => roundWb.enables.set(op.uid, op.enable));
+      } else if (localData.pairs && localData.pairs[0]) {
+        await applyChanges(localData.pairs[0].bookName, ops, true);
+      }
     }
-  });
-
-  if (ops.length > 0) {
-    console.log(
-      `[WuWa Logic] 🎯 开场指令接管：互动角色 [${targets.join(', ')}]，共${ops.length}条更新（不受Pro上限约束）`
-    );
-    if (roundWb) {
-      ops.forEach((op) => roundWb.enables.set(op.uid, op.enable));
-    } else if (localData.pairs && localData.pairs[0]) {
-      await applyChanges(localData.pairs[0].bookName, ops, true);
-    }
+    runtimeState.inputOverrideActive = true;
+    runtimeState.lastInputMemory = targetStr;
+    return true;
+  } catch (err) {
+    console.error('[WuWa Logic] Input scan error:', err);
+    return false;
   }
-  return true;
 }
 
 /**
@@ -185,8 +213,13 @@ export async function logicScanFloorZero(localData, roundWb = null, roundCtx = n
     const latestMsg = latestMessages[0];
     if (latestMsg.message_id !== 0) return false;
 
-    const floorZeroVars = latestMsg.data || {};
-    const allRoles = getByPath(floorZeroVars, 'stat_data.角色') || {};
+    const latestData =
+      latestMsg?.data && latestMsg.data.stat_data
+        ? latestMsg.data
+        : roundCtx?.msgVars?.stat_data
+          ? roundCtx.msgVars
+          : latestMsg?.data || {};
+    const allRoles = getByPath(latestData, 'stat_data.角色') || {};
 
     const presentNames = [];
     for (const charName of Object.keys(allRoles)) {

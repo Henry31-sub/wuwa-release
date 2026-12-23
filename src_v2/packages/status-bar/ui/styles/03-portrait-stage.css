@@ -84,25 +84,6 @@
   .tide-card.expanded.portrait-stage-on.char-has-portrait:not(.portrait-focus) .tide-body-wrap::after,
   .tide-card.expanded.portrait-active:not(.portrait-focus) .tide-body-wrap::after { opacity: clamp(0, calc(var(--portrait-overlay-opacity, 0.6) * 1.18), 1); }
 
-  .tide-card.portrait-stage-on.char-has-portrait:not(.portrait-focus) :is(.char-portrait-layer, .char-portrait-layer-prev, .char-portrait-slot),
-  .tide-card.portrait-active:not(.portrait-focus) :is(.char-portrait-layer, .char-portrait-layer-prev, .char-portrait-slot) {
-    background-position: center var(--portrait-mobile-y, 46px);
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent var(--portrait-mobile-y, 46px), #000 calc(var(--portrait-mobile-y, 46px) + 14px), #000 100%);
-    mask-image: linear-gradient(to bottom, transparent 0, transparent var(--portrait-mobile-y, 46px), #000 calc(var(--portrait-mobile-y, 46px) + 14px), #000 100%);
-  }
-  .tide-card.portrait-stage-on.char-has-portrait:not(.portrait-focus) :is(.char-portrait-layer, .char-portrait-layer-prev, .char-portrait-slot)[data-edge-fade="1"],
-  .tide-card.portrait-active:not(.portrait-focus) :is(.char-portrait-layer, .char-portrait-layer-prev, .char-portrait-slot)[data-edge-fade="1"] {
-    -webkit-mask-image:
-      linear-gradient(to right, transparent 0%, transparent var(--fade-end-left, 0%), #000 var(--fade-start-left, 0%), #000 var(--fade-start-right, 100%), transparent var(--fade-end-right, 100%), transparent 100%),
-      linear-gradient(to bottom, transparent 0, transparent var(--portrait-mobile-y, 46px), #000 calc(var(--portrait-mobile-y, 46px) + 14px), #000 100%);
-    -webkit-mask-composite: source-in;
-    mask-image:
-      linear-gradient(to right, transparent 0%, transparent var(--fade-end-left, 0%), #000 var(--fade-start-left, 0%), #000 var(--fade-start-right, 100%), transparent var(--fade-end-right, 100%), transparent 100%),
-      linear-gradient(to bottom, transparent 0, transparent var(--portrait-mobile-y, 46px), #000 calc(var(--portrait-mobile-y, 46px) + 14px), #000 100%);
-    mask-composite: intersect;
-  }
-  .tide-card.portrait-focus :is(.char-portrait-layer, .char-portrait-layer-prev, .char-portrait-slot) { background-position: center top; }
-
   .tide-card.portrait-stage-on.char-has-portrait :is(.char-card-box, .char-hero-split, .char-subtab-bar, .char-pill:not(.active), .char-nav-expand-btn, .char-att-badge, .char-pill-action, .char-tool-btn, #portrait-eye-btn, #portrait-switch-btn),
   .tide-card.portrait-active :is(.char-card-box, .char-hero-split, .char-subtab-bar, .char-pill:not(.active), .char-nav-expand-btn, .char-att-badge, .char-pill-action, .char-tool-btn, #portrait-eye-btn, #portrait-switch-btn) {
     background: rgba(15, 23, 32, 0.80); border-color: rgba(222, 200, 155, 0.24);

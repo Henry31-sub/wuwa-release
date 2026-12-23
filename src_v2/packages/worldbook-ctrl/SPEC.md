@@ -12,7 +12,7 @@
 |---|---|---|---|
 | **全局配置与热更校验标识** | `SWITCHER_CONFIG` | `data/config.js`、`registry.js` | 通过 `publishGlobalContract(ALLOWED_GLOBAL_KEYS.SWITCHER_CONFIG, SWITCHER_CONFIG)` 挂载（`teardown()` 配对卸载）；供开场白环境自检与 R2 `verifyToken` 校验 |
 | **跨包联动桥** | `WUWA_WB_CTRL` | `core/jump-summary-bridge.js` | 冻结接口 `{ activateTempJumpSummaries, clearTempJumpSummaries, getTempJumpSummaryState }`，供 `plot-logic` 跨版本跳转联动；`teardown()` 通过 `unpublishGlobalContract` 安全卸载 |
-| **自定义宿主事件** | `wuwa:worldbook-synced` / `wuwa:wb-temp-summaries-changed` | `shared/contracts/events.js` | 监听 `WUWA_EVENTS.WORLDBOOK_SYNCED` 触发状态机；派发 `WUWA_EVENTS.WB_TEMP_SUMMARIES_CHANGED` 同步临时梗概蓝灯状态 |
+| **自定义宿主事件** | `wuwa:worldbook-synced` / `wuwa:mvu-updated` / `wuwa:wb-temp-summaries-changed` | `shared/contracts/events.js` | 监听 `WUWA_EVENTS.WORLDBOOK_SYNCED`、`WUWA_EVENTS.MVU_UPDATED` 与 `Mvu.events.VARIABLE_UPDATE_ENDED` 触发状态机；派发 `WUWA_EVENTS.WB_TEMP_SUMMARIES_CHANGED` 同步临时梗概蓝灯状态 |
 | **实时监控悬浮窗 DOM** | `#wb-float-monitor` | `ui/float-monitor.js` | 挂载于宿主 `body`（原生 Pointer Events 拖拽、深浅色与 1x/1.5x 缩放）；开场白环境自检探测锚点 |
 | **主控制面板 DOM** | `#wb-switcher-panel` | `ui/switcher-panel.js` | 挂载于宿主 `body`，含 `👥 角色`、`✍️ 剧情`、`🎬 梗概`、`📖 条目` 四大标签页 |
 | **酒馆脚本按钮** | `📚 世界书控制` | `index.js` | 通过 `wuwa:worldbook-open` 的 toggle 动作切换面板 |
@@ -29,9 +29,10 @@
 
 1. **事件驱动 + 低频兜底调度（`index.js` + `core/master-loop.js`）**：
    - `masterLoop()` 具备防重入互斥锁（`isLoopRunning` + `pendingRerun`）及页面不可见守卫（`document.hidden === true` 跳过，`visibilitychange` 恢复时补跑）；
-   - 订阅 `MESSAGE_RECEIVED`/`MESSAGE_SENT`/`MESSAGE_SWIPED`/`MESSAGE_UPDATED`/`MESSAGE_DELETED`（250ms 防抖）、`wuwa:worldbook-synced`、`#send_textarea` `input` 委托监听及 6000ms 低频兜底心跳；
-   - 单轮开头仅读 1 次 `getMessageVars(-1)` 与 1 次 `getGlobalVars()` 构成 `roundCtx` 透传全链路，周期简繁/MVU 校对每 6s 复用同份世界书快照；`CHAT_CHANGED` 时清空全部瞬态缓存并重载 `wuwa_temp_jump_blue`。
-2. **三级优先级 Pro/Lite 扫描引擎（`core/pro-scan-overrides.js` + `core/pro-queue-engine.js`）**：
+   - 订阅 `MESSAGE_RECEIVED`/`MESSAGE_SENT`/`MESSAGE_SWIPED`/`MESSAGE_UPDATED`/`MESSAGE_DELETED`、`Mvu.events.VARIABLE_UPDATE_ENDED`（支持 `waitGlobalInitialized('Mvu')` 与运行期惰性绑定）、`wuwa:mvu-updated`、`wuwa:worldbook-synced`（250ms 防抖）、`#send_textarea` `input` 委托监听及 6000ms 低频兜底心跳，并在启动后触发一次初始防抖扫描；
+   - 单轮开头通过 `getLatestMvuVars(-1)`（优先 `Mvu.getMvuData`，回退 `getMessageVars`，最新楼层无 `stat_data` 时回退 `-2` 楼层）与 `getGlobalVars()` 构成 `roundCtx` 透传全链路，周期简繁/MVU 校对每 6s 复用同份世界书快照；`CHAT_CHANGED` 时清空全部瞬态缓存并重载 `wuwa_temp_jump_blue`。
+2. **三级优先级 Pro/Lite 扫描引擎（`core/key-matcher.js` + `core/pro-scan-overrides.js` + `core/pro-queue-engine.js`）**：
+   - **跨 Realm RegExp 安全关键词匹配（`core/key-matcher.js`）**：统一处理字符串与 `RegExp` 策略关键词（兼容跨 iframe `RegExp` 实例、重置 `lastIndex` 防 `/g`/`/y` 交替失配），并针对单字名角色 `♀️🦊「心」` 收窄匹配边界防止普通含“心”文本误触发；
    - **优先级 1（开场指令接管 `logicScanInput`）**：仅在首次进入开场覆盖态或互动角色列表变化时清空队列全局变量并写盘，命中 `lastInputMemory` 直接短路；
    - **优先级 2（0 楼强制同步 `logicScanFloorZero`）**：仅当全局队列非空或角色开关需变更时写入，避免空闲 0 楼重复写盘；
    - **优先级 3（常规队列 `logicScanContext`）**：七类优先级池（`pinned` > `manualPro` > 合并候选池 > `absentSticky` > `evictedNextEvent` 3 分钟宽限期 > `tempLite` > `absentLite`），合并单次 `updateGlobalVars` 提交，并经过 `shouldAbortChange` 防全灭/防关置顶保护；全链路使用 `isValidUid` 放行 `uid === 0`。
@@ -50,7 +51,8 @@
 |---|---|---|
 | 入口 | `index.js` | `mountSingletonRuntime`、事件与 6s 心跳调度、`async teardown()` |
 | 配置 | `data/config.js`、`data/styles.js` | `SWITCHER_CONFIG` 契约发布/卸载、分类配置、色板、共享 `<style id="wuwa-wb-styles">` |
-| 核心 | `core/host-env.js` | 宿主桥接薄层（复用 `shared/bridge` 与 `shared/utils`） |
+| 核心 | `core/host-env.js` | 宿主桥接薄层（复用 `shared/bridge` 与 `shared/utils`），提供 `getLatestMvuVars`（`Mvu.getMvuData` 优先 + `-2` 楼层回退） |
+| 核心 | `core/key-matcher.js` | 跨 Realm RegExp 安全策略关键词匹配与 `♀️🦊「心」` 单字名特判 |
 | 核心 | `core/state.js` | 运行态单例、一次性全局配置加载、UID 索引、`DisposableStore` 定时调度 |
 | 核心 | `core/entry-meta.js`、`core/jump-selector.js`、`core/wuwa-meta.js` | 标题标签解析（复用 `shared/contracts/companion.js`）、统一简繁正则与跳转蓝灯匹配 |
 | 核心 | `core/entry-scanner.js` | 支持缓存复用的词条配对扫描、数字边界匹配、四态激活与防全灭守卫 |
@@ -65,3 +67,4 @@
 
 - `src_v2/tests/jump-handoff-wb.test.mjs`：跨版本/跨幕跳转临时梗概蓝灯匹配、激活与过期清理校验。
 - `src_v2/tests/side-gating-force-advance.test.mjs`：支线门禁、强制推进与世界书状态机联动校验。
+- `src_v2/tests/worldbook-pro-matching.test.mjs`：跨 Realm RegExp 策略关键词匹配、`♀️🦊「心」`单字名精准边界、缺失 `stat_data` 守卫与 MVU 实时订阅回归校验。

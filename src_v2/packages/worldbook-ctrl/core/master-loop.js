@@ -6,7 +6,7 @@
 import {
   getHostDoc,
   getGlobalVars,
-  getMessageVars,
+  getLatestMvuVars,
   getPrimaryWorldbookName,
   getWorldbookSafe,
   getSendTextareaValue,
@@ -137,7 +137,7 @@ async function runMasterLoopPass() {
   }
   if (runtimeState.disposed) return;
 
-  const [msgVars, globals] = await Promise.all([getMessageVars(-1), getGlobalVars()]);
+  const [msgVars, globals] = await Promise.all([getLatestMvuVars(-1), getGlobalVars()]);
   if (runtimeState.disposed) return;
   const primaryBook = getPrimaryWorldbookName();
   const roundCtx = {
@@ -187,6 +187,7 @@ async function runMasterLoopPass() {
     (!currentInput || !currentInput.includes('[系统指令：生成开场剧情]'))
   ) {
     runtimeState.inputOverrideActive = false;
+    runtimeState.lastInputMemory = '';
     console.log('[WuWa Logic] 🔓 输入覆盖已释放，恢复变量上下文扫描');
   }
 

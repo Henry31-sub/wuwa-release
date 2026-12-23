@@ -48,7 +48,7 @@
   if (playerRaw.共鸣能力 && typeof playerRaw.共鸣能力 === 'object' && Object.keys(playerRaw.共鸣能力).length > 0) {
     playerView.共鸣能力 = playerRaw.共鸣能力;
   }
-  playerView.贝币 = typeof playerRaw.贝币 === 'number' && Number.isFinite(playerRaw.贝币) ? Math.max(0, Math.round(playerRaw.贝币)) : 200000;
+  playerView.贝币 = typeof playerRaw.贝币 === 'number' && Number.isFinite(playerRaw.贝币) ? Math.max(0, Math.round(playerRaw.贝币)) : 50000;
   if (playerRaw.债务 && typeof playerRaw.债务 === 'object' && Object.keys(playerRaw.债务).length > 0) {
     playerView.债务 = playerRaw.债务;
   }

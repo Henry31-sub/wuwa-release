@@ -11,7 +11,16 @@ import { asElement } from '../../shared/utils/dom.js';
 import { removeLegacyQuickButton } from '../../shared/contracts/quick-buttons.js';
 import { SWITCHER_CONFIG, publishSwitcherConfig, unpublishSwitcherConfig } from './data/config.js';
 import { ensureWbStyles, removeWbStyles } from './data/styles.js';
-import { getHostDoc, getJQ, dispatchHostEvent, dispatchWorldbookState } from './core/host-env.js';
+import {
+  getHostWin,
+  getHostDoc,
+  getJQ,
+  getContextSafe,
+  getMvuApi,
+  resolveHelperFn,
+  dispatchHostEvent,
+  dispatchWorldbookState,
+} from './core/host-env.js';
 import {
   SWITCHER_STATE,
   runtimeState,
@@ -135,22 +144,74 @@ async function bootWorldbookCtrl() {
     { allTargets: true }
   );
 
-  const debouncedMasterLoop = debounce(() => {
-    if (!disposed) masterLoop();
+  const isDisposed = () => disposed || runtimeState.disposed || store._disposed;
+  const rawDebouncedMasterLoop = debounce(() => {
+    if (!isDisposed()) masterLoop();
   }, 250);
-  store.add(() => debouncedMasterLoop.cancel());
+  const debouncedMasterLoop = () => {
+    if (isDisposed()) return;
+    rawDebouncedMasterLoop();
+  };
+  store.add(() => rawDebouncedMasterLoop.cancel());
 
   listenHostEvent(store, WUWA_EVENTS.WORLDBOOK_SYNCED, () => {
-    if (!disposed) masterLoop();
+    if (!isDisposed()) masterLoop();
   });
+  listenHostEvent(store, WUWA_EVENTS.MVU_UPDATED, debouncedMasterLoop, { allTargets: true });
 
-  const te = typeof tavern_events !== 'undefined' ? tavern_events : globalThis.tavern_events;
+  let mvuEventBound = false;
+  const tryBindMvuEvents = () => {
+    if (mvuEventBound || isDisposed()) return true;
+    const mvu = getMvuApi();
+    const evtName = mvu?.events?.VARIABLE_UPDATE_ENDED;
+    if (!evtName) return false;
+    if (resolveHelperFn('eventOn')) {
+      try {
+        listenTavernEvent(store, evtName, debouncedMasterLoop);
+        mvuEventBound = true;
+        return true;
+      } catch {
+        // fall through to eventSource
+      }
+    }
+    const src = getContextSafe()?.eventSource;
+    if (src && typeof src.on === 'function') {
+      src.on(evtName, debouncedMasterLoop);
+      store.add(() => {
+        try {
+          if (typeof src.removeListener === 'function') src.removeListener(evtName, debouncedMasterLoop);
+          else if (typeof src.off === 'function') src.off(evtName, debouncedMasterLoop);
+        } catch {
+          // ignore
+        }
+      });
+      mvuEventBound = true;
+      return true;
+    }
+    return false;
+  };
+
+  if (!tryBindMvuEvents()) {
+    const waitGlobal = resolveHelperFn('waitGlobalInitialized');
+    if (waitGlobal) {
+      Promise.resolve(waitGlobal('Mvu'))
+        .then(() => {
+          if (!isDisposed() && tryBindMvuEvents()) debouncedMasterLoop();
+        })
+        .catch(() => {});
+    }
+  }
+
+  const te =
+    typeof tavern_events !== 'undefined'
+      ? tavern_events
+      : globalThis.tavern_events || getHostWin()?.tavern_events || null;
   if (te && te.CHAT_CHANGED) {
     listenTavernEvent(store, te.CHAT_CHANGED, async () => {
-      if (disposed || runtimeState.disposed) return;
+      if (isDisposed()) return;
       clearChatTransientCaches();
       await loadTempJumpBlue();
-      if (disposed || runtimeState.disposed) return;
+      if (isDisposed()) return;
       dispatchHostEvent(TEMP_SUMMARIES_CHANGED_EVENT, getTempJumpSummaryState());
       masterLoop();
     });
@@ -165,7 +226,16 @@ async function bootWorldbookCtrl() {
       'MESSAGE_DELETED',
     ]) {
       if (te[evtKey]) {
-        listenTavernEvent(store, te[evtKey], debouncedMasterLoop);
+        listenTavernEvent(
+          store,
+          te[evtKey],
+          evtKey === 'MESSAGE_RECEIVED'
+            ? () => {
+                tryBindMvuEvents();
+                debouncedMasterLoop();
+              }
+            : debouncedMasterLoop
+        );
       }
     }
   }
@@ -173,20 +243,24 @@ async function bootWorldbookCtrl() {
   const hostDoc = getHostDoc();
   if (hostDoc) {
     store.listen(hostDoc, 'input', (ev) => {
-      if (disposed || runtimeState.disposed) return;
+      if (isDisposed()) return;
       const el = asElement(ev.target);
       if (el && el.id === 'send_textarea') {
         debouncedMasterLoop();
       }
     });
     store.listen(hostDoc, 'visibilitychange', () => {
-      if (!disposed && hostDoc.hidden === false) {
+      if (!isDisposed() && hostDoc.hidden === false) {
         debouncedMasterLoop();
       }
     });
   }
 
-  runtimeState.masterLoopTimer = store.setInterval(masterLoop, 6000);
+  runtimeState.masterLoopTimer = store.setInterval(() => {
+    tryBindMvuEvents();
+    masterLoop();
+  }, 6000);
+  debouncedMasterLoop();
   console.log('[WuWa v4.0.3-v2] 实时状态机(事件驱动+6s兜底)已启动');
 }
 

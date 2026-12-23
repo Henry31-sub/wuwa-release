@@ -11,7 +11,8 @@ import {
   unsetByPath,
   getGlobalVars,
   updateGlobalVars,
-  getMessageVars,
+  getLatestMvuVars,
+  getMvuApi,
 } from './host-env.js';
 import { SWITCHER_STATE, runtimeState } from './state.js';
 import {
@@ -19,15 +20,25 @@ import {
   shouldBlockRoverEntries,
   shouldAbortChange,
 } from './entry-scanner.js';
+import {
+  matchAnyStrategyKey,
+  keyContainsLiteral,
+  isXinPairEntry,
+  matchXinInNextEventText,
+} from './key-matcher.js';
 import { applyChanges } from './worldbook-ops.js';
 import { matchFemalePresence } from './pro-scan-overrides.js';
 
 const EVICTED_GRACE_MS = 3 * 60 * 1000;
 
 export async function logicScanContext(localData, roundWb = null, roundCtx = null) {
-  const hasHelper =
-    Boolean(globalThis.TavernHelper || getHostWin()?.TavernHelper) ||
-    typeof globalThis.getVariables === 'function';
+  const helper = globalThis.TavernHelper || getHostWin()?.TavernHelper;
+  const hasHelper = Boolean(
+    roundCtx?.msgVars?.stat_data ||
+    getMvuApi() ||
+    (helper && typeof helper.getVariables === 'function') ||
+    typeof globalThis.getVariables === 'function'
+  );
   if (!hasHelper) return;
 
   try {
@@ -72,9 +83,13 @@ export async function logicScanContext(localData, roundWb = null, roundCtx = nul
     }
 
     const vars =
-      roundCtx && roundCtx.msgVars !== undefined ? roundCtx.msgVars : await getMessageVars(-1);
+      roundCtx && roundCtx.msgVars !== undefined ? roundCtx.msgVars : await getLatestMvuVars(-1);
+    if (!vars || !vars.stat_data || typeof vars.stat_data !== 'object' || Array.isArray(vars.stat_data)) {
+      return;
+    }
     const allRoles = getByPath(vars, 'stat_data.角色') || {};
-    const nextEventText = getByPath(vars, 'stat_data.剧情.主线进度.下一节点', '') || '';
+    const rawNext = getByPath(vars, 'stat_data.剧情.主线进度.下一节点', '');
+    const nextEventText = typeof rawNext === 'string' ? rawNext : '';
     const ops = [];
     const mode = SWITCHER_STATE.simpTradMode;
     const customRoverActive = await shouldBlockRoverEntries(roundCtx);
@@ -127,17 +142,19 @@ export async function logicScanContext(localData, roundWb = null, roundCtx = nul
       } else if (!isPresent) {
         let mentionedInNextEvent = false;
         if (nextEventText) {
+          const isXin = isXinPairEntry(char);
           mentionedInNextEvent =
             proKeys.length > 0
-              ? proKeys.some((key) => nextEventText.includes(key))
-              : nextEventText.includes(char.coreKey) || nextEventText.includes(char.displayName);
+              ? matchAnyStrategyKey(nextEventText, proKeys) ||
+                (isXin && matchXinInNextEventText(nextEventText))
+              : isXin
+                ? matchXinInNextEventText(nextEventText)
+                : nextEventText.includes(char.coreKey) || nextEventText.includes(char.displayName);
 
           if (mentionedInNextEvent) {
             const isRoverEntry =
               isRoverPairEntry(char) ||
-              proKeys.some(
-                (k) => k.includes('漂泊者') || k.includes('男漂') || k.includes('女漂')
-              );
+              proKeys.some((k) => keyContainsLiteral(k, ['漂泊者', '男漂', '女漂']));
             if (isRoverEntry) {
               const npcRoverVar = getByPath(vars, 'stat_data.世界.NPC漂泊者.是否存在');
               const isNpcRoverExist = !(

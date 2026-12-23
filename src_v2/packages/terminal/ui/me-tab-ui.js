@@ -23,7 +23,7 @@ import { fxOrigAvatarUrls } from '../core/image-cache.js';
 import { resolveTerminalIconItem } from '../data/terminal-icons.js';
 import { fxResolveEmojiRenderSrc } from '../core/emoji-loader.js';
 import { registerRuntimeResettable } from '../core/services/store-kit.js';
-import { openOverlayView } from './shell-layout.js';
+import { executeCloseTerminal, openOverlayView } from './shell-layout.js';
 import { navigateTo } from './shell/shell-router.js';
 import {
   openGeneralSettingsView,
@@ -235,12 +235,14 @@ export function bindMeTabEvents(disposables) {
       'fx-about-check-update': async () => {
         const hub = getSyncHubHandle();
         if (!hub || typeof hub.runSyncCheck !== 'function') { showToast('云端同步模块尚未就绪，请稍后再试', { type: 'warning' }); return; }
+        await executeCloseTerminal({ immediate: true });
         await hub.runSyncCheck({ manual: true });
         renderAboutCardView();
       },
       'fx-about-changelog': async () => {
         const hub = getSyncHubHandle();
         if (!hub || typeof hub.openChangelogViewer !== 'function') { showToast('云端同步模块尚未就绪，请稍后再试', { type: 'warning' }); return; }
+        await executeCloseTerminal({ immediate: true });
         await hub.openChangelogViewer();
       },
       'fx-about-credits': () => { openOverlayView('credits'); },

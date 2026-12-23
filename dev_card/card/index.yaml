@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://testingcf.jsdelivr.net/gh/StageDog/tavern_sync/dist/schema/character.zh.json
 头像: 头像
-版本: v1222
+版本: v1223
 作者: 夜の東側
 备注: "本地开发测试卡，与正式版分离，默认禁用云端覆写。"
 
@@ -27,7 +27,7 @@
     递归:
       不可被其他条目激活: true
       不可激活其他条目: true
-    内容: '{"versionLabel":"v1222","build":2026122201}'
+    内容: '{"versionLabel":"v1223","build":2026122303}'
 
   - 名称: 📚🌍悲鸣/海蚀现象
     启用: true

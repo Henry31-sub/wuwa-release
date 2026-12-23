@@ -93,7 +93,7 @@
 - **`ui/styles/01-dock-header.css` (334L, 29.2 KB)** **[DENSE: 29.2 KB]**：区块 `主容器：外框切角单层毛…:5, 顶栏（罗盘 + 地点/…:26`；类 `.tide-header-*, .nav-btn-*`
 - **`ui/styles/02-panels-content.css` (323L, 28.9 KB)** **[DENSE: 28.9 KB]**：区块 `顶栏环境胶囊与双击提示:11, 单层模糊预算：内部卡片…:18`；@kf `ww-tab-enter:8`；类 `.sb-root-*, .story-trail-*`
 - **`ui/styles/02b-panels-chars.css` (175L, 18.3 KB)** **[DENSE: 18.3 KB]**：区块 `角色页：iOS 分段切…:5, 角色在场状态、心理引用…:123`；类 `.char-nav-*, .sb-root-*`
-- **`ui/styles/03-portrait-stage.css` (226L, 18.7 KB)** **[DENSE: 18.7 KB]**：区块 `分层立绘遮罩：窄屏纵向…:43, 宽屏无立绘占位罗盘底纹…:54`；类 `.tide-card-*, .char-portrait-*`
+- **`ui/styles/03-portrait-stage.css` (207L, 17.0 KB)** **[DENSE: 17.0 KB]**：区块 `分层立绘遮罩：窄屏纵向…:43, 宽屏无立绘占位罗盘底纹…:54`；类 `.tide-card-*, .char-portrait-*`
 - **`ui/styles/04-edit-modal.css` (310L, 20.2 KB)** **[DENSE: 20.2 KB]**：区块 `弹窗主体卡片（单层毛玻…:75, 表单字段、输入控件与胶…:123`；类 `.ww-modal-*, .ww-chip-*`
 - **`ui/styles/05-floating-hud.css` (154L, 13.7 KB)**：区块 `迷你胶囊态（40px …:131`；类 `.ww-float-*, .ww-trace-*`
 
@@ -106,6 +106,7 @@
 - `src_v2/tests/statusbar-generation-gate.test.mjs` (1665L)
 - `src_v2/tests/statusbar-male-rover-portraits.test.mjs` (492L)
 - `src_v2/tests/statusbar-plot-entry.test.mjs` (1134L)（聚合测试段：`静态结构与规范：清理旧提示文案、三入口结构完整…:460`, `顶栏快捷「行迹」按钮、金色提醒圆点逻辑与窄屏布…:507`, `悬浮状态条「行迹」按钮、小屏自动收起与迷你态/…:604`, `剧情页主入口卡片渲染、伴星计数、原有区块保留与…:694`, `状态栏剧情入口与剧情页兼容新键 已完成支线/当…:817`, `独立「记录」页签：5 项追踪卡片渲染、排序、简…:915` (+1)）
+- `src_v2/tests/statusbar-portrait-alignment.test.mjs` (20L)
 - `src_v2/tests/terminal-delete-floor-sync.test.mjs` (905L)
 - `src_v2/tests/ui-p1-fixes.test.mjs` (3194L)（聚合测试段：`终端 chat-appearance.css …:152`, `楼层小手机 03-chat-appearanc…:225`, `chat-appearance.js 保留写入…:239`, `settings-modals-ui.js 清…:313`, `header-dock.js 地域风物识别与去…:1342`, `所有已修改文件满足 <=500 行、零内联事件…:1702` (+5)）
 <!-- AUTO-GEN:END -->

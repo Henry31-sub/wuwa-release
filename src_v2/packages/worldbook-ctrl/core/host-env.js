@@ -10,13 +10,14 @@ import {
 } from '../../../shared/bridge/tavern-api.js';
 import { getByPath, setByPath, unsetByPath } from '../../../shared/utils/common.js';
 import { WUWA_EVENTS, dispatchHostEvent as sharedDispatchHostEvent } from '../../../shared/contracts/events.js';
+import { getMvuApi } from '../../../shared/contracts/mvu-keys.js';
 
 export const getHostWin = getHostWindow;
 export const resolveHelperFn = resolveTavernFn;
 export const wbWriteQueue = enqueueWorldbookWrite;
 export {
   getHostDoc, getJQ, getGlobalVars, updateGlobalVars, getChatVars,
-  saveChatVar, clearChatVar, getMessageVars, getByPath, setByPath, unsetByPath,
+  saveChatVar, clearChatVar, getMessageVars, getMvuApi, getByPath, setByPath, unsetByPath,
 };
 
 export const toast = (type, message) => showHostToast(type, message);
@@ -91,4 +92,54 @@ export function getCurrentDepth() {
     if (ctx && Array.isArray(ctx.chat) && ctx.chat.length > 0) return ctx.chat.length - 1;
   } catch { /* ignore */ }
   return 0;
+}
+
+function hasStatData(v) {
+  return Boolean(
+    v && typeof v === 'object' && v.stat_data && typeof v.stat_data === 'object' && !Array.isArray(v.stat_data)
+  );
+}
+
+function isSingleFloorChat() {
+  try {
+    const getLastId = resolveTavernFn('getLastMessageId');
+    if (typeof getLastId === 'function') {
+      const id = getLastId();
+      if (typeof id === 'number' && Number.isFinite(id)) return id <= 0;
+    }
+    const ctxChat = getContextSafe()?.chat;
+    if (Array.isArray(ctxChat)) return ctxChat.length <= 1;
+    const msgs = getChatMessagesSafe(-1);
+    if (Array.isArray(msgs) && msgs.length > 0 && typeof msgs[0]?.message_id === 'number') {
+      return msgs[0].message_id <= 0;
+    }
+  } catch {
+    // ignore
+  }
+  return false;
+}
+
+async function readFloorVars(id) {
+  const mvu = getMvuApi();
+  if (mvu && typeof mvu.getMvuData === 'function') {
+    try {
+      const data = await mvu.getMvuData({ type: 'message', message_id: id });
+      if (hasStatData(data)) return data;
+    } catch {
+      // fallback to getMessageVars
+    }
+  }
+  const vars = await getMessageVars(id);
+  if (hasStatData(vars)) return vars;
+  return vars && typeof vars === 'object' ? vars : {};
+}
+
+export async function getLatestMvuVars(messageId = -1) {
+  const latest = await readFloorVars(messageId);
+  if (hasStatData(latest)) return latest;
+  if (messageId === -1 && !isSingleFloorChat()) {
+    const prev = await readFloorVars(-2);
+    if (hasStatData(prev)) return prev;
+  }
+  return latest;
 }

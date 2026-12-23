@@ -4,7 +4,7 @@
  */
 
 /** 默认初始贝币与老存档静默兜底金额 */
-export const DEFAULT_SHELL_CREDITS = 200000;
+export const DEFAULT_SHELL_CREDITS = 50000;
 
 /** 开局大厅可选初始贝币预设档位 */
 export const OPENING_CREDITS_PRESETS = Object.freeze([50000, 200000, 600000, 2000000]);
@@ -29,7 +29,7 @@ export function clampShellCredits(val, fallback = DEFAULT_SHELL_CREDITS) {
 }
 
 /**
- * 从 stat_data 安全读取玩家当前贝币（老存档缺失字段时静默返回默认值 200000）
+ * 从 stat_data 安全读取玩家当前贝币（老存档缺失字段时静默返回默认值 50000）
  * @param {any} statData
  * @returns {number}
  */

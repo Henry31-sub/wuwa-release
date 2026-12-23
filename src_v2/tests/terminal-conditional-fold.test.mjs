@@ -196,7 +196,7 @@ test('quick-settings 换行重展、settings-modals-ui 零回流高度预览/重
   const rebaseIdx = resetMatch[0].indexOf("rebaseNavStackForLayout({ mode: phone ? 'ios' : 'classic', pcWide: !phone, settingsRoute: true })");
   const syncIdx = resetMatch[0].indexOf('syncHeaderAndViews({ skipEnterAnim: true, preserveFullscreen: true })');
   assert.ok(rebaseIdx >= 0 && syncIdx >= 0 && rebaseIdx < syncIdx, 'resetGeneralFn 必须在 syncHeaderAndViews 前调用 rebaseNavStackForLayout');
-  assert.match(resetMatch[0], /setMobileWindowMode\(panel,\s*'screen',\s*true\)/);
+  assert.match(resetMatch[0], /setMobileWindowMode\(panel,\s*'float-mask',\s*true\)/);
   assert.match(resetMatch[0], /setPcCompanionMode\(panel,\s*'off',\s*true\)/);
   assert.match(resetMatch[0], /fxApplyPanelPosition\(\{\s*reload:\s*true\s*\}\)/);
   assert.doesNotMatch(resetMatch[0], /if\s*\(\s*resetQuick\s*!==\s*false\s*\)/, 'quick.resetAll 返回 false 时不得吞掉通用设置恢复成功提示');

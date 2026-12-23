@@ -11,8 +11,9 @@ import { SWITCHER_STATE, runtimeState } from './state.js';
 import {
   extractEntryVersion, getSimpTradType, resolveStoryEntryMeta, resolveSummaryEntryMeta,
 } from './entry-meta.js';
+import { matchKeywordWithBoundary, matchAnyStrategyKey } from './key-matcher.js';
 
-export { getSimpTradType, resolveStoryEntryMeta, resolveSummaryEntryMeta };
+export { getSimpTradType, resolveStoryEntryMeta, resolveSummaryEntryMeta, matchKeywordWithBoundary };
 
 export function getCoreName(entryName) {
   if (!entryName) return '';
@@ -98,24 +99,11 @@ export async function getStoryDisplayText(cachedMsgVars) {
   return '';
 }
 
-export function matchKeywordWithBoundary(textLower, keyLower) {
-  let idx = textLower.indexOf(keyLower);
-  while (idx !== -1) {
-    const afterChar = textLower[idx + keyLower.length] || '';
-    if (!/\d$/.test(keyLower) || !/\d/.test(afterChar)) return true;
-    idx = textLower.indexOf(keyLower, idx + 1);
-  }
-  return false;
-}
-
 function hasAnyStrategyKeywordHit(entry, text) {
   if (!entry || !entry.enabled || !entry.strategy) return false;
   const keys = entry.strategy.keys || [];
   if (keys.length === 0) return false;
-  const textLower = (text || '').toLowerCase();
-  return keys.some(
-    (key) => typeof key === 'string' && key.trim() && matchKeywordWithBoundary(textLower, key.toLowerCase())
-  );
+  return matchAnyStrategyKey(text, keys, { boundaryForDigit: true });
 }
 
 export function checkStoryActivation(entry, scanText) {

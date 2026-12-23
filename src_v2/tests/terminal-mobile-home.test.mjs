@@ -436,7 +436,7 @@ test('手机端三档窗口模式、悬浮留白边界、关闭无黑屏与经�
   assert.equal(normalizeMobileWindowMode('screen'), 'screen');
   assert.equal(normalizeMobileWindowMode('float-mask'), 'float-mask');
   assert.equal(normalizeMobileWindowMode('float-free'), 'float-free');
-  assert.equal(normalizeMobileWindowMode('invalid'), 'screen');
+  assert.equal(normalizeMobileWindowMode('invalid'), 'float-mask');
 
   const oldMedia = globalThis.matchMedia;
   const oldVV = globalThis.visualViewport;

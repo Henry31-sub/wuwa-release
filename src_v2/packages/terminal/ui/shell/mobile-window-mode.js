@@ -10,6 +10,7 @@ import { resetOverlayStack } from '../kit/overlay-stack.js';
 import { syncWindowSettingsVisibility } from './window-pos-visibility.js';
 
 export const MOBILE_WINDOW_MODE_KEY = 'wuwa.fx.mobileWindowMode';
+const MOBILE_SCREEN_OPT_IN_KEY = 'wuwa.fx.mobileWindowMode.screenOptIn';
 export const MOBILE_FLOAT_POS_KEY = 'wuwa.feixun.mobile-float-pos.v1';
 export const MOBILE_WINDOW_MODE_CYCLE = ['screen', 'float-mask', 'float-free'];
 
@@ -20,14 +21,19 @@ const MOBILE_WINDOW_MODE_META = {
 };
 
 export function normalizeMobileWindowMode(value) {
-  return value === 'float-mask' || value === 'float-free' ? value : 'screen';
+  return value === 'screen' || value === 'float-free' ? value : 'float-mask';
 }
 
 export function readMobileWindowMode() {
   try {
-    return normalizeMobileWindowMode(safeLocalStorage()?.getItem(MOBILE_WINDOW_MODE_KEY));
+    const storage = safeLocalStorage();
+    const mode = normalizeMobileWindowMode(storage?.getItem(MOBILE_WINDOW_MODE_KEY));
+    // 旧版的铺满设置只迁移一次。用户重新选择铺满后，保留其偏好。
+    if (mode !== 'screen' || storage.getItem(MOBILE_SCREEN_OPT_IN_KEY) === '1') return mode;
+    storage.setItem(MOBILE_WINDOW_MODE_KEY, 'float-mask');
+    return 'float-mask';
   } catch {
-    return 'screen';
+    return 'float-mask';
   }
 }
 
@@ -53,7 +59,11 @@ export function setMobileWindowMode(panel, mode, persist = true) {
   const phone = isPhoneViewport();
   panel?.classList?.toggle?.('fx-mobile-float', Boolean(phone && norm !== 'screen'));
   if (persist) {
-    try { safeLocalStorage()?.setItem(MOBILE_WINDOW_MODE_KEY, norm); } catch { /* ignore */ }
+    try {
+      const storage = safeLocalStorage();
+      if (norm === 'screen') storage?.setItem(MOBILE_SCREEN_OPT_IN_KEY, '1');
+      storage?.setItem(MOBILE_WINDOW_MODE_KEY, norm);
+    } catch { /* ignore */ }
   }
   syncMobileModeUi(panel, !phone);
   return norm;
