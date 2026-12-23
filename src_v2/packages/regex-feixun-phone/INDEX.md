@@ -34,12 +34,12 @@
 ### CSS 样式 (5)
 - **`ui/styles/00-shell-header.css` (316L, 7.4 KB)**：区块 `主题变量（与飞讯本体 12-ui.css 保持一致，默…:9, 顶部手机状态栏（复刻飞讯本体 13-ui.html）:75, 标题操作栏:127, 迷你设置抽屉（上下丝滑折叠）:230, 主体区域（丝滑向上折叠 / 向下展开）:299`；类 `.fxp-shell-*, .fxp-settings-*, .fxp-title-*`
 - **`ui/styles/01-tabs-bar.css` (227L, 4.7 KB)**：区块 `顶部频道切换栏（头像胶囊一排 + 拖拽横向滚动 + 一…:1, 单会话简洁顶条:163, 首字兜底头像:216`；类 `.fxp-tabs-*, .fxp-tab-*, .fxp-single-*`
-- **`ui/styles/02-chat-messages.css` (323L, 8.9 KB)**：区块 `聊天消息区域（复刻飞讯本体排版与气泡）:1, 纯表情透明气泡（对齐飞讯本体）:155, 飞讯同款气泡下方引用条:194, 照片卡与位置卡（与终端飞讯视觉一致）:216`；@kf `fxpFadeIn:17`；类 `.fxp-lm-*, .fxp-shell-*, .fxp-wrap-*`
+- **`ui/styles/02-chat-messages.css` (323L, 8.6 KB)**：区块 `聊天消息区域（复刻飞讯本体排版与气泡）:1, 纯表情透明气泡（对齐飞讯本体）:155, 飞讯同款气泡下方引用条:194, 照片卡与位置卡（与终端飞讯视觉一致）:216`；@kf `fxpFadeIn:17`；类 `.fxp-lm-*, .fxp-shell-*, .fxp-wrap-*`
 - **`ui/styles/03-chat-appearance.css` (237L, 7.5 KB)**：区块 `飞讯楼层小手机会话外观同步（昼夜紧凑毛玻璃 + 双层无…:1, 1. 盘古终端 (80810002):97, 2. 波仔啵啵 (80810003):116, 3. 大卫·马丁内斯 (80810004):148, 4. 烤粘糕 (80810005):195`；类 `.fxp-shell-*, .fxp-bubble-*, .fxp-wrap-*`
 - **`ui/styles/main.css` (5L, 0.1 KB)**
 
 ### 关联单测
-- `src_v2/tests/index-gen.test.mjs` (251L)
+- `src_v2/tests/index-gen.test.mjs` (275L)
 - `src_v2/tests/terminal-pc-wallet-payment.test.mjs` (119L)
 - `src_v2/tests/ui-p1-fixes.test.mjs` (3194L)（聚合测试段：`终端 chat-appearance.css …:152`, `楼层小手机 03-chat-appearanc…:225`, `chat-appearance.js 保留写入…:239`, `settings-modals-ui.js 清…:313`, `header-dock.js 地域风物识别与去…:1342`, `所有已修改文件满足 <=500 行、零内联事件…:1702` (+5)）
 <!-- AUTO-GEN:END -->

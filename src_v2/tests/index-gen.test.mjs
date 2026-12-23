@@ -248,3 +248,27 @@ test('P1-1 收尾回归：--find fx-phone-prefs-changed 与 FX_EVENT_PHONE_PREFS
     'UI CSS 类名 fx-main-panel 不应被误抽为跨包事件'
   );
 });
+
+test('跨平台换行回归：JS/HTML/CSS 按 LF 统一统计字节数，CRLF 与 LF 检出生成完全一致的索引', () => {
+  withTempWorkspace((tmpDir) => {
+    const cssPath = path.join(tmpDir, 'src_v2', 'packages', 'demo', 'ui', 'style.css');
+    const logicPath = path.join(tmpDir, 'src_v2', 'packages', 'demo', 'core', 'logic.js');
+    const htmlPath = path.join(tmpDir, 'src_v2', 'packages', 'demo', 'ui', 'view.html');
+    const paddedCss = Array.from({ length: 180 }, (_, i) => `.demo-row-${i} { color: #fff; }`).join('\n') + '\n';
+    fs.writeFileSync(cssPath, paddedCss, 'utf8');
+
+    const runLf = spawnSync(process.execPath, [GEN_INDEX_BIN, '--workspace', tmpDir], { encoding: 'utf8' });
+    assert.equal(runLf.status, 0, runLf.stderr);
+    const lfBytes = extractWorkspaceData(tmpDir).packages.find((p) => p.name === 'demo').entries.map((e) => [e.rel, e.bytes]);
+
+    // 将所有源码文件转为 CRLF 后再校验，字节数与索引均不应漂移
+    for (const f of [cssPath, logicPath, htmlPath]) {
+      fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/\r?\n/g, '\r\n'), 'utf8');
+    }
+    const crlfBytes = extractWorkspaceData(tmpDir).packages.find((p) => p.name === 'demo').entries.map((e) => [e.rel, e.bytes]);
+    assert.deepEqual(crlfBytes, lfBytes);
+
+    const chkCrlf = spawnSync(process.execPath, [GEN_INDEX_BIN, '--check', '--workspace', tmpDir], { encoding: 'utf8' });
+    assert.equal(chkCrlf.status, 0, chkCrlf.stderr);
+  });
+});

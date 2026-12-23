@@ -57,29 +57,29 @@
 | `styles-map` | [./index/styles-map.md](./index/styles-map.md) | 45 | 12719L | 全量 27 份 CSS 样式表的密度警告、区块行号与类前缀速查 |
 
 ### 高 Token 禁全读黑名单（请用行号切片或 `--find`）
-- `data/ai-prompts-data.js` (312L, 22.8 KB) `[DATA]`
+- `data/ai-prompts-data.js` (312L, 22.5 KB) `[DATA]`
 - `data/cg-embedded-map.js` (81L, 5.6 KB) `[DATA]`
 - `data/feixun-db.js` (170L, 14.1 KB) `[DATA]`
-- `data/radio-curated-catalog.js` (482L, 120.3 KB) `[DATA]`
-- `ui/styles/bounty.css` (251L, 18.0 KB) `[DENSE]`
+- `data/radio-curated-catalog.js` (482L, 119.8 KB) `[DATA]`
+- `ui/styles/bounty.css` (251L, 17.7 KB) `[DENSE]`
 - `ui/styles/cg-gallery.css` (202L, 21.2 KB) `[DENSE]`
-- `ui/styles/desktop-chat.css` (400L, 41.0 KB) `[DENSE]`
+- `ui/styles/desktop-chat.css` (400L, 40.6 KB) `[DENSE]`
 - `ui/styles/dialogue-avatar-modal.css` (270L, 17.4 KB) `[DENSE]`
 - `ui/styles/forum-detail.css` (371L, 33.0 KB) `[DENSE]`
-- `ui/styles/forum.css` (347L, 24.8 KB) `[DENSE]`
+- `ui/styles/forum.css` (347L, 24.4 KB) `[DENSE]`
 - `ui/styles/ios-control-center.css` (249L, 17.2 KB) `[DENSE]`
 - `ui/styles/ios-home.css` (395L, 32.4 KB) `[DENSE]`
-- `ui/styles/kit-shared.css` (394L, 28.4 KB) `[DENSE]`
-- `ui/styles/me-tab.css` (348L, 25.7 KB) `[DENSE]`
-- `ui/styles/modals-settings.css` (381L, 33.5 KB) `[DENSE]`
-- `ui/styles/moments.css` (361L, 29.8 KB) `[DENSE]`
+- `ui/styles/kit-shared.css` (394L, 28.1 KB) `[DENSE]`
+- `ui/styles/me-tab.css` (348L, 25.4 KB) `[DENSE]`
+- `ui/styles/modals-settings.css` (381L, 33.1 KB) `[DENSE]`
+- `ui/styles/moments.css` (361L, 29.5 KB) `[DENSE]`
 - `ui/styles/pc-modals-dialogs.css` (227L, 15.9 KB) `[DENSE]`
 - `ui/styles/radio-discovery.css` (279L, 18.4 KB) `[DENSE]`
-- `ui/styles/radio-island.css` (245L, 16.8 KB) `[DENSE]`
+- `ui/styles/radio-island.css` (245L, 16.5 KB) `[DENSE]`
 - `ui/styles/radio-library.css` (348L, 26.6 KB) `[DENSE]`
 - `ui/styles/radio-now-playing.css` (373L, 36.4 KB) `[DENSE]`
 - `ui/styles/settings-tabs-extra.css` (319L, 26.8 KB) `[DENSE]`
-- `ui/styles/shell-chat.css` (400L, 52.6 KB) `[DENSE]`
+- `ui/styles/shell-chat.css` (400L, 52.2 KB) `[DENSE]`
 
 ### 关联单测
 - `src_v2/tests/actor-identity-avatar.test.mjs` (461L)
@@ -89,7 +89,7 @@
 - `src_v2/tests/asset-terminal-reliability.test.mjs` (182L)
 - `src_v2/tests/dialogue-avatar-resolver.test.mjs` (1482L)（聚合测试段：`host-env: detectHostCha…:1156`）
 - `src_v2/tests/dialogue-beautify-engine.test.mjs` (1865L)（聚合测试段：`dialogue-parser: 严格拦截旁白…:328`, `dialogue-parser: groupC…:352`, `dialogue-beautify: 裸「心」…:1090`）
-- `src_v2/tests/index-gen.test.mjs` (251L)
+- `src_v2/tests/index-gen.test.mjs` (275L)
 - `src_v2/tests/oracle-sidequest-adapt.test.mjs` (942L)
 - `src_v2/tests/pr-audit-fixes.test.mjs` (316L)
 - `src_v2/tests/quick-buttons.test.mjs` (124L)
