@@ -1,10 +1,10 @@
 # CLAUDE.md — V2 公共开发协作指南
 
-> 唯一代码真源：`src_v2/`（10 个包：6 脚本 + 4 正则 + `shared/`）。**严禁修改 `src_v2/` 以外的目录或本地归档**；`packages/regex-status-bar/` 为空剥离壳，状态栏业务在 `packages/status-bar/`。
+> 代码真源：`src_v2/`（9 个包：6 脚本 + 3 正则 + `shared/`；原 `regex-status-bar` 已退役，状态栏业务在 `packages/status-bar/`）。世界书、25 条官方正则（3 V2 + 5 静态 `.txt` + 17 内联）与头像的唯一真源为 `dev_card/card/`（正式卡构建期从此处临时派生）。**严禁修改归档目录或私有配置**。
 
 ## 1. 强制四步低上下文读码协议
 
-1. **定包（L0）**：先读 `src_v2/INDEX.md`，按十包路由表锁定目标包。
+1. **定包（L0）**：先读 `src_v2/INDEX.md`，按九包路由表锁定目标包。
 2. **跨包契约（L1）**：仅当改动涉及跨包、`src_v2/shared/`、全局事件或存储时，读 `src_v2/MODULE_INDEX.md`。
 3. **包内索引（L2）**：读目标包 `src_v2/packages/<pkg>/INDEX.md` 与 `SPEC.md`。改 `terminal` 时**只允许**读 `terminal/INDEX.md` + 对应的 **1 张** `terminal/index/<domain>.md`。
 4. **切片读码（L3）**：按索引自动区给出的精确行号，使用 `read_file(StartLine, EndLine)` 切片读码；查符号引用优先跑：

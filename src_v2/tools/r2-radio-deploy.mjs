@@ -3,8 +3,8 @@
  * src_v2/tools/r2-radio-deploy.mjs — 先约电台 R2 媒体资产清单校验与增量部署工具（V2 单一真源版）
  *
  * 功能：
- *   1. 严格以工作区 `dist_r2/radio/` 为唯一真源（不再读取只读外部参考目录），
- *      读取 `dist_r2/radio/catalog_curated.json` 并收集全部引用资产：
+ *   1. 通过 `radio-assets-path.mjs`（默认 `D:\WuwaWorks_Radio`，支持 `WUWA_RADIO_DIR` 或 `--out-dir`）定位电台原档真源，
+ *      读取 `<radioDir>/catalog_curated.json` 并收集全部引用资产：
  *      `audio/`、`lyrics/`、`covers/`、`covers_blur/`、`covers_pl/`、`covers_pl_blur/`。
  *   2. 校验所有媒体与封面文件 100% 存在且非空，生成 Schema v2 的 `r2_manifest.json`。
  *   3. 幂等增量上传至 Cloudflare R2 `radio/` 前缀（校验本地语义指纹 + 远端大小/ETag，支持并发重试），
@@ -17,11 +17,12 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import https from 'node:https';
 import { fileURLToPath } from 'node:url';
+import { resolveRadioAssetsDir } from './radio-assets-path.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 
-const DEFAULT_OUT_DIR = path.join(REPO_ROOT, 'dist_r2', 'radio');
+const DEFAULT_OUT_DIR = resolveRadioAssetsDir(REPO_ROOT);
 const DEFAULT_R2_CONFIG = path.join(REPO_ROOT, '.zcode', 'r2-config.json');
 const DEFAULT_CF_CONFIG = path.join(REPO_ROOT, '.zcode', 'cf-config.json');
 
@@ -207,7 +208,7 @@ async function runPool(items, worker, concurrency) {
 
 function buildPlan(outDir, catalogPath, publicDomain, prefix, bitrate) {
   if (!fs.existsSync(catalogPath)) {
-    throw new Error(`未找到 dist_r2 清单: ${catalogPath}（请先运行 build-radio-catalog.mjs）`);
+    throw new Error(`未找到电台曲库清单: ${catalogPath}（请确认 WUWA_RADIO_DIR / --out-dir 或先运行 build-radio-catalog.mjs）`);
   }
   const r2Catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
   r2Catalog.assetLayout = 'flat';
@@ -253,7 +254,7 @@ function buildPlan(outDir, catalogPath, publicDomain, prefix, bitrate) {
 
   for (const item of items) {
     if (!fs.existsSync(item.filePath) || fs.statSync(item.filePath).size === 0) {
-      throw new Error(`dist_r2/radio/ 资产缺失或为空: ${item.filePath}`);
+      throw new Error(`电台本地资产缺失或为空 (${outDir}): ${item.filePath}`);
     }
   }
 
@@ -449,7 +450,7 @@ async function main() {
 
   const normalizedBitrate = /^\d+$/.test(args.bitrate) ? `${args.bitrate}k` : args.bitrate;
   const { r2Catalog, items } = buildPlan(args.outDir, args.catalogPath, r2Cfg.publicDomain, args.prefix, normalizedBitrate);
-  console.log(`📻 dist_r2/radio/ 扫描完成：${r2Catalog.albums.length} 原专辑 / ${(r2Catalog.playlists || []).length} 歌单 / ${items.length} 个媒体对象`);
+  console.log(`📻 电台资产目录 (${args.outDir}) 扫描完成：${r2Catalog.albums.length} 原专辑 / ${(r2Catalog.playlists || []).length} 歌单 / ${items.length} 个媒体对象`);
 
   if (args.dryRun) {
     console.log(JSON.stringify({ mode: 'dry-run', outDir: args.outDir, prefix: args.prefix, mediaObjects: items.length, totalObjects: items.length + 2 }, null, 2));

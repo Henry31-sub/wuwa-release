@@ -28,6 +28,12 @@ import {
   createExtraScrollableFloors,
   buildPlotAndRoutingScript,
 } from './preview-worldbook-plot.mjs';
+import {
+  resolveRadioAssetsDir,
+  toLocalRadioPreviewUrl,
+  toHttpRadioPreviewRelPath,
+  REMOTE_RADIO_BASE,
+} from './radio-assets-path.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -35,7 +41,7 @@ const ROOT_DIR = path.resolve(__dirname, '../..');
 const TERMINAL_ENTRY_PATH = path.join(ROOT_DIR, 'src_v2', 'packages', 'terminal', 'index.js');
 const WORLDBOOK_ENTRY_PATH = path.join(ROOT_DIR, 'src_v2', 'packages', 'worldbook-ctrl', 'index.js');
 const DIST_CARD_DIR = path.join(ROOT_DIR, 'dist_card');
-const DIST_R2_RADIO_DIR = path.join(ROOT_DIR, 'dist_r2', 'radio');
+const RADIO_ASSETS_DIR = resolveRadioAssetsDir(ROOT_DIR);
 const OUTPUT_HTML_PATH = path.join(DIST_CARD_DIR, 'terminal-preview.html');
 const RADIO_OUTPUT_HTML_PATH = path.join(DIST_CARD_DIR, 'radio-terminal-preview.html');
 
@@ -60,7 +66,17 @@ async function compilePackageBundle(entryPath, filename) {
   return code;
 }
 
-function buildWorkbenchHtml({ terminalCode, terminalSizeKb, wbCode, wbSizeKb, localAssetsReady, title, defaultView }) {
+function buildWorkbenchHtml({
+  terminalCode,
+  terminalSizeKb,
+  wbCode,
+  wbSizeKb,
+  localAssetsReady,
+  localRadioFileUrl,
+  localRadioHttpRel,
+  title,
+  defaultView,
+}) {
   const mockData = createPreviewMockDataBundle();
   mockData.MOCK_WORLDBOOK = createRichPreviewWorldbookEntries();
   mockData.INITIAL_FLOORS = [...mockData.INITIAL_FLOORS, ...createExtraScrollableFloors()];
@@ -106,15 +122,23 @@ ${buildPreviewBodyHtml({ bundleSizeKb: terminalSizeKb, wbSizeKb })}
       };
 
       const LOCAL_ASSETS_READY = ${JSON.stringify(localAssetsReady)};
-      const LOCAL_RADIO_BASE = LOCAL_ASSETS_READY ? '../dist_r2/radio/' : '';
+      const LOCAL_RADIO_FILE_URL = ${JSON.stringify(localRadioFileUrl)};
+      const LOCAL_RADIO_HTTP_REL = ${JSON.stringify(localRadioHttpRel)};
+      const REMOTE_R2_BASE = ${JSON.stringify(REMOTE_RADIO_BASE)};
+      const isFileProto = window.location.protocol === 'file:';
+      const LOCAL_RADIO_BASE = LOCAL_ASSETS_READY
+        ? (isFileProto ? LOCAL_RADIO_FILE_URL : (LOCAL_RADIO_HTTP_REL || ''))
+        : '';
       const RADIO_CFG_KEY = 'wuwa_radio_config_v2';
-      let previewSourceMode = (LOCAL_ASSETS_READY && window.location.protocol !== 'file:') ? 'local' : 'offline';
+      let previewSourceMode = LOCAL_RADIO_BASE ? 'local' : 'r2';
 
       function applyPreviewRadioBase(mode) {
         previewSourceMode = mode;
         let prev = {};
         try { prev = JSON.parse(localStorage.getItem(RADIO_CFG_KEY) || '{}') || {}; } catch {}
-        const r2BaseUrl = mode === 'local' && LOCAL_RADIO_BASE ? LOCAL_RADIO_BASE : 'file:///offline-preview/';
+        const r2BaseUrl = (mode === 'local' && LOCAL_RADIO_BASE)
+          ? LOCAL_RADIO_BASE
+          : (mode === 'offline' ? 'file:///offline-preview/' : REMOTE_R2_BASE);
         const next = { autoBgmEnabled: false, autoBgmInterval: 4, volume: 0.85, ...prev, mediaSource: 'r2', r2BaseUrl };
         try { localStorage.setItem(RADIO_CFG_KEY, JSON.stringify(next)); } catch {}
       }
@@ -267,15 +291,17 @@ async function main() {
   ]);
   const terminalSizeKb = (Buffer.byteLength(terminalCode, 'utf8') / 1024).toFixed(1);
   const wbSizeKb = (Buffer.byteLength(wbCode, 'utf8') / 1024).toFixed(1);
-  const localAssetsReady = fs.existsSync(DIST_R2_RADIO_DIR);
+  const localAssetsReady = fs.existsSync(RADIO_ASSETS_DIR);
+  const localRadioFileUrl = localAssetsReady ? toLocalRadioPreviewUrl(RADIO_ASSETS_DIR) : '';
+  const localRadioHttpRel = localAssetsReady ? toHttpRadioPreviewRelPath(RADIO_ASSETS_DIR, ROOT_DIR) : '';
 
   const terminalHtml = buildWorkbenchHtml({
-    terminalCode, terminalSizeKb, wbCode, wbSizeKb, localAssetsReady,
+    terminalCode, terminalSizeKb, wbCode, wbSizeKb, localAssetsReady, localRadioFileUrl, localRadioHttpRel,
     title: '终端与世界书离线预览 · WuWa V2',
     defaultView: 'home',
   });
   const radioHtml = buildWorkbenchHtml({
-    terminalCode, terminalSizeKb, wbCode, wbSizeKb, localAssetsReady,
+    terminalCode, terminalSizeKb, wbCode, wbSizeKb, localAssetsReady, localRadioFileUrl, localRadioHttpRel,
     title: '先约电台离线预览 · WuWa V2',
     defaultView: 'radio-lyrics',
   });

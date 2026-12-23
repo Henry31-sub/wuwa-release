@@ -1,13 +1,13 @@
 /**
  * @file release-packager.mjs
- * @description 从 `tavern_sync` 打包产物提取全量 24 条官方 `TavernRegex`、构建编码世界书包（默认 `wuwa-b64-xor-v1`，可选 `--wb-v2` 启用 `wuwa-gzip-xor-v2`）与总控 `release-manifest.json`
+ * @description 基于 `dist_card/prod_stage/` 打包正式卡 PNG，提取全量官方 `TavernRegex`、构建编码世界书包（默认 `wuwa-b64-xor-v1`，可选 `--wb-v2` 启用 `wuwa-gzip-xor-v2`）与总控 `release-manifest.json`
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
-import { spawnSync } from 'node:child_process';
+import { buildProdCardStage } from './prod-stage-builder.mjs';
 
 const CODEC_SCHEME_V1 = 'wuwa-b64-xor-v1';
 const CODEC_SCHEME_V2 = 'wuwa-gzip-xor-v2';
@@ -29,38 +29,6 @@ const POS_TYPE_MAP = [
 
 const SELECTIVE_LOGIC_MAP = ['and_any', 'not_all', 'not_any', 'and_all'];
 const ROLE_MAP = ['system', 'user', 'assistant'];
-
-function extractCharaJsonFromPng(pngPath) {
-  const buf = fs.readFileSync(pngPath);
-  let off = 8;
-  let ccv3Raw = null;
-  let charaRaw = null;
-  while (off + 12 <= buf.length) {
-    const len = buf.readUInt32BE(off);
-    const type = buf.toString('ascii', off + 4, off + 8);
-    if (type === 'tEXt') {
-      const data = buf.subarray(off + 8, off + 8 + len);
-      const nul = data.indexOf(0);
-      if (nul !== -1) {
-        const kw = data.toString('latin1', 0, nul);
-        if (kw === 'ccv3') {
-          ccv3Raw = data.subarray(nul + 1).toString('latin1');
-        } else if (kw === 'chara' && charaRaw === null) {
-          charaRaw = data.subarray(nul + 1).toString('latin1');
-        }
-      }
-    }
-    off += 12 + len;
-    if (type === 'IEND') break;
-  }
-  const targetB64 = ccv3Raw ?? charaRaw;
-  if (targetB64) {
-    const rawJson = Buffer.from(targetB64, 'base64').toString('utf8');
-    const parsed = JSON.parse(rawJson);
-    return parsed.data || parsed;
-  }
-  throw new Error(`未能从 ${pngPath} 提取 chara/ccv3 元数据`);
-}
 
 function mapCcv3EntryToTavernHelper(e, idx) {
   const ext = e.extensions || {};
@@ -267,26 +235,16 @@ function loadRemovedRegexList(workspaceRoot, activeItems) {
 }
 
 /**
- * 执行 `tavern_sync bundle` 并导出全量正则清单、世界书编码包与 `release-manifest.json`
+ * 组装 `dist_card/prod_stage/` 并打包正式卡 PNG，随后导出全量正则清单、世界书编码包与 `release-manifest.json`
  */
 export function buildFullReleaseBundle({
   workspaceRoot,
+  distCardDir = path.join(workspaceRoot, 'dist_card'),
   r2ChannelDir,
-  cardSyncDir,
   channelPrefix = 'v2-beta',
   wbV2 = process.argv.includes('--wb-v2'),
 }) {
-  const syncScript = path.join(workspaceRoot, 'tavern_sync', 'tavern_sync.mjs');
-  const bundleRes = spawnSync(process.execPath, [syncScript, 'bundle', 'WuWa_MVU'], {
-    cwd: workspaceRoot,
-    encoding: 'utf8',
-  });
-  if (bundleRes.status !== 0) {
-    throw new Error(`tavern_sync bundle 失败:\n${bundleRes.stdout}\n${bundleRes.stderr}`);
-  }
-
-  const cardPngPath = path.join(cardSyncDir, 'WuWa Solaris-3 MVU Edition.png');
-  const cardData = extractCharaJsonFromPng(cardPngPath);
+  const { cardPngPath, cardData } = buildProdCardStage({ workspaceRoot, distCardDir });
   const nowIso = new Date().toISOString();
 
   // 1. 全量官方正则清单（包含 4 个 V2 编译正则 + 20 个卡片内联/小型正则 = 全部受管官方正则）

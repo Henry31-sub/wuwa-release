@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 /**
- * src_v2/tools/dev-card.mjs — 本地开发测试卡（WuWa Solaris-3 MVU Dev）构建、监听、同步、打包与世界书流转工具链
+ * src_v2/tools/dev-card.mjs — 本地开发测试卡（WuWa Solaris-3 MVU Dev）构建、监听、同步与打包工具链
  *
  * 硬性隔离保证：
- *   - build / init / watch / auto / push / bundle 绝不上传 R2、绝不推送 GitHub、绝不写入正式卡目录
- *   - 仅显式执行 promote-wb 时，才在完整备份后将世界书条目合入正式卡
+ *   - build / watch / auto / push / bundle 绝不上传 R2、绝不推送 GitHub
  */
 
 import fs from 'node:fs';
@@ -16,7 +15,6 @@ import * as esbuild from 'esbuild';
 import { bundleCssEntry, createAssetMinifyPlugin, injectVerifyToken } from './build-minify-plugin.mjs';
 import { buildDevIosIconsMap } from './dev-card-icons.mjs';
 import { runAuto, runBundle, runPush, runWatch } from './dev-card-runner.mjs';
-import { runInitDevCard, runPromoteWb, runPullProdWb } from './dev-card-wb.mjs';
 import { checkBuiltRegexContent, checkHtmlDivBalance } from './verify.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -33,8 +31,6 @@ const DEV_SYNC_SCRIPT = path.join(DEV_SYNC_DIR, 'tavern_sync.mjs');
 const DEV_WATCH_PID = path.join(DEV_SYNC_DIR, 'watch.pid');
 const DEV_EXPORTS_DIR = path.join(DEV_ROOT_DIR, 'exports');
 const DEV_EXPORT_PNG = path.join(DEV_EXPORTS_DIR, 'WuWa Solaris-3 MVU Dev.png');
-const PROD_CARD_DIR = path.join(WORKSPACE_ROOT, 'tavern_sync', 'Character', 'WuWa Solaris-3 MVU Edition');
-const PROD_WATCH_PID = path.join(WORKSPACE_ROOT, 'tavern_sync', 'watch.pid');
 const TAVERN_SYNC_PORT = 6620;
 
 const OPENING_LOCAL_SHELL_PATH = path.join(__dirname, 'opening-local-shell.template.html');
@@ -217,7 +213,7 @@ export async function runBuild({ noMinify = false } = {}) {
     verifyDevRegexFallback(regexOutDir);
   }
   if (!fs.existsSync(path.join(DEV_CARD_DIR, 'index.yaml'))) {
-    console.log('ℹ️  提示：尚未检测到 dev_card/card/index.yaml，如需初始化请运行 npm run dev:init');
+    console.log('⚠️  提示：尚未检测到 dev_card/card/index.yaml，请检查本地开发测试卡目录。');
   }
   console.log('✅ [dev:build] 本地开发测试卡构建完成（未触碰正式卡、未上传 R2）。');
 }
@@ -228,7 +224,6 @@ function createRunnerContext() {
     devSyncDir: DEV_SYNC_DIR,
     devSyncScript: DEV_SYNC_SCRIPT,
     devWatchPid: DEV_WATCH_PID,
-    prodWatchPid: PROD_WATCH_PID,
     devExportsDir: DEV_EXPORTS_DIR,
     devExportPng: DEV_EXPORT_PNG,
     packagesDir: PACKAGES_DIR,
@@ -252,24 +247,17 @@ async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
   const noMinify = rest.includes('--no-minify');
   const skipBuild = rest.includes('--skip-build');
-  const dryRun = rest.includes('--dry-run');
-  const forceWb = rest.includes('--force-wb');
   const runnerCtx = createRunnerContext();
 
-  if (cmd === 'init') {
-    runInitDevCard({ prodCardDir: PROD_CARD_DIR, devCardDir: DEV_CARD_DIR, forceWb, modularRegexFiles: getModularRegexFileSet(discoverPackages()) });
-    await runBuild({ noMinify });
-  } else if (cmd === 'build') await runBuild({ noMinify });
+  if (cmd === 'build') await runBuild({ noMinify });
   else if (cmd === 'bundle') await runBundle(runnerCtx, { skipBuild, noMinify });
   else if (cmd === 'watch') await runWatch(runnerCtx, { noMinify });
   else if (cmd === 'auto') await runAuto(runnerCtx, { noMinify });
   else if (cmd === 'push') {
     const t = parseTimeoutArg(rest);
     await runPush(runnerCtx, { skipBuild, noMinify, timeoutSec: Number.isFinite(t) ? t : 30 });
-  } else if (cmd === 'promote-wb') runPromoteWb({ workspaceRoot: WORKSPACE_ROOT, prodCardDir: PROD_CARD_DIR, devCardDir: DEV_CARD_DIR, dryRun });
-  else if (cmd === 'pull-prod-wb') runPullProdWb({ prodCardDir: PROD_CARD_DIR, devCardDir: DEV_CARD_DIR, dryRun });
-  else {
-    console.log('用法: node src_v2/tools/dev-card.mjs <init|build|bundle|watch|auto|push|promote-wb|pull-prod-wb> [options]');
+  } else {
+    console.log('用法: node src_v2/tools/dev-card.mjs <build|bundle|watch|auto|push> [options]');
     process.exit(cmd ? 1 : 0);
   }
 }

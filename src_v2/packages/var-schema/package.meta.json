@@ -7,5 +7,6 @@
   "entry": "index.js",
   "verifyToken": "__wuwa_varstruct_loaded__",
   "localCardScriptFile": "变量结构.js",
+  "managedScriptId": "fc8884c7-450a-4122-8151-8aca4cb72ed2",
   "sentinelInstanceId": "SV"
 }

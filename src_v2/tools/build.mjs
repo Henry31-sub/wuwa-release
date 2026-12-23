@@ -4,9 +4,8 @@
  *
  * 用法：
  *   node src_v2/tools/build.mjs                          # 构建所有 packages/* 并执行 verify
- *   node src_v2/tools/build.mjs --sync-local             # 将完整构建脚本与正则写入 tavern_sync 本地离线联调
- *   node src_v2/tools/build.mjs --install-loader         # 将轻量 R2 Loader 与云端加载壳正则写入 tavern_sync
- *   node src_v2/tools/build.mjs --deploy-beta            # 全量构建 + 打包世界书/正则清单 + 上传 R2 v2-beta/
+ *   node src_v2/tools/build.mjs --package-release        # 全量构建 + 基于 dev_card/card 组装正式卡 PNG 与 R2 清单
+ *   node src_v2/tools/build.mjs --deploy-beta            # 全量构建 + 打包正式卡/世界书/正则清单 + 上传 R2 v2-beta/
  */
 
 import fs from 'node:fs';
@@ -34,7 +33,7 @@ const PACKAGES_DIR = path.join(V2_ROOT, 'packages');
 const BETA_R2_PREFIX = 'v2-beta';
 const DIST_CARD_DIR = path.join(WORKSPACE_ROOT, 'dist_card');
 const DIST_R2_CHANNEL_DIR = path.join(WORKSPACE_ROOT, 'dist_r2', BETA_R2_PREFIX);
-const CARD_SYNC_DIR = path.join(WORKSPACE_ROOT, 'tavern_sync', 'Character', 'WuWa Solaris-3 MVU Edition');
+const DEV_CARD_DIR = path.join(WORKSPACE_ROOT, 'dev_card', 'card');
 const VERIFY_SCRIPT = path.join(__dirname, 'verify.mjs');
 const CHECK_HTML_SCRIPT = path.join(WORKSPACE_ROOT, '.zcode', 'check-html.mjs');
 const SENTINEL_TEMPLATE_PATH = path.join(WORKSPACE_ROOT, 'src_v2', 'tools', 'sentinel.template.js');
@@ -275,6 +274,17 @@ async function buildRegexPackage(pkg) {
 }
 
 async function main() {
+  const requestedPkgs = args.filter((a) => !a.startsWith('--'));
+  if (requestedPkgs.length > 0 && (packageRelease || deployBeta)) {
+    throw new Error(`单包过滤参数 (${requestedPkgs.join(', ')}) 不能与 --package-release 或 --deploy-beta 同时使用`);
+  }
+  if (installLoader) {
+    console.log('ℹ️  --install-loader 已废弃（正式卡已改为 dist_card/prod_stage/ 自动装配 R2 Loader），已忽略该参数。');
+  }
+  if (syncLocal) {
+    console.log('ℹ️  --sync-local 已废弃，本地开发测试请改用 npm run dev:build。');
+  }
+
   const preVerify = spawnSync(process.execPath, [VERIFY_SCRIPT, '--source-only'], { stdio: 'inherit' });
   if (preVerify.status !== 0) process.exit(preVerify.status ?? 1);
 
@@ -292,24 +302,6 @@ async function main() {
 
   const postVerify = spawnSync(process.execPath, [VERIFY_SCRIPT, '--dist-only'], { stdio: 'inherit' });
   if (postVerify.status !== 0) process.exit(postVerify.status ?? 1);
-
-  if (syncLocal || installLoader) {
-    for (const item of regexResults) {
-      const dest = path.join(CARD_SYNC_DIR, '正则', item.outFileName);
-      fs.writeFileSync(dest, item.replaceString.replace(/\r?\n/g, '\r\n'), 'utf8');
-      console.log(`🔄 [card] 已写入本地卡片正则: 正则/${item.outFileName}`);
-    }
-    for (const item of scriptResults) {
-      if (item.meta.localCardScriptFile) {
-        const dest = path.join(CARD_SYNC_DIR, '脚本', item.meta.localCardScriptFile);
-        const contentToWrite = installLoader ? item.loaderCode : item.code;
-        fs.writeFileSync(dest, contentToWrite.replace(/\r?\n/g, '\r\n'), 'utf8');
-        console.log(
-          `🔄 [card] 已写入本地卡片脚本 (${installLoader ? 'R2 Loader' : '完整包'}): 脚本/${item.meta.localCardScriptFile}`
-        );
-      }
-    }
-  }
 
   // 始终将 scripts/manifest.json 与封面图同步落盘至 dist_r2/<channel>/，保持本地 R2 镜像 100% 完整
   const nowBuildIso = new Date().toISOString();
@@ -335,7 +327,7 @@ async function main() {
       'utf8'
     );
   }
-  const localCoverSrc = path.join(CARD_SYNC_DIR, '头像.png');
+  const localCoverSrc = path.join(DEV_CARD_DIR, '头像.png');
   if (fs.existsSync(localCoverSrc)) {
     const openingOutDir = path.join(DIST_R2_CHANNEL_DIR, 'opening');
     fs.mkdirSync(openingOutDir, { recursive: true });
@@ -346,8 +338,8 @@ async function main() {
   if (packageRelease) {
     releasePkg = buildFullReleaseBundle({
       workspaceRoot: WORKSPACE_ROOT,
+      distCardDir: DIST_CARD_DIR,
       r2ChannelDir: DIST_R2_CHANNEL_DIR,
-      cardSyncDir: CARD_SYNC_DIR,
       channelPrefix: BETA_R2_PREFIX,
       wbV2,
     });
@@ -358,7 +350,7 @@ async function main() {
       r2ConfigPath: R2_CONFIG_PATH,
       channelPrefix: BETA_R2_PREFIX,
       r2ChannelDir: DIST_R2_CHANNEL_DIR,
-      cardSyncDir: CARD_SYNC_DIR,
+      coverImagePath: localCoverSrc,
       scriptResults,
       regexResults,
       releasePkg,

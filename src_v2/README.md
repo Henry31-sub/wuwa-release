@@ -2,7 +2,7 @@
 
 > **低上下文开发协议**：开工请先读 [`INDEX.md`](./INDEX.md)（L0 总路由）→ 仅跨包/`shared/`/事件/存储时读 [`MODULE_INDEX.md`](./MODULE_INDEX.md)（L1）→ 目标包 `INDEX.md` 与 `SPEC.md` → 按行号切片读码；完整架构规范见根目录 [`../ARCHITECTURE_V2.md`](../ARCHITECTURE_V2.md)。
 >
-> 本目录为仓库唯一源码真源（6 个脚本包 + 4 个正则包 = 10 个独立业务包），构建产物统一输出至根目录 `dist_r2/` 与 `dist_card/`，本目录内不存放任何构建产物。
+> 本目录为仓库脚本与模块化正则的唯一源码真源（6 个脚本包 + 3 个正则包 = 9 个独立业务包；世界书、25 条官方正则中的静态条目与头像唯一真源在 `dev_card/card/`），构建产物统一输出至根目录 `dist_r2/` 与 `dist_card/`，本目录内不存放任何构建产物。
 
 ## 常用命令（根目录执行）
 
@@ -30,9 +30,9 @@ npm run v2:preview
 
 ## 目录速览
 
-- `INDEX.md`：L0 开发总入口（十包路由、禁全读黑名单、常用命令）
+- `INDEX.md`：L0 开发总入口（九包路由、禁全读黑名单、常用命令）
 - `MODULE_INDEX.md`：L1 跨包契约大地图（`shared/` 导出、全局键、事件总线、持久化键与单测路由）
-- `packages/`：10 个独立业务包（6 脚本 + 4 正则，每个包内含 `INDEX.md` 与 `SPEC.md`）
+- `packages/`：9 个独立业务包（6 脚本 + 3 正则，每个包内含 `INDEX.md` 与 `SPEC.md`）
 - `shared/`：公共底座（`contracts/` 跨包契约、`bridge/` 宿主桥接、`utils/` 通用工具、`migration/` V1 迁移）
 - `tests/`：Node 原生单元测试（`npm test`）
 - `tools/`：构建、索引生成、规范质检、预览构建与酒馆导入导出工具链

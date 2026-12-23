@@ -17,6 +17,7 @@ const sha256hex = (buf) => crypto.createHash('sha256').update(buf).digest('hex')
 const hmac = (key, data) => crypto.createHmac('sha256', key).update(data).digest();
 const rfc3986 = (str) =>
   encodeURIComponent(str).replace(/[!'()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+const IMMUTABLE_WORLDBOOK_RE = /(?:^|[\\/])worldbook[\\/]wuwa-worldbook\.[^\\/]+\.bin$/i;
 
 function loadR2Config(r2ConfigPath) {
   const cfg = JSON.parse(fs.readFileSync(r2ConfigPath, 'utf8'));
@@ -60,6 +61,26 @@ function readDeployCache(cachePath) {
 function writeDeployCache(cachePath, cacheObj) {
   fs.mkdirSync(path.dirname(cachePath), { recursive: true });
   fs.writeFileSync(cachePath, JSON.stringify(cacheObj, null, 2) + '\n', 'utf8');
+}
+
+export function assertImmutableWorldbookSafe({ key, buf, cache, allowImmutableOverwrite = false }) {
+  if (allowImmutableOverwrite || !IMMUTABLE_WORLDBOOK_RE.test(key)) return;
+  const fp = computeFingerprint(buf, false);
+  const normalizedKey = key.replace(/\\/g, '/');
+  let cachedFp = cache?.[key];
+  if (!cachedFp && cache && typeof cache === 'object') {
+    for (const [k, v] of Object.entries(cache)) {
+      if (k.replace(/\\/g, '/') === normalizedKey) {
+        cachedFp = v;
+        break;
+      }
+    }
+  }
+  if (cachedFp && cachedFp !== fp) {
+    throw new Error(
+      `安全拦截：检测到世界书正文已变更，但仍复用已上传至 R2 的 immutable 文件 (${key})！为防止 CDN/浏览器强缓存引发玩家 SHA-256 校验失败，请先在 dev_card/card/index.yaml 递增「🔧[系统]世界书版本印章」的 build 号后重新打包。`
+    );
+  }
 }
 
 function r2PutOnce(cfg, channelPrefix, key, buf, contentType, cacheControl) {
@@ -125,24 +146,43 @@ export async function deployBetaArtifacts({
   r2ConfigPath,
   channelPrefix,
   r2ChannelDir,
-  cardSyncDir,
+  coverImagePath,
   scriptResults,
   regexResults,
   releasePkg,
   forceAll = false,
+  allowImmutableOverwrite = false,
 }) {
   const cfg = loadR2Config(r2ConfigPath);
   const cachePath = path.join(r2ChannelDir, '.deploy-cache.json');
-  const deployCache = forceAll ? {} : readDeployCache(cachePath);
+  const persistedCache = readDeployCache(cachePath);
+  const deployCache = { ...persistedCache };
   const nowIso = new Date().toISOString();
   let uploadedCount = 0;
   let skippedCount = 0;
+
+  // 上传前前置防呆：任何 immutable 世界书包若复用旧文件名且正文变化，直接阻断（不受 forceAll 豁免）
+  if (releasePkg && releasePkg.wbFileName) {
+    const wbBuf = releasePkg.wbPayloadBuf || Buffer.from(releasePkg.wbEncodedText, 'utf8');
+    assertImmutableWorldbookSafe({
+      key: `${channelPrefix}/worldbook/${releasePkg.wbFileName}`,
+      buf: wbBuf,
+      cache: persistedCache,
+      allowImmutableOverwrite,
+    });
+  }
 
   console.log(
     `\n🚀 ${forceAll ? '全量' : '增量'}部署 V2 云端产物至 R2 隔离通道 (${cfg.publicDomain}/${channelPrefix}/)...`
   );
 
   async function uploadIfChanged(key, buf, contentType, cacheControl, { isJsonManifest = false, silent = false } = {}) {
+    assertImmutableWorldbookSafe({
+      key,
+      buf,
+      cache: persistedCache,
+      allowImmutableOverwrite,
+    });
     const fp = computeFingerprint(buf, isJsonManifest);
     if (!forceAll && deployCache[key] === fp) {
       skippedCount++;
@@ -237,9 +277,8 @@ export async function deployBetaArtifacts({
     }
   }
 
-  const cardCoverPath = path.join(cardSyncDir, '头像.png');
-  if (fs.existsSync(cardCoverPath)) {
-    const coverBuf = fs.readFileSync(cardCoverPath);
+  if (coverImagePath && fs.existsSync(coverImagePath)) {
+    const coverBuf = fs.readFileSync(coverImagePath);
     await uploadIfChanged(`${channelPrefix}/opening/cover.png`, coverBuf, 'image/png', 'no-cache');
   }
 

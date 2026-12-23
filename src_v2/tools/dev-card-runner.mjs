@@ -25,7 +25,6 @@ async function assertTavernSyncReady(ctx, requirePortFree = true) {
     const readPid = (p) => (fs.existsSync(p) ? fs.readFileSync(p, 'utf8').trim() : '');
     const hints = [
       { label: '测试卡 watch (dev_card/sync/watch.pid)', pid: readPid(ctx.devWatchPid) },
-      { label: '正式卡 watch (tavern_sync/watch.pid)', pid: readPid(ctx.prodWatchPid) },
     ].filter((item) => item.pid);
     console.error(`❌ 端口 ${ctx.port} 已被占用，同一时间只能运行一个 tavern_sync watch 进程。`);
     if (hints.length > 0) {

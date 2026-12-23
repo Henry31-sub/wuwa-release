@@ -5,7 +5,7 @@
  * 从 Wave 2 精标曲库清单（tracks_165_curated.json）与默认歌单封面清单
  * （playlist_covers_manifest.json）一步生成双端统一真源产物：
  *   1. 前端内置兜底：`src_v2/packages/terminal/data/radio-curated-catalog.js`
- *   2. R2 云端清单：`dist_r2/radio/catalog_curated.json`
+ *   2. R2 云端清单：`<radioDir>/catalog_curated.json`（默认 `D:\WuwaWorks_Radio`，支持 `WUWA_RADIO_DIR` / `--dist-dir`）
  *
  * 同时对 165 首曲目、85+ 张原专辑封面/预模糊图、歌单封面/预模糊图、音频及 LRC
  * 进行全量完整性强校验，确保双端 Schema v2 数据 100% 一致。
@@ -14,13 +14,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveRadioAssetsDir, stripRadioDirPrefix } from './radio-assets-path.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 
-const DEFAULT_DIST_DIR = path.join(REPO_ROOT, 'dist_r2', 'radio');
+const DEFAULT_DIST_DIR = resolveRadioAssetsDir(REPO_ROOT);
 const DEFAULT_OUT_JS = path.join(REPO_ROOT, 'src_v2', 'packages', 'terminal', 'data', 'radio-curated-catalog.js');
-const DEFAULT_OUT_JSON = path.join(DEFAULT_DIST_DIR, 'catalog_curated.json');
 const DEFAULT_R2_BASE = 'https://wuwaimages.dpdns.org/radio/';
 
 const DEFAULT_SCRATCH_DIR = String(process.env.WUWA_RADIO_SCRATCH_DIR || '').trim();
@@ -69,7 +69,7 @@ function parseArgs(argv) {
     playlistsManifest: String(process.env.WUWA_RADIO_PLAYLISTS_MANIFEST || '').trim(),
     distDir: DEFAULT_DIST_DIR,
     outJs: DEFAULT_OUT_JS,
-    outJson: DEFAULT_OUT_JSON,
+    outJson: '',
     version: '2.0-curated',
     dryRun: false,
     skipAssetCheck: false,
@@ -96,6 +96,7 @@ function parseArgs(argv) {
   else args.raw = path.resolve(args.raw);
   if (!args.playlistsManifest) args.playlistsManifest = firstExisting(defaults.playlistManifest);
   else args.playlistsManifest = path.resolve(args.playlistsManifest);
+  if (!args.outJson) args.outJson = path.join(args.distDir, 'catalog_curated.json');
   return args;
 }
 
@@ -137,9 +138,12 @@ function normalizeAccent(raw) {
   return raw.slice(0, 3).map((n) => Math.max(0, Math.min(255, Math.round(Number(n) || 0))));
 }
 
-const stripAssetPrefix = (p, fallback) => {
-  const s = String(p || fallback || '').replace(/\\/g, '/').trim();
-  return s.replace(/^\/+/, '').replace(/^dist_r2\/radio\//, '');
+const stripAssetPrefix = (p, fallback, radioDir = '') => {
+  const cleaned = stripRadioDirPrefix(p || fallback || '', radioDir);
+  if (/^[a-zA-Z]:\//.test(cleaned)) {
+    throw new Error(`检测到绝对路径泄漏，已拦截: ${cleaned}`);
+  }
+  return cleaned;
 };
 
 function indexPlaylistCoverManifest(manifestPath) {
@@ -207,11 +211,11 @@ function buildUnifiedData({ curatedData, rawData, playlistCoverMap, distDir, ver
     const albumId = String(srcTrack.albumId || rawFb.albumId || '').trim();
     if (!albumId) throw new Error(`曲目 ${id} 缺少 albumId`);
 
-    const audio = String(srcTrack.audio || rawFb.audio || `audio/${id}.mp3`).replace(/^\/+/, '');
+    const audio = stripAssetPrefix(srcTrack.audio || rawFb.audio, `audio/${id}.mp3`, distDir);
     const hasLyrics = typeof srcTrack.hasLyrics === 'boolean'
       ? srcTrack.hasLyrics
       : Boolean(rawFb.realHasLyrics && (srcTrack.lyrics || rawFb.lyrics));
-    const lyrics = hasLyrics ? String(srcTrack.lyrics || rawFb.lyrics || `lyrics/${id}.lrc`).replace(/^\/+/, '') : null;
+    const lyrics = hasLyrics ? stripAssetPrefix(srcTrack.lyrics || rawFb.lyrics, `lyrics/${id}.lrc`, distDir) : null;
 
     if (!skipAssetCheck) {
       const audAbs = path.join(distDir, audio);
@@ -330,8 +334,8 @@ function buildUnifiedData({ curatedData, rawData, playlistCoverMap, distDir, ver
     const name = String(curAlb.name || curAlb.title || rawAlb.name || rawAlb.title || tracks[0]?.originalAlbum || '').trim();
     if (!name) throw new Error(`专辑 ${albumId} 缺少专辑名`);
 
-    const cover = String(curAlb.cover || rawAlb.cover || `covers/${albumId}.webp`).replace(/^\/+/, '');
-    const blurredCover = String(curAlb.blurredCover || rawAlb.blurredCover || `covers_blur/${albumId}.webp`).replace(/^\/+/, '');
+    const cover = stripAssetPrefix(curAlb.cover || rawAlb.cover, `covers/${albumId}.webp`, distDir);
+    const blurredCover = stripAssetPrefix(curAlb.blurredCover || rawAlb.blurredCover, `covers_blur/${albumId}.webp`, distDir);
     const blurredDataUrl = String(curAlb.blurredDataUrl || rawAlb.blurredDataUrl || '').trim();
     const accent = normalizeAccent(curAlb.accent || rawAlb.accent);
 
@@ -386,10 +390,11 @@ function buildUnifiedData({ curatedData, rawData, playlistCoverMap, distDir, ver
 
     const covMeta = playlistCoverMap.get(pid) || {};
     const trackIds = cleanStrArray(rawPl.trackIds).filter((tid) => seenTrackIds.has(tid));
-    const cover = stripAssetPrefix(covMeta.cover || rawPl.cover, `covers_pl/${pid}.webp`);
+    const cover = stripAssetPrefix(covMeta.cover || rawPl.cover, `covers_pl/${pid}.webp`, distDir);
     const blurredCover = stripAssetPrefix(
       covMeta.blurredCover || covMeta.blurred_cover || rawPl.blurredCover,
-      `covers_pl_blur/${pid}.webp`
+      `covers_pl_blur/${pid}.webp`,
+      distDir
     );
     const blurredDataUrl = String(
       covMeta.blurredDataUrl || covMeta.blurred_data_url || covMeta.dataUrl || rawPl.blurredDataUrl || ''

@@ -7,6 +7,7 @@
   "entry": "index.js",
   "verifyToken": "SWITCHER_CONFIG",
   "localCardScriptFile": "世界书控制.js",
+  "managedScriptId": "ab693df4-b93a-403f-94aa-0b50720eeb24",
   "sentinelInstanceId": "WC",
   "tavernButtons": []
 }

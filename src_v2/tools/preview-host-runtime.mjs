@@ -17,7 +17,7 @@ export function buildOfflineMediaAndFetchScript(safeCgMapJson = '{}') {
         const ghMatch = s.match(/(?:jsdelivr\.net\/gh|jsdmirror\.(?:cn|com)\/gh|raw\.githubusercontent\.com|ghfast\.top\/https:\/\/raw\.githubusercontent\.com|gh-proxy\.(?:com|org)\/https:\/\/raw\.githubusercontent\.com|api\.gitproxy\.dev\/https:\/\/raw\.githubusercontent\.com)\/daisenpodiesimple-dot\/wuwa-release(?:@[^/]+|\/[^/]+)\/(.+)$/i);
         if (ghMatch) return '../' + ghMatch[1].replace(/^\/+/, '');
         const r2Radio = s.match(/wuwaimages\.dpdns\.org\/radio\/(.+)$/i);
-        if (r2Radio && LOCAL_ASSETS_READY) return '../dist_r2/radio/' + r2Radio[1].replace(/^\/+/, '');
+        if (r2Radio && LOCAL_ASSETS_READY && LOCAL_RADIO_BASE) return LOCAL_RADIO_BASE + r2Radio[1].replace(/^\/+/, '');
         return s;
       }
 

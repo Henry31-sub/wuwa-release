@@ -3,7 +3,8 @@
 《鸣潮》（Wuthering Waves）SillyTavern 角色卡 **WuWa Solaris-3 MVU Edition** 的 V2 模块化源码、本地测试卡与静态媒体资源仓库。
 
 - **脚本与正则代码真源**：[`src_v2/`](./src_v2/)（ES Modules，含 **6 个脚本包 + 3 个正则包 = 9 个独立业务包**、公共契约与工具链）。
-- **开箱即用本地测试卡**：[`dev_card/`](./dev_card/)（含完整的独立开发卡 `WuWa Solaris-3 MVU Dev`、测试世界书 `WuWa World Info MVU Dev` 以及免配置 `dev_card/sync/` 同步运行目录，克隆后可直接热同步到本地 SillyTavern 联调脚本与世界书）。
+- **世界书/正则唯一真源与本地测试卡**：[`dev_card/`](./dev_card/)（`dev_card/card/` 为世界书、静态正则与头像的唯一真源，同时用于本地开发卡 `WuWa Solaris-3 MVU Dev` / `WuWa World Info MVU Dev` 热同步联调；正式卡构建期从该目录临时派生至 `dist_card/prod_card/`）。
+- **世界书写作标准框架**：[`.agents/skills/worldbook-writer/`](./.agents/skills/worldbook-writer/)（对外统一的世界书条目撰写规范与质检脚本）。
 - **状态栏架构说明**：状态栏完整业务已独立为脚本包 [`src_v2/packages/status-bar/`](./src_v2/packages/status-bar/)（`状态栏.js`），原状态栏局部正则已退役，修改状态栏功能请直接前往 `status-bar`。
 
 ---
@@ -18,6 +19,7 @@
 | V2 开发总入口与九包路由表（L0 索引） | [src_v2/INDEX.md](./src_v2/INDEX.md) | 开发者 / AI 助手 |
 | 跨包契约、全局键与事件总线大地图（L1 索引） | [src_v2/MODULE_INDEX.md](./src_v2/MODULE_INDEX.md) | 跨包改动 / 联调 |
 | V2 架构总宪章与技术规范 | [ARCHITECTURE_V2.md](./ARCHITECTURE_V2.md) | 架构设计查阅 |
+| 世界书写作规范与校验技能包 | [.agents/skills/worldbook-writer/SKILL.md](./.agents/skills/worldbook-writer/SKILL.md) | 世界书条目撰写 / 审校 |
 
 ---
 
@@ -77,11 +79,12 @@ npm run v2:preview
 | 路径 | 内容与职责 | 运行时消费方式 |
 |---|---|---|
 | [`src_v2/`](./src_v2/) | **V2 标准 ES Modules 纯源码**（6 脚本 + 3 正则共 9 个包、公共契约底座、单测与构建质检工具，不含构建产物） | 编译后输出至 `dev_card/card/`、`dist_card/` 与 `dist_r2/v2-beta/` |
-| [`dev_card/`](./dev_card/) | **本地开发测试卡与内置同步运行目录**（`card/` 含测试卡配置、完整世界书与非模块化正则；`sync/` 含通用 `tavern_sync` 运行时与免配置 YAML） | 通过 `npm run dev:auto` / `dev:bundle` 同步或导入本地酒馆 |
+| [`dev_card/`](./dev_card/) | **世界书/正则唯一真源与本地测试卡**（`card/` 含完整世界书、非模块化正则与头像；`sync/` 含通用 `tavern_sync` 运行时与免配置 YAML） | 通过 `npm run dev:auto` / `dev:bundle` 同步或导入本地酒馆，正式构建期同步派生正式卡 |
+| [`.agents/skills/worldbook-writer/`](./.agents/skills/worldbook-writer/) | **对外世界书写作框架 Skill**（角色 Pro/Lite、剧情大纲与世界观条目规范及质检脚本） | AI 辅助编写与校验世界书条目 |
 | `package.json` | 工程脚本命令入口（本地测试卡、构建、索引、质检、单测、导出） | 本地 Node 工具链 |
 | `CONTRIBUTING.md` / `CLAUDE.md` | 贡献者指南、公共 AI 开发红线与协作规范 | 开发者 / AI 助手阅读 |
 | `ARCHITECTURE_V2.md` | V2 模块化架构宪章与技术方案 | 架构参考 |
-| `TerminalIcons/` `Avatars/` `StandingIllus/` `Abby/` `Bozai/` `CharacterEmojis/` `FactionLogos/` `Fonts/` `GuguHetun/` `JourneyArt/` `OpeningLogos/` `opening-music/` | 终端 UI 图标、头像、立绘、表情包、阵营图标、字体、旅途插画、开场 Logo 与配乐等非 NSFW 静态素材 | 卡片通过 jsDelivr (`wuwa-release@main/...`) 远程加载 |
+| `TerminalIcons/` `Abby/` `Avatars/` `Bozai/` `CharacterEmojis/` `DynamicAvatars/` `FactionLogos/` `Fonts/` `GuguHetun/` `JourneyArt/` `OpeningLogos/` `StandingIllus/` `opening-music/`（共 13 个目录） | 终端 UI 图标、头像、动态头像、立绘、表情包、阵营图标、字体、旅途插画、开场 Logo 与配乐等非 NSFW 静态素材 | 卡片通过 jsDelivr (`wuwa-release@main/...`) 远程加载 |
 
 ### 9 个独立业务包（`src_v2/packages/`）
 
@@ -91,7 +94,7 @@ npm run v2:preview
   - `worldbook-ctrl`（`世界书控制.js`）：世界书绿蓝灯开关与 Pro/Lite 队列控制
   - `status-bar`（`状态栏.js`）：独立状态栏面板、悬浮窗、立绘池与 MVU 编辑
   - `terminal`（`飞讯.js`）：终端整合包（飞讯聊天、好友动态、索拉论坛、地区委托、故事神鱼、先约电台、CG 图鉴）
-  - `sync-hub`（`云端同步.js`）：6 个脚本原地热更新、24 条官方正则静默同步与世界书整本更新
+  - `sync-hub`（`云端同步.js`）：6 个脚本原地热更新、25 条官方正则静默同步（3 V2 + 5 静态 `.txt` + 17 内联）与世界书整本更新，并统一托管底部 2 个默认可见快捷按钮（`🎬 剧情控制台`、`📚 世界书控制`）
 - **3 个正则包**（`kind: "regex"`）：
   - `regex-cover`（`[封面]鸣潮封面.txt`）：Swipe 0 封面展示、环境自检与协议勾选
   - `regex-opening`（`[开场白]鸣潮开场.txt`）：Swipe 1 云端开局大厅与精选预设开场白画廊
@@ -102,7 +105,7 @@ npm run v2:preview
 1. **脚本轻量 Loader 化（6 个脚本）**：正式卡内仅保留 `MVU` 远程引入与 6 个轻量云端 Loader 壳，进卡静默比对哈希并命中 IndexedDB 缓存或拉取更新，正常启动零弹窗打扰。
 2. **双页极简占位开场 + 开局大厅**：第 0 楼默认仅含 `Swipe 0 = 【鸣潮封面】` 与 `Swipe 1 = [角色创建与故事开场]`；选择预设开场白时加载文本并调用 MVU 原生 `<initvar>` 初始化变量。
 3. **剧情与世界书天然绑定**：`plot-logic` 运行时直接扫描当前绑定主世界书规范化 `✍️v{X.Y} P{N}：{章节名}` 条目生成 `STORY_MAP`。
-4. **一键云端检查更新（`🔄 检查云端更新`）**：检查并热重载 6 个脚本、静默同步 24 条官方正则（保留玩家本地开关偏好），并在世界书版本更新时弹窗确认后整本替换主世界书。
+4. **云端检查更新与底部快捷按钮收口**：自动检查并热重载 6 个脚本、静默同步 25 条官方正则（保留玩家本地开关偏好），并在世界书版本更新时弹窗确认后整本替换主世界书；卡片底部默认可见快捷按钮收口为 2 个（`🎬 剧情控制台`、`📚 世界书控制`，归口于 `云端同步`）。
 
 ---
 
@@ -118,31 +121,25 @@ npm run v2:preview
 
 ## 5. 维护者本机发布说明
 
-> ⚠️ **仅维护者本机使用，外部贡献者无需执行**：以下产物目录（`dist_r2/`、`dist_card/`、`tavern_sync/`、`Character/`）与发布命令依赖维护者本机环境与私有配置，外部克隆仓库后无需执行；日常开发与提 PR 只需使用第 2 节的 `npm run dev:auto`、`npm run dev:bundle` 与 `npm run v2:check`。
+> ⚠️ **仅维护者本机使用，外部贡献者无需执行**：以下产物目录（`dist_r2/`、`dist_card/`、`Character/`）与发布命令依赖维护者本机环境与私有配置，外部克隆仓库后无需执行；日常开发与提 PR 只需使用第 2 节的 `npm run dev:auto`、`npm run dev:bundle` 与 `npm run v2:check`。
 
 ### 本机构建产物通道
 
-- **Cloudflare R2 云端产物（`dist_r2/v2-beta/`，`.gitignore` 排除）**：包含 `release-manifest.json`、`scripts/`（6 个带哈希脚本包 + `manifest.json`）、`opening/`、`regex/regex-manifest.json`（24 条官方正则快照）及世界书更新包。
-- **本地正式卡壳与同步（`dist_card/`、`tavern_sync/`、`Character/`，`.gitignore` 排除）**：`dist_card/` 存放 6 个 Loader、3 个编译正则与调试包；`tavern_sync/` 同步本地正式卡；`Character/` 存放单文件 PNG 快照。
+- **Cloudflare R2 云端产物（`dist_r2/v2-beta/`，`.gitignore` 排除）**：包含 `release-manifest.json`、`scripts/`（6 个带哈希脚本包 + `manifest.json`）、`opening/`、`regex/regex-manifest.json`（25 条官方正则快照）及世界书更新包。
+- **正式卡临时派生与快照（`dist_card/`、`Character/`，`.gitignore` 排除）**：`dist_card/` 存放 6 个 Loader、3 个编译正则、调试包以及构建期从 `dev_card/card/` 派生的 `prod_stage/` 与 `prod_card/`；`Character/` 存放单文件 PNG 快照。
 
 ### 维护者常用发布命令
 
 ```powershell
-# 测试卡世界书合并回正式卡（先预览，确认后再合入并自动备份）
-npm run dev:promote-wb -- --dry-run
-npm run dev:promote-wb
-
-# 停止正式卡 tavern_sync watch 后，编译、写入正式卡壳并部署至 R2 (v2-beta/)
-npm run v2:deploy:beta
-
-# 校验正式卡正则 HTML 结构（依赖本地同步目录）
+# 校验正则 HTML 结构
 npm run check:html
 
-# 将本地 Git 已提交的源码、测试卡与静态素材推送至 GitHub
-npm run github:push
+# 停止运行中的 dev:watch 后，离线打包正式卡至 dist_card/prod_card/
+npm run v2:package
 
-# 本地正式卡手动同步与单卡 PNG 打包
-npm run push
-npm run pull
-npm run bundle
+# 编译、派生正式卡产物并部署至 R2 (v2-beta/)
+npm run v2:deploy:beta
+
+# 将本地 Git 已提交的源码、唯一真源与静态素材推送至 GitHub
+npm run github:push
 ```

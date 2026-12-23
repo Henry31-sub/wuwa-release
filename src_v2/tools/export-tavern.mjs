@@ -2,7 +2,7 @@
 /**
  * src_v2/tools/export-tavern.mjs — 导出可直接导入「酒馆助手」与「SillyTavern 正则」的 JSON 文件
  *
- * 纯依赖 GitHub 公开源码（不依赖本机 tavern_sync 或任何私有目录），供协作者本地改完源码后直接导入酒馆测试。
+ * 纯依赖 GitHub 公开源码（不依赖私有目录），供协作者本地改完源码后直接导入酒馆测试。
  *
  * 用法：
  *   npm run v2:export-th                      # 自动编译并导出全部脚本与正则 JSON
@@ -87,7 +87,7 @@ function readBuiltScriptCode(targetSpec, manifestScripts) {
 function loadOfficialScriptIdsFromCard(workspaceRoot) {
   const byFile = new Map();
   const byName = new Map();
-  const indexPath = path.join(workspaceRoot, 'tavern_sync', 'Character', 'WuWa Solaris-3 MVU Edition', 'index.yaml');
+  const indexPath = path.join(workspaceRoot, 'dev_card', 'card', 'index.yaml');
   if (!fs.existsSync(indexPath)) return { byFile, byName };
 
   try {

@@ -8,16 +8,22 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  resolveRadioAssetsDir,
+  toLocalRadioPreviewUrl,
+  toHttpRadioPreviewRelPath,
+  REMOTE_RADIO_BASE,
+} from './radio-assets-path.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '../..');
 const DIST_CARD_DIR = path.join(ROOT_DIR, 'dist_card');
-const DIST_R2_RADIO_DIR = path.join(ROOT_DIR, 'dist_r2', 'radio');
+const RADIO_ASSETS_DIR = resolveRadioAssetsDir(ROOT_DIR);
 const DEBUG_BUNDLE_PATH = path.join(DIST_CARD_DIR, 'debug', 'feixun.bundle.js');
 const OUTPUT_HTML_PATH = path.join(DIST_CARD_DIR, 'radio-terminal-preview.html');
 
-function buildPreviewHtml({ bundleExists, bundleSizeKb, localAssetsReady }) {
+function buildPreviewHtml({ bundleExists, bundleSizeKb, localAssetsReady, localRadioFileUrl, localRadioHttpRel, localRadioLabel }) {
   return String.raw`<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -398,9 +404,14 @@ function buildPreviewHtml({ bundleExists, bundleSizeKb, localAssetsReady }) {
   <script>
     (function setupPreviewMicroJQueryAndSillyTavernHost() {
       const LOCAL_ASSETS_READY = ${JSON.stringify(localAssetsReady)};
-      const REMOTE_R2_BASE = 'https://wuwaimages.dpdns.org/radio/';
-      const canUseLocalRadio = LOCAL_ASSETS_READY && (window.location.protocol === 'file:' || window.location.pathname.includes('/dist_card/'));
-      const LOCAL_RADIO_BASE = canUseLocalRadio ? new URL('../dist_r2/radio/', window.location.href).href : '';
+      const LOCAL_RADIO_FILE_URL = ${JSON.stringify(localRadioFileUrl)};
+      const LOCAL_RADIO_HTTP_REL = ${JSON.stringify(localRadioHttpRel)};
+      const LOCAL_RADIO_LABEL = ${JSON.stringify(localRadioLabel)};
+      const REMOTE_R2_BASE = ${JSON.stringify(REMOTE_RADIO_BASE)};
+      const isFileProto = window.location.protocol === 'file:';
+      const LOCAL_RADIO_BASE = LOCAL_ASSETS_READY
+        ? (isFileProto ? LOCAL_RADIO_FILE_URL : (LOCAL_RADIO_HTTP_REL ? new URL(LOCAL_RADIO_HTTP_REL, window.location.href).href : ''))
+        : '';
       const RADIO_CFG_KEY = 'wuwa_radio_config_v2';
 
       function getPreviewSourceMode() {
@@ -431,7 +442,7 @@ function buildPreviewHtml({ bundleExists, bundleSizeKb, localAssetsReady }) {
         } catch {}
         window.__PREVIEW_RADIO_ASSET_BASE__ = next.r2BaseUrl;
         const roEl = document.getElementById('pv-asset-base-readout');
-        if (roEl) roEl.textContent = useLocal ? '../dist_r2/radio/ (本地)' : 'wuwaimages.dpdns.org/radio/ (线上)';
+        if (roEl) roEl.textContent = useLocal ? (LOCAL_RADIO_LABEL + ' (本地)') : 'wuwaimages.dpdns.org/radio/ (线上)';
         return next;
       }
 
@@ -1193,8 +1204,18 @@ function main() {
   const bundleSizeKb = bundleExists
     ? Math.round((fs.statSync(DEBUG_BUNDLE_PATH).size / 1024) * 10) / 10
     : 0;
-  const localAssetsReady = fs.existsSync(DIST_R2_RADIO_DIR);
-  const html = buildPreviewHtml({ bundleExists, bundleSizeKb, localAssetsReady });
+  const localAssetsReady = fs.existsSync(RADIO_ASSETS_DIR);
+  const localRadioFileUrl = localAssetsReady ? toLocalRadioPreviewUrl(RADIO_ASSETS_DIR) : '';
+  const localRadioHttpRel = localAssetsReady ? toHttpRadioPreviewRelPath(RADIO_ASSETS_DIR, ROOT_DIR) : '';
+  const localRadioLabel = RADIO_ASSETS_DIR.replace(/\\/g, '/').replace(/\/?$/, '/');
+  const html = buildPreviewHtml({
+    bundleExists,
+    bundleSizeKb,
+    localAssetsReady,
+    localRadioFileUrl,
+    localRadioHttpRel,
+    localRadioLabel,
+  });
   fs.writeFileSync(OUTPUT_HTML_PATH, html, 'utf8');
   console.log(`[build-radio-preview] 生成预览页: ${OUTPUT_HTML_PATH}`);
   if (!bundleExists) {

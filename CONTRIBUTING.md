@@ -9,8 +9,8 @@
 - **可通过 PR 修改的内容**：
   - `src_v2/` 下的前端脚本（6 个脚本包 + `shared/` 公共层 + `tools/` 工具 + `tests/` 单测）
   - `src_v2/packages/regex-*` 下的 3 个卡片正则包
-  - `dev_card/card/世界书/` 与 `dev_card/card/index.yaml` 中的开发测试卡世界书条目与配置（合入后由维护者审核并合并至正式发布版）
-  - 根目录静态图片与音频素材目录（如 `TerminalIcons/`、`Avatars/`、`StandingIllus/`、`CharacterEmojis/`、`opening-music/` 等）
+  - `dev_card/card/世界书/` 与 `dev_card/card/index.yaml` 中的世界书条目与配置（全仓唯一真源，撰写与质检规范见 [`.agents/skills/worldbook-writer/`](./.agents/skills/worldbook-writer/)）
+  - 根目录 13 个静态图片、字体与音频素材目录（如 `TerminalIcons/`、`Avatars/`、`DynamicAvatars/`、`StandingIllus/`、`CharacterEmojis/`、`Fonts/`、`opening-music/` 等）
 - **仅维护者本机处理的内容**：
   - 正式卡云端热更包发布与独立正式发卡封装由维护者本机处理。
 - **常见误区提示**：
@@ -29,8 +29,9 @@
 | [CLAUDE.md](./CLAUDE.md) | **工程红线与 AI 协作规则**：文件粒度、零内联事件、原生 API、正则与文案规范 |
 | `src_v2/packages/<pkg>/SPEC.md` | 各包的功能边界、输入输出契约与验收要点 |
 | `src_v2/packages/<pkg>/INDEX.md` | 各包的模块导出清单与行号切片定位表 |
-| `dev_card/card/` 与 `dev_card/sync/` | 本地测试卡（含完整世界书与正则）及内置 `tavern_sync` 免配置运行目录 |
-| `Abby/`、`Avatars/`、`TerminalIcons/`、`Fonts/` 等 12 个目录 | 纯静态图片、字体与音频素材，供卡片通过 jsDelivr 链接引用 |
+| `dev_card/card/` 与 `dev_card/sync/` | 世界书/正则/头像唯一真源（含本地测试卡）及内置 `tavern_sync` 免配置运行目录 |
+| [`.agents/skills/worldbook-writer/`](./.agents/skills/worldbook-writer/) | **世界书写作框架 Skill**：角色 Pro/Lite、主线剧情与世界观条目的统一撰写规范与校验脚本 |
+| `Abby/`、`Avatars/`、`DynamicAvatars/`、`TerminalIcons/`、`Fonts/` 等 13 个目录 | 纯静态图片、字体与音频素材，供卡片通过 jsDelivr 链接引用 |
 
 ---
 
@@ -103,11 +104,10 @@ npm run dev:auto
 
 ### 仅维护者本机命令（无需运行）
 
-以下命令依赖维护者本机正式卡同步目录或私有发布配置，在外部克隆仓库中运行会报错，提 PR 时**不需要**执行：
+以下命令依赖维护者本机私有发布配置或云端密钥，在外部克隆仓库中运行会报错，提 PR 时**不需要**执行：
 
-- `dev:init`、`dev:promote-wb`、`dev:pull-prod-wb`
-- `check:html`、`v2:sync`、`v2:loader`、`v2:package`、`v2:deploy:beta`
-- `github:push`、`push`、`pull`、`bundle`、`export:cloud`
+- `check:html`、`v2:package`、`v2:deploy:beta`
+- `github:push`、`bundle`、`export:cloud`
 
 ---
 

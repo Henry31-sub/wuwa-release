@@ -12,8 +12,8 @@
    - 配合分层索引体系（`INDEX.md` / `MODULE_INDEX.md` / 各包 `INDEX.md`），让每次修改只需切片读取少数 150~350 行文件，大幅节省上下文、消除改一处崩一片的隐患。
    - 建立基于酒馆助手（TavernHelper）的 **脚本 + 正则 + 世界书全链路云端热更新体系**。
 2. **源码与构建产物物理隔离**：
-   - **纯源码真源（入 Git）**：全部位于 `src_v2/`（**6 个脚本包 + 4 个正则包 = 10 个业务包**，以及公共契约 `shared/`、构建质检工具 `tools/`、单元测试 `tests/`）。
-   - **构建与发布产物（`.gitignore` 排除）**：统一输出至根目录 `dist_r2/v2-beta/`（云端热更镜像）与 `dist_card/`（本地卡片壳、调试合并包与酒馆助手导出 JSON），**`src_v2/` 内绝不存放构建产物**。
+   - **纯源码与单源真源（入 Git）**：脚本与正则代码位于 `src_v2/`（**6 个脚本包 + 3 个正则包 = 9 个业务包**，原 `regex-status-bar` 已退役；以及公共契约 `shared/`、构建质检工具 `tools/`、单元测试 `tests/`）；世界书、静态正则与头像的唯一真源位于 `dev_card/card/`（正式卡构建期从此处经 `dist_card/prod_stage/` 临时派生至 `dist_card/prod_card/`）。
+   - **构建与发布产物（`.gitignore` 排除）**：统一输出至根目录 `dist_r2/v2-beta/`（云端热更镜像）与 `dist_card/`（本地卡片壳、正式卡临时派生与打包目录 `prod_stage/` / `prod_card/`、调试合并包与酒馆助手导出 JSON），**`src_v2/` 内绝不存放构建产物**。
 
 ---
 
@@ -22,39 +22,43 @@
 ```text
 WuwaWorks/
 ├── src_v2/                       # 【V2 纯源码目录 — 入库 GitHub】不含任何构建产物
-│   ├── INDEX.md                  # L0 开发总入口（十包路由表 + 禁全读黑名单）
+│   ├── INDEX.md                  # L0 开发总入口（九包路由表 + 禁全读黑名单）
 │   ├── MODULE_INDEX.md           # L1 跨包契约大地图（shared/ + 全局键 + 事件总线 + 持久化键）
 │   ├── tools/
-│   │   ├── build.mjs             # 统一构建器：脚本/正则/云端开场白编译 + 全量发布包 + R2 部署
+│   │   ├── build.mjs             # 统一构建器：脚本/正则/云端开场白编译 + 正式卡派生打包 + R2 部署
 │   │   ├── export-tavern.mjs     # 导出酒馆助手脚本与正则 JSON 测试包
-│   │   ├── release-packager.mjs  # 导出 24 条官方正则清单 + 混淆编码世界书包 + release-manifest.json
+│   │   ├── release-packager.mjs  # 导出 25 条官方正则清单 + 混淆编码世界书包 + release-manifest.json
 │   │   ├── gen-index.mjs         # 自动索引生成器与一致性校验（--check / --find）
 │   │   ├── verify.mjs            # 自动化质检器（行数红线、零内联事件、零全局污染、HTML div 配平、严格索引校验）
 │   │   ├── loader.v2.template.js # 卡内轻量 R2 Loader 模板（IndexedDB 离线缓存 + 在线热更钩子，仅异常时弹提示）
 │   │   └── opening-shell.template.html # 卡内 [开场白]鸣潮开场 云端加载壳模板
 │   ├── shared/                   # 【公共底座】跨模块契约 (contracts/)、宿主桥接 (bridge/)、通用工具 (utils/)、迁移 (migration/)
 │   ├── tests/                    # Node 原生单元测试（npm test）
-│   └── packages/                 # 【10 个独立业务包：6 脚本 + 4 正则】单文件 150~350 行（硬上限 500 行）
-│       ├── var-schema/           # [脚本包] 变量结构（状态结构.js / 变量结构.js：MVU Zod Schema 与 V1 迁移，热更）
+│   └── packages/                 # 【9 个独立业务包：6 脚本 + 3 正则】单文件 150~350 行（硬上限 500 行）
+│       ├── var-schema/           # [脚本包] 变量结构（变量结构.js：MVU Zod Schema 与 V1 迁移，热更）
 │       ├── plot-logic/           # [脚本包] 剧情逻辑（剧情逻辑.js：扫描世界书 ✍️ 条目生成 STORY_MAP，热更）
 │       ├── worldbook-ctrl/       # [脚本包] 世界书控制（世界书控制.js：绿蓝灯与 Pro/Lite 队列，热更）
-│       ├── status-bar/           # [脚本包] 状态栏（状态栏.js：独立状态栏、悬浮窗、立绘池与 MVU 编辑，热更）
+│       ├── status-bar/           # [脚本包] 状态栏（状态栏.js：独立状态栏、悬浮窗、立绘池与 MVU 编辑，热更；原 regex-status-bar 已退役）
 │       ├── terminal/             # [脚本包] 终端（飞讯.js：飞讯/动态/论坛/委托/神鱼/电台/CG 图鉴整合包，热更）
-│       ├── sync-hub/             # [脚本包] 云端同步（云端同步.js：6 脚本热更 + 24 正则 + 世界书更新，热更）
+│       ├── sync-hub/             # [脚本包] 云端同步（云端同步.js：6 脚本热更 + 25 正则 + 世界书更新 + 底部 2 按钮收口，热更）
 │       ├── regex-cover/          # [正则包] [封面]鸣潮封面（Swipe 0 环境自检 + 声明勾选 + 踏入索拉里斯）
 │       ├── regex-opening/        # [正则包] [开场白]鸣潮开场（Swipe 1 云端开局大厅 + 16 篇预设开场白画廊）
-│       ├── regex-feixun-phone/   # [正则包] [美化]飞讯记录小手机（<feixun_log> 解析与折叠小手机）
-│       └── regex-status-bar/     # [正则包] [状态栏]MVU浪潮状态栏（空壳：仅剥离 <StatusPlaceHolderImpl/>，业务已迁至 status-bar）
+│       └── regex-feixun-phone/   # [正则包] [美化]飞讯记录小手机（<feixun_log> 解析与折叠小手机）
+├── dev_card/                     # 【世界书/正则/头像唯一真源 + 本地测试卡 — 入库 GitHub】
+│   ├── card/                     # 唯一真源（世界书/*.txt、5 条静态正则、index.yaml、头像）
+│   └── sync/                     # 内置免配置 tavern_sync 本地热同步运行目录
 ├── dist_r2/                      # 【R2 云端发布产物目录 — .gitignore 排除】与 R2 桶路径 1:1 完全镜像
 │   └── v2-beta/
 │       ├── release-manifest.json # 云端同步总控清单
 │       ├── scripts/              # 6 个带哈希压缩脚本 (*.<hash>.js) + manifest.json
 │       ├── opening/              # hall.<hash>.html + opening-manifest.json + cover.png + presets/*
-│       ├── regex/                # regex-manifest.json（24 条受管官方正则）
+│       ├── regex/                # regex-manifest.json（25 条受管官方正则：3 V2 + 5 静态 .txt + 17 内联）
 │       └── worldbook/            # wuwa-worldbook.<build>.bin（混淆编码世界书整本镜像）
-└── dist_card/                    # 【本地卡片壳与测试导出产物目录 — .gitignore 排除】
-    ├── loaders/                  # 写入卡片 脚本/*.js 的 6 个轻量 R2 Loader
-    ├── regex/                    # 写入卡片 正则/*.txt 的 4 个编译正则壳/包
+└── dist_card/                    # 【本地卡片壳与正式卡构建产物目录 — .gitignore 排除】
+    ├── loaders/                  # 写入正式卡 脚本/*.js 的 6 个轻量 R2 Loader
+    ├── regex/                    # 写入正式卡 正则/*.txt 的 3 个编译正则壳/包
+    ├── prod_stage/               # 构建期从 dev_card/card/ 临时派生的正式卡工作目录
+    ├── prod_card/                # 正式卡最终产物目录（含 WuWa Solaris-3 MVU Edition.png）
     ├── tavern_import/            # npm run v2:export-th 导出的酒馆助手脚本与正则 JSON
     └── debug/                    # 未压缩可读合并包 (*.bundle.js)，仅供本地排错
 ```
@@ -119,13 +123,13 @@ WuwaWorks/
 
 ### 4.2 `sync-hub` 云端同步器（正则静默更新 + 世界书弹窗整本替换）
 
-1. **正则自动更新（全量托管卡内 24 条官方正则）**：
+1. **正则自动更新（全量托管卡内 25 条官方正则：3 条 V2 + 5 条静态 `.txt` + 17 条内联）**：
    - 拉取 `regex-manifest.json` 对比哈希，调用 `updateTavernRegexesWith(updater, { scope: 'character' })` 按官方固定 UUID 更新规则与界面；
    - **铁律**：**100% 强制保留玩家本地已有的 `disabled` 开关偏好**，且绝不触碰非官方 UUID 的玩家自建正则；正常检查静默无打扰。
 2. **世界书更新（去繁就简，确认后整本覆盖替换）**：
    - **版本判定**：构建器在世界书首个系统条目的 `extra.wuwa_wb_meta` 内嵌数字构建号 `build`；进卡读取当前绑定世界书的 `localBuild` 与 R2 `release-manifest.json` 的 `cloud.build` 比对，`localBuild < cloud.build` 时判定需更新（最新卡玩家 `localBuild === cloud.build`，绝不误弹窗）；
    - **更新公告**：构建器自动读取根目录 `changelog.md` 填入清单 `changelog`，通过 `callGenericPopup` 展示更新日志并提醒玩家提前备份自行修改/新增的条目；
-   - **拒绝记忆与手动入口**：点“暂不更新”记录 `wuwa_declined_wb_build` 同版本不再打扰；提供 `🔄 检查云端更新` 脚本按钮支持随时手动触发；
+   - **拒绝记忆与底部按钮收口**：点“暂不更新”记录 `wuwa_declined_wb_build` 同版本不再打扰；卡片底部默认可见快捷按钮收口为 2 个（`🎬 剧情控制台`、`📚 世界书控制`，统一归口于 `云端同步`）；
    - **整本替换**：前/后双核对 `getCurrentCharacterId()` 防切卡串台，下载混淆编码的世界书包并通过 `SHA-256` 校验后，直接调用 `createOrReplaceWorldbook(bookName, cloudEntries)` 整本替换（未绑定时顺手 `rebindCharWorldbooks`），随后通知 `plot-logic` 重扫 `✍️` 章节树。
 
 ### 4.3 云端开场白、封面自检页与状态栏独立演进
@@ -133,7 +137,7 @@ WuwaWorks/
 - **双页极简占位开场**：卡内 `第一条消息` 精简为两条极简占位符：`Swipe 0 = 【鸣潮封面】`、`Swipe 1 = [角色创建与故事开场]`；
 - **封面自检页（`regex-cover`）**：负责展示封面、**6 项核心环境依赖绿灯自检**与防搬运协议勾选，点击按钮调用 `setChatMessages` 翻页至 `Swipe 1`；
 - **云端开局大厅（`regex-opening`）**：卡内瘦身为轻量云端加载壳（带 IndexedDB 离线缓存兜底），动态拉取 R2 上的完整开局大厅 UI 与 16 篇精选预设开场白，点选后调用 MVU 原生 `<initvar>` 初始化变量；
-- **状态栏独立脚本化（`status-bar` + `regex-status-bar` 空壳）**：由于楼层正则版状态栏体积与跨楼层挂载受限，完整状态栏 UI 与交互已独立为第 6 个热更脚本包 `status-bar`（`状态栏.js`），原 `regex-status-bar` 仅保留剥离 `<StatusPlaceHolderImpl/>` 的空模板壳。
+- **状态栏独立脚本化（`status-bar`）**：由于楼层正则版状态栏体积与跨楼层挂载受限，完整状态栏 UI 与交互已独立为第 6 个热更脚本包 `status-bar`（`状态栏.js`），原 `regex-status-bar` 已彻底退役。
 
 ---
 
@@ -143,7 +147,7 @@ WuwaWorks/
 - [x] **Phase 1：`[美化]飞讯记录小手机` 正则模块化重构**：拆解高内聚子模块并加固 `\x26` 实体解码保护。
 - [x] **Phase 2：`[状态栏]MVU浪潮状态栏` 模块化重构**：完成模块化拆解与 `$1`/`{{user}}`/`$&` 防碰撞加固，后续在演进中进一步独立为 `status-bar` 脚本包。
 - [x] **Phase 3：`[开场白]鸣潮开场` 模块化重构**：完成正则拆分与 `<think>`/`<status>`/三反引号防折叠保护。
-- [x] **Phase 4：云端同步中枢 `sync-hub`**：完成 24 条正则静默同步、世界书版本印章与混淆包整本替换、根目录 `changelog.md` 注入及 `release-manifest.json` 流水线。
+- [x] **Phase 4：云端同步中枢 `sync-hub`**：完成 25 条官方正则静默同步、世界书版本印章与混淆包整本替换、根目录 `changelog.md` 注入及 `release-manifest.json` 流水线。
 - [x] **Phase 5：脚本全 ESM 模块化与 R2 Loader 化**：完成 `var-schema`、`plot-logic`（消灭独立剧情数据库）、`worldbook-ctrl`、`status-bar`（独立为第 6 个脚本包）、`terminal`（飞讯与 CG 图鉴等 7 大子域整合）与 `sync-hub` 的模块化及轻量 Loader 化。
 - [x] **Phase 6：封面自检页与云端开局大厅**：完成 `regex-cover`（6 项自检）与 `regex-opening` 云端加载壳及 16 篇精选开局上云。
 
